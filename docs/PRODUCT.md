@@ -10,16 +10,16 @@ Inspiration (not clones): Palantir Foundry (ontology and operational data), Atti
 
 | Role | Need |
 |---|---|
-| Operations analyst | Investigate quality exceptions with evidence (NYC 311 today) |
+| Operations analyst | Investigate quality exceptions with evidence (legacy NYC 311 route) |
 | Business operator | Navigate a workspace without learning Azure consoles |
 | Data engineer (Track A) | Keep lakehouse ownership; expose bounded serving contracts |
 | Product engineer (Track C) | Extend the OS without forking the core |
 
-## Implemented workflows (Sprint 01)
+## Implemented workflows (Sprint 02)
 
-- Open the local OS shell, see environment and capability status.
-- Run the NYC 311 closure-integrity investigation against the demo provider (or Azure when explicitly configured).
-- Export investigation evidence JSON.
+- Create, switch, configure, archive and restore business workspaces.
+- Open RetailSur and Horizon Hospitality as independent operating environments.
+- Run the NYC 311 closure-integrity investigation on the **legacy** route only.
 - Inspect system status and OpenAPI.
 
 ## Demonstrated elsewhere (not this app)
@@ -29,7 +29,7 @@ Inspiration (not clones): Palantir Foundry (ontology and operational data), Atti
 
 ## Planned (later sprints)
 
-Multi-workspace isolation, dataset onboarding, ontology editor, BI, CRM explorer, data ops center, generalized investigations, Foundry-backed agent chat, action governance, extensibility, release hardening.
+Dataset onboarding, ontology editor, BI, CRM explorer, data ops center, generalized investigations, Foundry-backed agent chat, action governance, extensibility, release hardening.
 
 ## Out of product scope (Track A/B or never in core)
 

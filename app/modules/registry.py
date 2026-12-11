@@ -1,0 +1,197 @@
+"""Authoritative platform module registry. Navigation and APIs must use this catalog."""
+from __future__ import annotations
+
+from app.modules.schemas import ModuleDefinition, WorkspaceModuleState
+from app.workspaces.errors import UnsupportedModuleError
+
+MODULES: tuple[ModuleDefinition, ...] = (
+    ModuleDefinition(
+        id="overview",
+        display_name="Overview",
+        description="Workspace identity, readiness and next setup action.",
+        navigation_group="workspace",
+        route="overview",
+        icon="layout-dashboard",
+        implementation_status="implemented",
+        configurable=False,
+        always_available=True,
+    ),
+    ModuleDefinition(
+        id="intelligence",
+        display_name="Intelligence",
+        description="Governed semantic metrics. Not operational until Sprint 05.",
+        navigation_group="workspace",
+        route="intelligence",
+        icon="line-chart",
+        implementation_status="planned",
+        required_capabilities=["metrics.engine"],
+    ),
+    ModuleDefinition(
+        id="customers",
+        display_name="Customers",
+        description="Flexible entity exploration. Not operational until Sprint 06.",
+        navigation_group="workspace",
+        route="customers",
+        icon="users",
+        implementation_status="planned",
+        required_capabilities=["crm.explorer"],
+    ),
+    ModuleDefinition(
+        id="commerce",
+        display_name="Commerce",
+        description="Orders and catalog exploration. Not operational until later intelligence work.",
+        navigation_group="workspace",
+        route="commerce",
+        icon="shopping-bag",
+        implementation_status="planned",
+    ),
+    ModuleDefinition(
+        id="investigations",
+        display_name="Investigations",
+        description="Workspace investigations. Generalized decision center is Sprint 08.",
+        navigation_group="workspace",
+        route="investigations",
+        icon="folder-search",
+        implementation_status="planned",
+        required_capabilities=["investigations.center"],
+    ),
+    ModuleDefinition(
+        id="data.hub",
+        display_name="Data Hub",
+        description="Dataset catalog and onboarding. Sprint 03.",
+        navigation_group="data",
+        route="data/hub",
+        icon="database",
+        implementation_status="planned",
+        required_capabilities=["data.catalog"],
+    ),
+    ModuleDefinition(
+        id="data.ontology",
+        display_name="Ontology",
+        description="Object types and links. Sprint 04.",
+        navigation_group="data",
+        route="data/ontology",
+        icon="network",
+        implementation_status="planned",
+        required_capabilities=["ontology.engine"],
+    ),
+    ModuleDefinition(
+        id="data.pipelines",
+        display_name="Pipelines",
+        description="Pipeline status surfaces consuming Track A outputs. Sprint 07.",
+        navigation_group="data",
+        route="data/pipelines",
+        icon="git-branch",
+        implementation_status="planned",
+        required_capabilities=["data.operations"],
+    ),
+    ModuleDefinition(
+        id="data.quality",
+        display_name="Data Quality",
+        description="Quality and freshness. Sprint 07.",
+        navigation_group="data",
+        route="data/quality",
+        icon="activity",
+        implementation_status="planned",
+        required_capabilities=["data.operations"],
+    ),
+    ModuleDefinition(
+        id="agent",
+        display_name="Aion Agent",
+        description="Conversation UX over Microsoft Foundry. Sprint 09.",
+        navigation_group="agentic",
+        route="agent",
+        icon="bot",
+        implementation_status="planned",
+        required_capabilities=["agent.foundry"],
+    ),
+    ModuleDefinition(
+        id="automations",
+        display_name="Automations",
+        description="Governed automations. Sprint 10.",
+        navigation_group="agentic",
+        route="automations",
+        icon="workflow",
+        implementation_status="planned",
+    ),
+    ModuleDefinition(
+        id="approvals",
+        display_name="Approvals",
+        description="Action approvals. Sprint 10.",
+        navigation_group="agentic",
+        route="approvals",
+        icon="clipboard-check",
+        implementation_status="planned",
+    ),
+    ModuleDefinition(
+        id="settings",
+        display_name="Settings",
+        description="Workspace configuration, modules and local system status.",
+        navigation_group="agentic",
+        route="settings",
+        icon="settings",
+        implementation_status="implemented",
+        configurable=False,
+        always_available=True,
+    ),
+)
+
+_BY_ID = {module.id: module for module in MODULES}
+CORE_MODULE_IDS = ("overview", "settings")
+
+
+def get_module(module_id: str) -> ModuleDefinition:
+    module = _BY_ID.get(module_id)
+    if module is None:
+        raise UnsupportedModuleError(module_id)
+    return module
+
+
+def validate_enabled_modules(module_ids: list[str]) -> list[str]:
+    unknown = [module_id for module_id in module_ids if module_id not in _BY_ID]
+    if unknown:
+        raise UnsupportedModuleError(unknown[0])
+    ordered = [module.id for module in MODULES if module.id in set(module_ids)]
+    for core in CORE_MODULE_IDS:
+        if core not in ordered:
+            ordered.insert(0 if core == "overview" else len(ordered), core)
+    # keep registry order
+    return [module.id for module in MODULES if module.id in set(ordered)]
+
+
+def module_states(enabled_ids: list[str], *, provider_missing: set[str] | None = None) -> list[WorkspaceModuleState]:
+    enabled = set(validate_enabled_modules(enabled_ids))
+    missing = provider_missing or set()
+    states: list[WorkspaceModuleState] = []
+    for module in MODULES:
+        is_enabled = module.id in enabled or module.always_available
+        availability: str
+        reason = None
+        if not is_enabled:
+            availability = "disabled"
+            reason = "Disabled in workspace configuration."
+        elif any(cap in missing for cap in module.required_capabilities):
+            availability = "unavailable"
+            reason = "Required provider is not connected."
+        elif module.implementation_status == "planned":
+            availability = "planned"
+            reason = "Module is on the product roadmap and is not operational."
+        else:
+            availability = "enabled"
+        states.append(
+            WorkspaceModuleState(
+                id=module.id,
+                display_name=module.display_name,
+                description=module.description,
+                navigation_group=module.navigation_group,
+                route=module.route,
+                icon=module.icon,
+                implementation_status=module.implementation_status,
+                enabled=is_enabled,
+                configurable=module.configurable,
+                always_available=module.always_available,
+                availability=availability,  # type: ignore[arg-type]
+                availability_reason=reason,
+            )
+        )
+    return states

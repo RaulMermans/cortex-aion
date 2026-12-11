@@ -1,0 +1,18 @@
+"""Application startup: migrations, local identity, idempotent seed."""
+from __future__ import annotations
+
+from app.config import Settings
+from app.db.migrate import upgrade_head
+from app.db.session import init_engine, session_scope
+from app.security.local_identity import ensure_identity, resolve_local_identity
+from app.workspaces.seed import seed_development_workspaces
+
+
+def bootstrap_application(settings: Settings) -> None:
+    init_engine(settings.database_url)
+    upgrade_head(settings.database_url)
+    identity = resolve_local_identity(settings)
+    ensure_identity(identity)
+    if settings.seed_on_startup:
+        with session_scope() as session:
+            seed_development_workspaces(session, identity)

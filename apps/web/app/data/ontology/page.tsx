@@ -1,11 +1,5 @@
-import { EmptyState } from "@/components/empty-state";
+import { LegacyModuleRedirect } from "@/components/legacy-module-redirect";
 
-export default function OntologyPage() {
-  return (
-    <EmptyState
-      title="Ontology"
-      sprint="04"
-      description="Object types, links and properties. Unity Catalog remains on Track A."
-    />
-  );
+export default function Page() {
+  return <LegacyModuleRedirect route="data/ontology" />;
 }

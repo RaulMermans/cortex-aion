@@ -1,13 +1,14 @@
 # Requirements
 
-## Functional — Sprint 01
+## Functional — Sprint 02 (current)
 
 - Local FastAPI service with health, readiness-style system status, capability listing and NYC 311 investigation.
 - Preserve `GET /api/investigation` and the legacy HTML workspace.
 - Next.js OS shell with real routes for all named nav items.
 - Functional screens: Overview, NYC 311 investigation, Settings/system status.
 - Remaining nav targets show labelled empty states (planned / not operational).
-- Read-only workspace catalog: NYC 311 (active), RetailSur (historical, not connected to the API).
+- Persistent workspaces: create, update, archive, restore, module configuration, preferred workspace.
+- Seeded RetailSur (primary) and Horizon Hospitality (synthetic). NYC 311 is not a default workspace.
 - DataProvider and AgentProvider contracts; demo data provider; Foundry provider reports unavailable.
 - No silent live→demo fallback.
 

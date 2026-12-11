@@ -8,7 +8,7 @@ Cortex Aion is an Azure-native Agentic Business Operating System. It unifies ent
 
 Positioning: **Your entire business. One intelligent operating system.**
 
-RetailSur is the first enterprise implementation. NYC 311 is the existing public operations implementation. Neither dataset is the product limit.
+RetailSur is the first enterprise implementation and the primary product workspace. NYC 311 is preserved as historical academic work and is not a default workspace. Horizon Hospitality is a synthetic second workspace proving the engine is not coupled to RetailSur.
 
 ## System boundaries
 
@@ -66,8 +66,10 @@ cd apps/web && npm ci
 ```
 
 - API: `http://127.0.0.1:8000` (legacy UI at `/legacy`)
-- Web: `http://127.0.0.1:3000`
+- Web: `http://127.0.0.1:3000` (workspaces at `/w/{slug}/overview`)
 - OpenAPI: `http://127.0.0.1:8000/docs`
+- Migrations: `python scripts/migrate.py`
+- Seed: `python scripts/seed_workspaces.py` (idempotent)
 
 Tests: `python -m pytest -q` · `cd apps/web && npm run lint && npm run typecheck && npm run build` · `cd apps/web && npm run test:e2e`
 
@@ -114,4 +116,4 @@ Capability states: `available`, `historical`, `demo`, `unavailable`, `planned`. 
 
 ## Definition of Done
 
-A sprint is done only when its acceptance criteria are met with evidence, existing NYC 311 behaviour still works, documentation matches the code, and no unauthorized data or credentials were introduced. If a mandatory criterion fails, report the sprint as **partially complete**.
+A sprint is done only when its acceptance criteria are met with evidence, NYC 311 legacy behaviour still works on its documented routes, documentation matches the code, and no unauthorized data or credentials were introduced. If a mandatory criterion fails, report the sprint as **partially complete**.

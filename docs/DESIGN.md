@@ -15,7 +15,7 @@ Enterprise operating system, not an academic dashboard and not a generic AI SaaS
 ## Shell
 
 - Persistent sidebar, collapsible.
-- Workspace selector (read-only in Sprint 01).
+- Workspace selector (API-backed; create, search, switch, manage).
 - Breadcrumbs from the route.
 - Command palette foundation (keyboard shortcut lists navigable places).
 - Environment chip (`local` / `demo` / `azure`).

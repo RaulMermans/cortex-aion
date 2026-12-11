@@ -40,15 +40,16 @@ def test_capabilities_demo_labels(monkeypatch):
         assert by_id["workspace.retailsur"]["state"] == "historical"
 
 
-def test_workspaces_are_read_only(monkeypatch):
+def test_workspaces_exclude_nyc311_and_persist(monkeypatch):
     monkeypatch.setenv("CORTEX_MODE", "demo")
     with TestClient(app) as client:
         response = client.get("/api/v1/workspaces")
         assert response.status_code == 200
         body = response.json()
-        assert body["persistence"] == "none"
-        ids = {w["id"] for w in body["workspaces"]}
-        assert ids == {"nyc311", "retailsur"}
+        assert body["persistence"] == "sqlite"
+        slugs = {w["slug"] for w in body["workspaces"]}
+        assert slugs == {"retailsur", "horizon-hospitality"}
+        assert "nyc311" not in slugs
 
 
 def test_v1_investigation_matches_legacy(monkeypatch):

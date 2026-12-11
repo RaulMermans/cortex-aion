@@ -1,11 +1,5 @@
-import { EmptyState } from "@/components/empty-state";
+import { LegacyModuleRedirect } from "@/components/legacy-module-redirect";
 
-export default function IntelligencePage() {
-  return (
-    <EmptyState
-      title="Business Intelligence"
-      sprint="05"
-      description="Governed semantic metrics will live here. No dashboards or RetailSur financial figures are simulated."
-    />
-  );
+export default function Page() {
+  return <LegacyModuleRedirect route="intelligence" />;
 }

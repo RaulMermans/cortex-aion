@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
-import { ALL_NAV_ITEMS } from "@/lib/nav";
+import { useWorkspaceContext } from "@/lib/workspace-context";
+import { workspaceHref } from "@/lib/modules";
 import { cn } from "@/lib/utils";
 
 export function CommandPalette({
@@ -14,17 +15,25 @@ export function CommandPalette({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const { state, workspaces, switchTo } = useWorkspaceContext();
   const [query, setQuery] = useState("");
+  const workspace = state.kind === "ready" ? state.workspace : null;
 
   useEffect(() => {
     if (!open) setQuery("");
   }, [open]);
 
   const results = useMemo(() => {
+    const navItems = workspace?.modules.filter((item) => item.enabled) ?? [];
     const q = query.trim().toLowerCase();
-    if (!q) return ALL_NAV_ITEMS;
-    return ALL_NAV_ITEMS.filter((item) => item.label.toLowerCase().includes(q));
-  }, [query]);
+    const modules = q
+      ? navItems.filter((item) => item.display_name.toLowerCase().includes(q))
+      : navItems;
+    const spaces = q
+      ? workspaces.filter((item) => item.name.toLowerCase().includes(q) || item.slug.includes(q))
+      : [];
+    return { modules, spaces };
+  }, [query, workspace, workspaces]);
 
   if (!open) return null;
 
@@ -46,7 +55,7 @@ export function CommandPalette({
             autoFocus
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Go to…"
+            placeholder="Go to a module or workspace…"
             className="w-full bg-transparent py-1.5 text-sm outline-none placeholder:text-[var(--muted)]"
             aria-label="Search navigation"
           />
@@ -55,31 +64,43 @@ export function CommandPalette({
           </kbd>
         </div>
         <ul className="max-h-72 overflow-auto p-1">
-          {results.length === 0 ? (
+          {results.modules.map((item) => (
+            <li key={item.id}>
+              <button
+                type="button"
+                className={cn(
+                  "flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm hover:bg-[var(--surface-2)]",
+                )}
+                onClick={() => {
+                  if (workspace) router.push(workspaceHref(workspace.slug, item.route));
+                  onOpenChange(false);
+                }}
+              >
+                <span>{item.display_name}</span>
+                {item.implementation_status !== "implemented" ? (
+                  <span className="text-[11px] uppercase tracking-wide text-[var(--muted)]">Planned</span>
+                ) : null}
+              </button>
+            </li>
+          ))}
+          {results.spaces.map((item) => (
+            <li key={item.id}>
+              <button
+                type="button"
+                className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm hover:bg-[var(--surface-2)]"
+                onClick={() => {
+                  void switchTo(item, "overview");
+                  onOpenChange(false);
+                }}
+              >
+                <span>Switch to {item.name}</span>
+                <span className="text-[11px] text-[var(--muted)]">{item.slug}</span>
+              </button>
+            </li>
+          ))}
+          {results.modules.length === 0 && results.spaces.length === 0 ? (
             <li className="px-3 py-6 text-center text-sm text-[var(--muted)]">No matching places</li>
-          ) : (
-            results.map((item) => (
-              <li key={item.href}>
-                <button
-                  type="button"
-                  className={cn(
-                    "flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm hover:bg-[var(--surface-2)]",
-                  )}
-                  onClick={() => {
-                    router.push(item.href);
-                    onOpenChange(false);
-                  }}
-                >
-                  <span>{item.label}</span>
-                  {!item.implemented ? (
-                    <span className="text-[11px] uppercase tracking-wide text-[var(--muted)]">
-                      Sprint {item.sprint}
-                    </span>
-                  ) : null}
-                </button>
-              </li>
-            ))
-          )}
+          ) : null}
         </ul>
       </div>
     </div>

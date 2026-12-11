@@ -4,11 +4,11 @@
 
 Azure-native Agentic Business Operating System: enterprise data, semantic understanding, intelligence, CRM exploration, data operations, investigations and governed agents in one configurable workspace.
 
-RetailSur is the first enterprise implementation. NYC 311 is the existing public operations implementation. Neither dataset is the product limit.
+RetailSur is the first enterprise implementation and the primary product workspace. NYC 311 is preserved as historical academic work and is not a default workspace. Horizon Hospitality is a synthetic demonstration workspace.
 
 Azure (Track A) is the data execution engine. Microsoft Foundry (Track B) is the agent execution engine. This repository is Track C — the application and integration layer.
 
-> **Status — v0.4 Platform foundation (Sprint 01):** local OS shell and FastAPI platform run without Azure credentials. **v0.3 Enterprise Lakehouse** remains: the historical RetailSur pipeline was executed and validated in Azure Databricks on 11 December 2026. Cloud re-execution is pending. Kafka, Airflow and Foundry agents are not deployed.
+> **Status — v0.5 workspace engine (Sprint 02):** persistent multi-workspace OS on local SQLite, no Azure credentials required. **v0.4** shell remains. **v0.3 Enterprise Lakehouse** remains documented; cloud re-execution is pending. Kafka, Airflow and Foundry agents are not deployed.
 
 Agent instructions: [`AGENTS.md`](AGENTS.md) · Roadmap: [`ROADMAP.md`](ROADMAP.md) · Capability honesty: [`docs/MOCKED_VS_LIVE.md`](docs/MOCKED_VS_LIVE.md)
 
@@ -16,15 +16,15 @@ Agent instructions: [`AGENTS.md`](AGENTS.md) · Roadmap: [`ROADMAP.md`](ROADMAP.
 
 | Capability | State |
 |---|---|
-| NYC 311 closure investigation (demo) | Implemented — synthetic fixture |
+| NYC 311 closure investigation (legacy) | Implemented — synthetic fixture on `/investigations/nyc311` |
 | NYC 311 Azure blob read | Implemented — explicit `CORTEX_MODE=azure`; live smoke pending |
-| OS shell (Next.js) | Implemented — navigation + empty states |
+| OS shell (Next.js) | Implemented — workspace-scoped navigation |
+| Workspace engine | Implemented — SQLite persistence, create/archive/restore |
 | Health, status, capabilities APIs | Implemented |
 | DataProvider / AgentProvider contracts | Implemented (Foundry: unavailable) |
 | RetailSur lakehouse | Historical — Databricks notebook + documented aggregates |
 | RetailSur serving in the app | Not connected |
 | Aion Agent chat | Planned (Sprint 09); production runtime is Foundry |
-| Workspace persistence | Planned (Sprint 02) |
 
 ## Enterprise Lakehouse — RetailSur (v0.3)
 
@@ -106,7 +106,7 @@ flowchart LR
     D --> F["Evidence JSON"]
 ```
 
-**Local OS (Sprint 01, no Azure credentials):**
+**Local OS (Sprint 02, no Azure credentials):**
 
 ```bash
 python -m venv .venv
@@ -204,8 +204,8 @@ Canonical product-engineering map: [`ROADMAP.md`](ROADMAP.md). Twelve local spri
 | v0.1 · Data Foundations | Ingestion, typed transformation, quality routing, reconciliation | Implemented and audited |
 | v0.2 · Closure Integrity Review | Azure-backed review application, evidence export, tests | Code implemented; live acceptance pending |
 | v0.3 · Enterprise Lakehouse | RetailSur, Spark, Delta Lake, quality checks, snapshot idempotency | Historical run validated; source versioned; parameterized rerun pending |
-| v0.4 · Platform foundation | OS shell, platform API, providers, CI | Sprint 01 (this tree) |
-| v0.5–v0.9 | Workspaces through release engineering | Documented, not implemented |
+| v0.4 · Platform foundation | OS shell, platform API, providers, CI | Sprint 01 |
+| v0.5 · Business data core (start) | Persistent workspaces | Sprint 02 (this tree) |
 | Track A next | NoSQL, incremental platform, serving APIs | Planned outside product sprints |
 | v1.0 · Azure + Foundry integration | Evaluated live cloud handshake | Outside local sprints |
 

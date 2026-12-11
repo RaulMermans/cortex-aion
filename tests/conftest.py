@@ -1,0 +1,13 @@
+from __future__ import annotations
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def isolated_application_database(tmp_path, monkeypatch):
+    monkeypatch.setenv("CORTEX_DATABASE_URL", f"sqlite:///{tmp_path / 'cortex-test.sqlite'}")
+    monkeypatch.setenv("CORTEX_LOCAL_IDENTITY_ID", "dev-local-owner")
+    monkeypatch.setenv("CORTEX_LOCAL_IDENTITY_NAME", "Local developer")
+    monkeypatch.setenv("CORTEX_SEED_ON_STARTUP", "1")
+    if "CORTEX_MODE" not in __import__("os").environ:
+        monkeypatch.setenv("CORTEX_MODE", "demo")

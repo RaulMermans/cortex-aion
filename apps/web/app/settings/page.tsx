@@ -1,5 +1,5 @@
-import { SettingsPanel } from "@/components/settings-panel";
+import { LegacyModuleRedirect } from "@/components/legacy-module-redirect";
 
-export default function SettingsPage() {
-  return <SettingsPanel />;
+export default function Page() {
+  return <LegacyModuleRedirect route="settings" />;
 }

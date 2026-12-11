@@ -10,13 +10,16 @@ source .venv/bin/activate
 pip install -r requirements-app.txt
 cd apps/web && npm ci && cd ../..
 cp -n .env.example .env
+python scripts/migrate.py
 ./scripts/dev.sh
 ```
 
-- Web: http://127.0.0.1:3000
+- Web: http://127.0.0.1:3000 (redirects to `/w/retailsur/overview` when seeded)
 - API: http://127.0.0.1:8000
 - Legacy UI: http://127.0.0.1:8000/legacy
+- Legacy NYC 311 OS route: http://127.0.0.1:3000/investigations/nyc311
 - OpenAPI: http://127.0.0.1:8000/docs
+- SQLite: `data/cortex.sqlite` (gitignored)
 
 Separate processes:
 
@@ -37,7 +40,7 @@ Playwright needs both servers; `playwright.config.ts` starts them when missing.
 
 ## Docker Compose (optional)
 
-`compose.yaml` runs API + web only. No databases. Not required.
+`compose.yaml` runs API + web with a named volume for SQLite. No Postgres/Redis. Not required.
 
 ```bash
 docker compose up --build

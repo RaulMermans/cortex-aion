@@ -1,0 +1,81 @@
+"""SQLAlchemy engine and session lifecycle. Foreign keys are enabled for SQLite."""
+from __future__ import annotations
+
+from collections.abc import Generator, Iterator
+from contextlib import contextmanager
+from typing import Optional
+
+from sqlalchemy import create_engine, event
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session, sessionmaker
+
+_engine: Optional[Engine] = None
+_SessionLocal: Optional[sessionmaker[Session]] = None
+
+
+def _enable_sqlite_foreign_keys(engine: Engine) -> None:
+    if engine.dialect.name != "sqlite":
+        return
+
+    @event.listens_for(engine, "connect")
+    def _set_pragma(dbapi_connection, _connection_record) -> None:  # type: ignore[no-untyped-def]
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
+
+def init_engine(database_url: str) -> Engine:
+    global _engine, _SessionLocal
+    reset_engine()
+    connect_args = {}
+    if database_url.startswith("sqlite"):
+        connect_args["check_same_thread"] = False
+    _engine = create_engine(database_url, future=True, connect_args=connect_args)
+    _enable_sqlite_foreign_keys(_engine)
+    _SessionLocal = sessionmaker(bind=_engine, autoflush=False, expire_on_commit=False, future=True)
+    return _engine
+
+
+def reset_engine() -> None:
+    global _engine, _SessionLocal
+    if _engine is not None:
+        _engine.dispose()
+    _engine = None
+    _SessionLocal = None
+
+
+def get_engine() -> Engine:
+    if _engine is None:
+        raise RuntimeError("Database engine is not initialised")
+    return _engine
+
+
+def get_session() -> Session:
+    if _SessionLocal is None:
+        raise RuntimeError("Database session factory is not initialised")
+    return _SessionLocal()
+
+
+@contextmanager
+def session_scope() -> Iterator[Session]:
+    session = get_session()
+    try:
+        yield session
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
+
+
+def session_dependency() -> Generator[Session, None, None]:
+    session = get_session()
+    try:
+        yield session
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()

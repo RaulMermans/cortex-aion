@@ -1,11 +1,5 @@
-import { EmptyState } from "@/components/empty-state";
+import { LegacyModuleRedirect } from "@/components/legacy-module-redirect";
 
-export default function CustomersPage() {
-  return (
-    <EmptyState
-      title="Customers"
-      sprint="06"
-      description="Entity exploration over the workspace ontology. No CRM records are loaded in Sprint 01."
-    />
-  );
+export default function Page() {
+  return <LegacyModuleRedirect route="customers" />;
 }

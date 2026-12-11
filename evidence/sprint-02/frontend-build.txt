@@ -1,0 +1,46 @@
+
+> web@0.1.0 build
+> next build --turbopack
+
+   ▲ Next.js 15.5.9 (Turbopack)
+
+   Creating an optimized production build ...
+ ✓ Finished writing to disk in 40ms
+ ✓ Compiled successfully in 2.9s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/18) ...
+   Generating static pages (4/18) 
+   Generating static pages (8/18) 
+   Generating static pages (13/18) 
+ ✓ Generating static pages (18/18)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                              Size  First Load JS
+┌ ○ /                                 7.27 kB         134 kB
+├ ○ /_not-found                           0 B         117 kB
+├ ○ /agent                                0 B         122 kB
+├ ○ /approvals                            0 B         122 kB
+├ ○ /automations                          0 B         122 kB
+├ ○ /commerce                             0 B         122 kB
+├ ○ /customers                            0 B         122 kB
+├ ○ /data/hub                             0 B         122 kB
+├ ○ /data/ontology                        0 B         122 kB
+├ ○ /data/pipelines                       0 B         122 kB
+├ ○ /data/quality                         0 B         122 kB
+├ ○ /intelligence                         0 B         122 kB
+├ ○ /investigations                       0 B         122 kB
+├ ○ /investigations/nyc311            5.62 kB         132 kB
+├ ○ /settings                             0 B         122 kB
+└ ƒ /w/[workspaceSlug]/[[...module]]  18.7 kB         145 kB
++ First Load JS shared by all          122 kB
+  ├ chunks/7fd964e6e7d66713.js        59.2 kB
+  ├ chunks/8082ab48faca5ea1.js        17.2 kB
+  ├ chunks/f497255919a104ac.js        14.1 kB
+  └ other shared chunks (total)       31.8 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

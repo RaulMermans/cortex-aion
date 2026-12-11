@@ -26,4 +26,6 @@ The GitHub repository is public.
 | `unavailable` | Provider not configured |
 | `planned` | Roadmap only |
 
-Screenshots and `evidence/` must be sanitized (no account names, no personal data).
+Screenshots and `evidence/` must be sanitized (no account names, no personal data). Horizon Hospitality is fictional; do not copy records from a real employer.
+
+Local SQLite files are application state only and must not contain original academic datasets or customer records.

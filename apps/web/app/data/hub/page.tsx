@@ -1,11 +1,5 @@
-import { EmptyState } from "@/components/empty-state";
+import { LegacyModuleRedirect } from "@/components/legacy-module-redirect";
 
-export default function DataHubPage() {
-  return (
-    <EmptyState
-      title="Data Hub"
-      sprint="03"
-      description="Dataset catalog and onboarding contracts. Azure pipelines are not started from this application."
-    />
-  );
+export default function Page() {
+  return <LegacyModuleRedirect route="data/hub" />;
 }
