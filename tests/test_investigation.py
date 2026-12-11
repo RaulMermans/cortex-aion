@@ -35,7 +35,7 @@ def test_demo_api(monkeypatch):
 def test_azure_failure_never_falls_back(monkeypatch):
     def fail():
         raise RuntimeError("private credential")
-    monkeypatch.setattr("app.main.load_batch", fail)
+    monkeypatch.setattr("app.providers.data.load_batch", fail)
     with TestClient(app) as client:
         response = client.get("/api/investigation")
         assert response.status_code == 503

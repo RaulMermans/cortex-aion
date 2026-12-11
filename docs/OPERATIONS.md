@@ -1,0 +1,25 @@
+# Operations (local)
+
+## Health
+
+- `GET /api/v1/health` → `{ "status": "ok" }`
+- `GET /api/v1/system/status` → mode, providers
+- Web overview and Settings pages consume the same endpoints
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| Web shows backend unavailable | API on :8000; `API_INTERNAL_URL` / `NEXT_PUBLIC_API_BASE_URL` |
+| Investigation 503 in demo | `CORTEX_MODE` not `demo` or `azure`; domain validation error |
+| Azure 503 | `az login`, account name, exact `nyc311/*.parquet` paths, role |
+| Ports busy | `CORTEX_API_PORT`, Next.js `-p` |
+| Tests import app | run pytest from repository root |
+
+## Logging
+
+Python `logging` at `LOG_LEVEL`. Investigation failures log `type(exc).__name__` only.
+
+## Non-goals
+
+No production runbooks, no AKS, no deployment.

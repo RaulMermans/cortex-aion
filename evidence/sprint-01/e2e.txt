@@ -1,0 +1,12 @@
+Command: cd apps/web && npm run test:e2e
+Date: 2026-12-11 (UTC); Europe/Madrid CET
+
+5 passed (10.4s)
+chromium
+- overview renders platform identity and capabilities
+- navigation reaches the NYC 311 investigation and loads the batch
+- settings shows backend health
+- investigation shows a clear error when the API is unreachable
+- capture sanitized UI evidence
+
+Remote GitHub Actions was not inspected in this run.

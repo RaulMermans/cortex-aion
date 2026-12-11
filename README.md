@@ -1,10 +1,30 @@
 # CORTEX AION
 
-**The data foundation for agentic intelligence.**
+**Your entire business. One intelligent operating system.**
 
-An Azure-native data engineering project that transforms operational records into validated, typed and traceable datasets for business analytics and future agentic systems. Two independent data domains demonstrate ingestion, quality controls, lakehouse processing and evidence-driven analysis.
+Azure-native Agentic Business Operating System: enterprise data, semantic understanding, intelligence, CRM exploration, data operations, investigations and governed agents in one configurable workspace.
 
-> **Status — v0.3 Enterprise Lakehouse:** the historical RetailSur pipeline was executed and validated in Azure Databricks on 11 December 2026. Its parameterized source is versioned in GitHub through Databricks Git folders. The public copy has passed static review; cloud re-execution remains pending. Kafka, Airflow and agent-facing services are not deployed.
+RetailSur is the first enterprise implementation. NYC 311 is the existing public operations implementation. Neither dataset is the product limit.
+
+Azure (Track A) is the data execution engine. Microsoft Foundry (Track B) is the agent execution engine. This repository is Track C — the application and integration layer.
+
+> **Status — v0.4 Platform foundation (Sprint 01):** local OS shell and FastAPI platform run without Azure credentials. **v0.3 Enterprise Lakehouse** remains: the historical RetailSur pipeline was executed and validated in Azure Databricks on 11 December 2026. Cloud re-execution is pending. Kafka, Airflow and Foundry agents are not deployed.
+
+Agent instructions: [`AGENTS.md`](AGENTS.md) · Roadmap: [`ROADMAP.md`](ROADMAP.md) · Capability honesty: [`docs/MOCKED_VS_LIVE.md`](docs/MOCKED_VS_LIVE.md)
+
+## What is implemented vs planned
+
+| Capability | State |
+|---|---|
+| NYC 311 closure investigation (demo) | Implemented — synthetic fixture |
+| NYC 311 Azure blob read | Implemented — explicit `CORTEX_MODE=azure`; live smoke pending |
+| OS shell (Next.js) | Implemented — navigation + empty states |
+| Health, status, capabilities APIs | Implemented |
+| DataProvider / AgentProvider contracts | Implemented (Foundry: unavailable) |
+| RetailSur lakehouse | Historical — Databricks notebook + documented aggregates |
+| RetailSur serving in the app | Not connected |
+| Aion Agent chat | Planned (Sprint 09); production runtime is Foundry |
+| Workspace persistence | Planned (Sprint 02) |
 
 ## Enterprise Lakehouse — RetailSur (v0.3)
 
@@ -86,19 +106,20 @@ flowchart LR
     D --> F["Evidence JSON"]
 ```
 
-**Try the synthetic demo** (Python 3.11/3.12):
+**Local OS (Sprint 01, no Azure credentials):**
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-app.txt
+cd apps/web && npm ci && cd ../..
 python -m pytest -q
-CORTEX_MODE=demo python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+./scripts/dev.sh
 ```
 
-Open http://127.0.0.1:8000. For the real Azure connection, see the [application setup and acceptance checks](docs/v0.2-application.md).
+Open http://127.0.0.1:3000 (OS) and http://127.0.0.1:8000/legacy (v0.2 HTML). Commands: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md). Azure mode: [`docs/v0.2-application.md`](docs/v0.2-application.md).
 
-**Status:** v0.2 application code added; live authenticated Azure smoke test pending. Demo uses synthetic records, clearly labeled. No AI model, hosted deployment or customer adoption is claimed.
+**Status:** v0.2 investigation preserved; live authenticated Azure smoke test still pending. Demo uses synthetic records, clearly labeled. No AI model, hosted deployment or customer adoption is claimed.
 
 
 ## Execution evidence (v0.1)
@@ -147,12 +168,16 @@ Two separately triggered pipelines decouple extraction from transformation. Bron
 
 | Component | Location |
 |---|---|
+| OS frontend | [apps/web](apps/web/) |
+| FastAPI application | [app](app/) |
+| Provider contracts | [app/providers](app/providers/) |
 | RetailSur lakehouse notebook | [retailsur_pipeline.ipynb](azure/databricks/retailsur/retailsur_pipeline.ipynb) |
 | Ingestion pipeline | [pl_nyc311_ingestion](azure/adf/pipeline/pl_nyc311_ingestion.json) |
 | Transformation pipeline | [pl_nyc311_transformation](azure/adf/pipeline/pl_nyc311_transformation.json) |
 | Mapping Data Flow | [df_nyc311_quality](azure/adf/dataflow/df_nyc311_quality.json) |
 | Source and storage datasets | [azure/adf/dataset](azure/adf/dataset/) |
 | Linked services | [azure/adf/linkedService](azure/adf/linkedService/) |
+| Product / architecture docs | [docs](docs/) |
 | Validation evidence and reproduction guide | [docs/v0.1-validation.md](docs/v0.1-validation.md) |
 | Portable local validation script | [scripts/validate_outputs.py](scripts/validate_outputs.py) |
 
@@ -172,15 +197,17 @@ This is a working academic cloud prototype, not a production data platform. NYC 
 
 ## Roadmap
 
+Canonical product-engineering map: [`ROADMAP.md`](ROADMAP.md). Twelve local sprints; **v1.0 cloud integration is outside those sprints**.
+
 | Milestone | Scope | Status |
 |---|---|---|
 | v0.1 · Data Foundations | Ingestion, typed transformation, quality routing, reconciliation | Implemented and audited |
 | v0.2 · Closure Integrity Review | Azure-backed review application, evidence export, tests | Code implemented; live acceptance pending |
 | v0.3 · Enterprise Lakehouse | RetailSur, Spark, Delta Lake, quality checks, snapshot idempotency | Historical run validated; source versioned; parameterized rerun pending |
-| Next · NoSQL and trusted context | Document databases, provenance-aware retrieval and access control | Planned |
-| Next · Automated data platform | Incremental ingestion, scheduling, streaming where justified | Planned |
-| Next · Data serving | SQL and bounded APIs for analytics and agent tools | Planned |
-| v1.0 · Agentic Data Infrastructure | Evaluated integration with real agent workflows | Exploratory |
+| v0.4 · Platform foundation | OS shell, platform API, providers, CI | Sprint 01 (this tree) |
+| v0.5–v0.9 | Workspaces through release engineering | Documented, not implemented |
+| Track A next | NoSQL, incremental platform, serving APIs | Planned outside product sprints |
+| v1.0 · Azure + Foundry integration | Evaluated live cloud handshake | Outside local sprints |
 
 ## Academic context
 

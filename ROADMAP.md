@@ -1,0 +1,41 @@
+# Product engineering roadmap
+
+Canonical twelve-sprint map for Track C (Cortex Aion product). Azure Data Platform and Microsoft Foundry remain separate tracks.
+
+Sprint specifications: `docs/sprints/`. This file is the overview; sprint docs are the execution detail.
+
+## Releases
+
+| Release | Meaning |
+|---|---|
+| v0.1 | NYC 311 data foundations (implemented, audited) |
+| v0.2 | Closure integrity review application (code implemented; live Azure acceptance pending) |
+| v0.3 | RetailSur enterprise lakehouse (historical run validated; parameterized cloud rerun pending) |
+| v0.4 | Platform foundation (Sprint 01) |
+| v0.5 | Business data core (Sprints 02–04) |
+| v0.6 | Enterprise intelligence (Sprints 05–06) |
+| v0.7 | Operations and investigations (Sprints 07–08) |
+| v0.8 | Agent-ready OS (Sprints 09–10) |
+| v0.9 | Integration-ready product (Sprints 11–12) |
+| v1.0 | Validated Azure + Microsoft Foundry integration (**outside** these twelve local sprints) |
+
+## Sprints
+
+| Sprint | Name | Objective |
+|---|---|---|
+| 01 | OS Foundation | Documentation, local app shell, modular API, provider boundaries, CI |
+| 02 | Multi-workspace Engine | Persistent workspaces, isolation, configuration, read/write workspace registry |
+| 03 | Data Hub & Dataset Onboarding | Dataset catalog, onboarding contracts, local fixtures, source metadata |
+| 04 | Business Ontology Engine | Object types, links, semantic properties — dataset-agnostic |
+| 05 | Business Intelligence Engine | Semantic metrics, governed views, no hardcoded RetailSur KPIs |
+| 06 | CRM & Enterprise Entity Explorer | Flexible entity exploration (Attio-like), read-first |
+| 07 | Data Operations Center | Pipeline status surfaces, quality, freshness — consuming Track A outputs |
+| 08 | Business Investigations & Decision Center | Generalize NYC 311 investigation pattern |
+| 09 | Aion Agent Experience | Conversation UX + simulated provider; Foundry contract unchanged |
+| 10 | Agent Actions & Governance | Proposed actions, approvals, audit — no local tool runtime |
+| 11 | Customization & Extensibility | Workspace modules, views, configuration |
+| 12 | Release Engineering & Integration Readiness | Hardening, evidence, integration checklists toward v0.9 |
+
+## Explicitly not in these sprints
+
+Azure resource provisioning, new ADF pipelines, Foundry agent authoring, production auth, cloud deployment, billing.

@@ -1,0 +1,29 @@
+# Data policy
+
+The GitHub repository is public.
+
+## Allowed in Git and the local app
+
+- Synthetic demo rows (`DEMO-*` keys) in `app/source.py`.
+- Public NYC 311 **schema** and investigation **rules**.
+- Documented **aggregates** from academic runs (README, `docs/v0.1-validation.md`, RetailSur tables).
+- ADF JSON and parameterized Databricks notebook **source** (no cell outputs, no original CSVs).
+
+## Not allowed
+
+- Original RetailSur files or customer-level records.
+- Executed notebook outputs with environment identifiers.
+- Access keys, tokens, private blob URLs with secrets.
+- New invented “business results” presented as observed.
+
+## Provenance labels
+
+| Label | Meaning |
+|---|---|
+| `synthetic_demo` | Fixture generated in-process |
+| `historical_documented` | Published academic aggregate |
+| `live_azure` | Configured blob read in this process |
+| `unavailable` | Provider not configured |
+| `planned` | Roadmap only |
+
+Screenshots and `evidence/` must be sanitized (no account names, no personal data).

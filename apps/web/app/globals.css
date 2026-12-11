@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f3f4f2;
+  --surface: #fcfcfb;
+  --surface-2: #eef0ec;
+  --surface-3: #e4e7e1;
+  --border: #d5d9d2;
+  --text: #141714;
+  --muted: #5c635c;
+  --accent: #0f766e;
+  --accent-fg: #f4fffd;
+  --accent-bg: #d9f3ef;
+  --accent-border: #9ad6ce;
+  --warn: #9a6700;
+  --warn-bg: #f8edd3;
+  --warn-border: #e4c888;
+}
+
+.dark {
+  --bg: #0c0f0d;
+  --surface: #141916;
+  --surface-2: #1c231f;
+  --surface-3: #27302b;
+  --border: #2d3832;
+  --text: #e8eee9;
+  --muted: #9aa39c;
+  --accent: #5eead4;
+  --accent-fg: #042f2e;
+  --accent-bg: #134e4a;
+  --accent-border: #115e59;
+  --warn: #f0c674;
+  --warn-bg: #3a2e14;
+  --warn-border: #6b5420;
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+button,
+a {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
