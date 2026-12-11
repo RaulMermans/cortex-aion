@@ -2,9 +2,41 @@
 
 **The data foundation for agentic intelligence.**
 
-An Azure-native data engineering project that turns public operational records into validated, typed and traceable datasets for downstream analytics and future AI systems.
+An Azure-native data engineering project that turns operational records into validated, typed and traceable datasets for downstream analytics and future AI systems. Two independent business domains demonstrate ingestion, quality controls and lakehouse analytics.
 
-> **Status — v0.1 Data Foundations:** deployed and executed successfully on Azure; outputs independently audited on 26 November 2026. Agent-facing services are not implemented yet.
+> **Status — v0.3 Enterprise Lakehouse:** the RetailSur historical pipeline was executed in Azure Databricks on 11 December 2026. The public source-only adaptation has not yet been rerun. Kafka and Airflow are design proposals; agent-facing services are not implemented.
+
+## Enterprise Lakehouse — RetailSur (v0.3)
+
+A second business domain demonstrates an Azure Databricks / Delta Lake pipeline for historical retail sales, customer integration and business indicators. The original academic dataset is not redistributed.
+
+```mermaid
+flowchart LR
+  A["Retail CSV / JSON"] --> B["Bronze"]
+  B --> C["Silver + quality checks"]
+  C --> Q["Quarantine"]
+  C --> G["Gold — business KPIs"]
+  B --> V["Store/day completeness"]
+  V --> G
+  G --> R["Reconciliation and reporting status"]
+```
+
+| Observed metric | Result |
+|---|---:|
+| Original lines | 105,275 |
+| Duplicate lines removed | 1,500 |
+| Valid Silver lines | 103,093 |
+| Quarantine | 682 |
+| Delta tables | 13 |
+| Content comparison against persisted tables | 13/13 PASS |
+| Core quality checks | 5/5 PASS |
+| Source coverage on 31 October | 30/40 stores (75%) |
+
+The final-day coverage issue is propagated as an explicit limitation of the business indicators. The snapshot is synthetic academic data, not a production workload. The observed comparison is with prior persisted contents, not two separately retained run logs.
+
+- [RetailSur module and reproduction guide](azure/databricks/retailsur/README.md)
+- [Databricks notebook — sanitized source](azure/databricks/retailsur/notebooks/retailsur_pipeline.ipynb)
+- [Streaming and orchestration architecture — design only](azure/databricks/retailsur/architecture.md)
 
 ## Application — Closure Integrity Review (v0.2 MVP)
 
@@ -51,7 +83,7 @@ Open http://127.0.0.1:8000. For the real Azure connection, see the [application 
 
 The 13 quarantined requests were marked Closed without a closing timestamp. Results are specific to one historical sample and one successful cloud execution; they are not a production-scale benchmark.
 
-## Architecture
+## NYC 311 architecture (v0.1)
 
 ```mermaid
 flowchart TD
@@ -102,7 +134,7 @@ Source: [NYC 311 Service Requests](https://data.cityofnewyork.us/resource/erm2-n
 
 ## Engineering boundaries
 
-This is a working academic cloud prototype, not a production data platform. Quality rules are deliberately limited; duplicate prevention, strict schema enforcement, incremental ingestion, run-isolated output paths and automated orchestration are not implemented. Repeated transformation runs may create additional output files. No claim is made that every flagged record is an actual source-system error, or that unflagged data is universally correct.
+This is a working academic cloud prototype, not a production data platform. The NYC 311 ADF pipeline still lacks duplicate prevention and run-isolated output paths; repeated transformation runs may create additional files. RetailSur validates historical-snapshot idempotency, not incremental ingestion or production recovery. Strict schema enforcement, automated orchestration and a deployed streaming system are not implemented. No claim is made that every flagged record is an actual source-system error, or that unflagged data is universally correct.
 
 ## Roadmap
 
@@ -110,15 +142,15 @@ This is a working academic cloud prototype, not a production data platform. Qual
 |---|---|---|
 | v0.1 · Data Foundations | Ingestion, typed transformation, quality routing, reconciliation | Implemented and audited |
 | v0.2 · Closure Integrity Review | Azure-backed review application, evidence export, tests | Code implemented; live acceptance pending |
-| v0.3 · Data Platform | Incremental ingestion, idempotency, contracts, monitoring, deployment automation | Planned |
-| v0.4 · Trusted Context | Provenance-aware retrieval, access control, agent-facing interfaces | Planned |
+| v0.3 · Enterprise Lakehouse | RetailSur, Spark SQL, PySpark, Delta, quality checks and snapshot idempotency | Historical Azure execution validated; public adaptation pending rerun |
+| v0.4 · Trusted Context | Document storage, provenance-aware retrieval, access control and agent-facing interfaces | Planned |
 | v1.0 · Agentic Data Infrastructure | Evaluated integration with real agent workflows | Exploratory |
 
 ## Academic context
 
-Developed for the UAX Master's in Big Data for Business. This milestone implements two Unit 2 practical exercises: **Copy Activity in a pipeline** and **Code-free data transformation at scale**. The individual academic PDF report is a separate deliverable.
+Developed for the UAX Master's in Big Data for Business. This milestone implements two Unit 2 practical exercises: **Copy Activity in a pipeline** and **Code-free data transformation at scale**. Unit 3 adds the RetailSur layered Spark pipeline. The individual academic reports, original datasets and executed private notebooks are separate deliverables and are not published here.
 
 No raw records, access keys or personal account identifiers are intentionally added by this documentation update. The repository is currently public; review existing Azure exports and Git history for environment identifiers before further promotion.
 
 ---
-CORTEX AION · Data Foundations · November 2026
+CORTEX AION · Enterprise Lakehouse · December 2026
