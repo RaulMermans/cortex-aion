@@ -4,7 +4,7 @@ Compact operational handoff. Overwrite in place; do not append a transcript.
 
 ## Current sprint
 
-Sprint 02 — Multi-workspace Engine (**local DoD met**; first remote backend CI failed on `PYTHONPATH` for migrate.py — patched)
+Sprint 02 — Multi-workspace Engine (**DoD met**; remote CI success on `eda74b2`, run 48892765848)
 
 ## Current task
 
@@ -21,10 +21,11 @@ Handoff. Next implementation sprint is 03 (Data Hub), not started.
 - Persistent workspace engine, API, module registry, workspace-scoped UI.
 - Local verification: pytest 29 passed; lint/typecheck/build; Playwright 11 passed.
 - Evidence: `evidence/sprint-02/` and `docs/sprints/SPRINT_02_COMPLETION_REPORT.md`.
+- Remote CI: `eda74b2` run 48892765848 success (backend, frontend, smoke).
 
 ## Remaining
 
-- Inspect GitHub Actions after push.
+- Review / merge PR #3 (do not merge without authorization).
 - Sprint 03 implementation (do not start here).
 
 ## Blockers

@@ -1,6 +1,10 @@
 # Sprint 02 completion report
 
-Status: **complete for local Definition of Done**. First remote CI on this branch (`ci` run 48892276670) failed on **backend** because `python scripts/migrate.py` ran without `PYTHONPATH`. Scripts now insert the repository root on `sys.path` (same pattern as `scripts/export_openapi.py`), and the workflow sets `PYTHONPATH` for the Alembic step. Later GitHub Actions runs must be inspected before claiming remote success.
+Status: **complete**. Local Definition of Done and remote GitHub Actions on head `eda74b2` both succeeded after the migrate `PYTHONPATH` fix.
+
+First remote CI on this branch (`ci` run [48892276670](https://github.com/RaulMermans/cortex-aion/actions/runs/48892276670)) failed on **backend**: `python scripts/migrate.py` could not import `app`. Follow-up `eda74b2` inserts the repository root on `sys.path` in migrate/seed scripts and sets `PYTHONPATH` on the Alembic step.
+
+Inspected success: `ci` run [48892765848](https://github.com/RaulMermans/cortex-aion/actions/runs/48892765848) (`pull_request`, 23:52 Europe/Madrid). Jobs **backend**, **frontend**, and **smoke** all **success**. Matching `push` run [48892760818](https://github.com/RaulMermans/cortex-aion/actions/runs/48892760818) also succeeded. Alembic verification and pytest ran in the backend job.
 
 ## 1. Executive summary
 
@@ -129,7 +133,7 @@ See `docs/MOCKED_VS_LIVE.md`. RetailSur data is historical evidence, not live. A
 | Local without Azure credentials | Yes |
 | No secrets committed | Yes |
 | Docs match implementation | Yes |
-| Remote CI this branch | First run 48892276670 failed (`ModuleNotFoundError: app` in migrate). Fix is in this follow-up. |
+| Remote CI this branch | **success** on `eda74b2`: run 48892765848 (PR) and 48892760818 (push). Jobs backend, frontend, smoke. Prior fail 48892276670. |
 
 ## 20. Sprint 03 readiness
 
