@@ -4,7 +4,7 @@ Compact operational handoff. Overwrite in place; do not append a transcript.
 
 ## Current sprint
 
-Sprint 02 — Multi-workspace Engine (**local DoD met**; remote CI not inspected)
+Sprint 02 — Multi-workspace Engine (**local DoD met**; first remote backend CI failed on `PYTHONPATH` for migrate.py — patched)
 
 ## Current task
 

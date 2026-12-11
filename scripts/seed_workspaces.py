@@ -1,7 +1,14 @@
 #!/usr/bin/env python3
 """Idempotent development workspace seed."""
-from app.bootstrap import bootstrap_application
-from app.config import load_settings
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from app.bootstrap import bootstrap_application  # noqa: E402
+from app.config import load_settings  # noqa: E402
 
 
 def main() -> None:

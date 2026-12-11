@@ -17,6 +17,7 @@ jobs:
       - name: Verify Alembic migrations
         env:
           CORTEX_MODE: demo
+          PYTHONPATH: ${{ github.workspace }}
           CORTEX_DATABASE_URL: sqlite:///${{ github.workspace }}/.tmp/migrate-check.sqlite
         run: |
           mkdir -p .tmp
