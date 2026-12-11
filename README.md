@@ -2,9 +2,74 @@
 
 **The data foundation for agentic intelligence.**
 
-An Azure-native data engineering project that turns public operational records into validated, typed and traceable datasets for downstream analytics and future AI systems.
+An Azure-native data engineering project that transforms operational records into validated, typed and traceable datasets for business analytics and future agentic systems. Two independent data domains demonstrate ingestion, quality controls, lakehouse processing and evidence-driven analysis.
 
-> **Status — v0.1 Data Foundations:** deployed and executed successfully on Azure; outputs independently audited on 26 November 2026. Agent-facing services are not implemented yet.
+> **Status — v0.3 Enterprise Lakehouse:** the historical RetailSur pipeline was executed and validated in Azure Databricks on 11 December 2026. Its parameterized source is versioned in GitHub through Databricks Git folders. The public copy has passed static review; cloud re-execution remains pending. Kafka, Airflow and agent-facing services are not deployed.
+
+## Enterprise Lakehouse — RetailSur (v0.3)
+
+A second business domain, independent of NYC 311, implements a historical retail lakehouse on Azure Databricks, ADLS Gen2, Unity Catalog and Delta Lake. It demonstrates PySpark and Spark SQL transformations, CRM/ERP customer integration, quarantine, financial aggregation and snapshot-level idempotency.
+
+```mermaid
+flowchart TD
+    A["Six CSV / JSON sources"] --> B["Bronze — 6 Delta tables"]
+    B --> S["Silver — validation, deduplication and enrichment"]
+    S --> Q["Quarantine — rejected transaction lines"]
+    S --> V["Validated sales and consolidated customers"]
+    B --> C["Store/day completeness"]
+    V --> G["Gold — 3 business indicators"]
+    C --> G
+    G --> R["Financial reconciliation and quality checks"]
+    R -.-> F["Future serving APIs / agent tools"]
+```
+
+### Observed execution — October 2026 historical dataset
+
+| Metric | Observed result |
+|---|---:|
+| Original transaction lines | 105,275 |
+| Exact duplicate lines removed | 1,500 |
+| Valid Silver transaction lines | 103,093 |
+| Quarantined lines | 682 |
+| Stores / products | 40 / 150 |
+| Consolidated customers | 1,500 |
+| Daily revenue / top products / average-ticket rows | 7,380 / 10 / 33 |
+| Persisted Delta tables | 13 |
+| Core quality assertions | 5/5 PASS |
+| Content comparison against persisted tables | 13/13 PASS |
+| Recorded net revenue | €8,553,493.66 |
+| Recorded gross margin | €2,818,896.98 |
+| Source coverage on 31 October | 30/40 stores (75%) |
+
+The line-level reconciliation is **105,275 = 1,500 + 103,093 + 682**. The store/day coverage check identified ten stores without source records on 31 October. This does not establish zero sales or a confirmed stockout. Financial aggregates are provisional; completeness status is carried into Gold.
+
+The notebook compares recalculated and persisted business content in both directions using Spark `exceptAll`, excluding the ingestion timestamp. It leaves matching tables unchanged and fails on changed content. This validates a fixed historical snapshot, not incremental updates. The saved academic execution shows 13/13 successful comparisons but does not retain two separate end-to-end run logs. A broadcast join and removal of redundant global ordering were studied for the average-ticket calculation; equivalent results were verified without claiming a measured speedup.
+
+### Streaming and orchestration — architecture only
+
+The notebook constructs a stable event identifier and uses batch Spark to simulate JSON messages and overlapping windows. It does not publish to Kafka or run a streaming query.
+
+- Proposed Kafka topics: sales, store heartbeats and alerts; sales and alerts partition by store/product, heartbeats by store.
+- Observed workload: 103,093 unique event identifiers; 5.42 events per active minute, peak 28 per minute. The median of 23,596 observed same-day, same-store, same-product consecutive sale-line intervals was 207.05 minutes (approximate p95: 619.48 minutes). Groups with fewer than two sale lines per day are excluded.
+- Proposed streaming evaluation: five-second cadence, rotation-specific inactivation thresholds, a provisional 15-second event-time watermark, at-least-once delivery with deduplication and idempotent outputs. Periodic checks must also evaluate keys with no new sales. The under-one-minute target is measured after an anomaly condition becomes true, not necessarily after a physical stockout.
+- Proposed Airflow DAG: daily 06:00 Europe/Madrid; Bronze, parallel Silver tasks, integration, quality checks, parallel Gold indicators, reconciliation and publication. Three retries for transient errors, five-minute delay, one active run; critical quality failures block publication.
+
+Kafka, Spark Structured Streaming and Airflow are **not implemented as running services**. All experiments use historical or simulated static data.
+
+### Notebook and reproducibility
+
+[RetailSur Databricks notebook](azure/databricks/retailsur/retailsur_pipeline.ipynb) — published directly from Databricks Git folders in [commit 8db9a8f](https://github.com/RaulMermans/cortex-aion/commit/8db9a8fecf8830d172833c94c235285899746675).
+
+Static review against the executed academic notebook confirms 90 public cells (87 unchanged source cells, three configuration edits, two exploratory cells removed), no saved cell outputs and no matches for the reviewed environment identifiers or common credential patterns. The original academic dataset and executed notebook are not distributed.
+
+To reproduce with authorized data:
+
+1. Configure Azure Databricks with Unity Catalog, a dedicated catalog and schema, and an input volume. Provision ADLS Gen2 containers named bronze, silver, quarantine and gold, with appropriate external locations and permissions. Use a dedicated test environment.
+2. Supply the original six files: `ventas_2026_10.csv`, `productos.json`, `tiendas.csv`, `clientes_crm.csv`, `clientes_erp.csv`, `correspondencia_clientes.csv`.
+3. Configure the notebook parameters `catalog`, `schema`, `storage_account` and `raw_path` through Databricks. On a fresh interactive notebook, initialize the four widgets before running the data-reading statements; blank defaults are not executable configuration. Do not commit environment-specific parameter values.
+4. Execute the notebook and review the quality gate. Repeat against identical inputs to verify the persisted contents. The code includes snapshot-specific file names, dates and acceptance counts; new data requires adaptation.
+
+**Runtime boundary:** the public parameterized copy has not been rerun in Azure after publication. The existing executed academic notebook is the source of the observed results above. The current FastAPI application serves NYC 311 only; RetailSur is not connected to it yet.
 
 ## Application — Closure Integrity Review (v0.2 MVP)
 
@@ -51,7 +116,7 @@ Open http://127.0.0.1:8000. For the real Azure connection, see the [application 
 
 The 13 quarantined requests were marked Closed without a closing timestamp. Results are specific to one historical sample and one successful cloud execution; they are not a production-scale benchmark.
 
-## Architecture
+## NYC 311 architecture (v0.1)
 
 ```mermaid
 flowchart TD
@@ -69,7 +134,7 @@ flowchart TD
 
 Two separately triggered pipelines decouple extraction from transformation. Bronze retains the nine selected source fields; the data flow adds three typed timestamps and one quality classification. Both output branches retain all 13 fields.
 
-## Implemented capabilities
+## NYC 311 implemented capabilities
 
 - HTTP extraction using a bounded, ordered Socrata query.
 - Azure Data Factory Copy Activity and Spark-backed Mapping Data Flow.
@@ -82,6 +147,7 @@ Two separately triggered pipelines decouple extraction from transformation. Bron
 
 | Component | Location |
 |---|---|
+| RetailSur lakehouse notebook | [retailsur_pipeline.ipynb](azure/databricks/retailsur/retailsur_pipeline.ipynb) |
 | Ingestion pipeline | [pl_nyc311_ingestion](azure/adf/pipeline/pl_nyc311_ingestion.json) |
 | Transformation pipeline | [pl_nyc311_transformation](azure/adf/pipeline/pl_nyc311_transformation.json) |
 | Mapping Data Flow | [df_nyc311_quality](azure/adf/dataflow/df_nyc311_quality.json) |
@@ -90,7 +156,7 @@ Two separately triggered pipelines decouple extraction from transformation. Bron
 | Validation evidence and reproduction guide | [docs/v0.1-validation.md](docs/v0.1-validation.md) |
 | Portable local validation script | [scripts/validate_outputs.py](scripts/validate_outputs.py) |
 
-## Reproduce the milestone
+## Reproduce NYC 311 (v0.1)
 
 1. Provision ADF V2 and an ADLS Gen2 account in a region allowed by your Azure subscription. Enable hierarchical namespace and create private bronze, silver and quarantine containers.
 2. Configure the linked services for your storage account and the public NYC Open Data endpoint. Grant the factory managed identity appropriate blob data access. Use separate read-only data access for inspection.
@@ -102,7 +168,7 @@ Source: [NYC 311 Service Requests](https://data.cityofnewyork.us/resource/erm2-n
 
 ## Engineering boundaries
 
-This is a working academic cloud prototype, not a production data platform. Quality rules are deliberately limited; duplicate prevention, strict schema enforcement, incremental ingestion, run-isolated output paths and automated orchestration are not implemented. Repeated transformation runs may create additional output files. No claim is made that every flagged record is an actual source-system error, or that unflagged data is universally correct.
+This is a working academic cloud prototype, not a production data platform. NYC 311 ADF still lacks duplicate prevention and run-isolated output paths; repeated transformations may create additional files. RetailSur implements historical-snapshot deduplication and content comparison, not incremental ingestion or production recovery. Automated orchestration, real-time streaming, production monitoring, a RetailSur serving API and agent integration remain unimplemented. Quality rules are bounded to the observed cases; a flagged record is not proof of a source-system error. The Git repository versions code, not the Azure data itself.
 
 ## Roadmap
 
@@ -110,15 +176,17 @@ This is a working academic cloud prototype, not a production data platform. Qual
 |---|---|---|
 | v0.1 · Data Foundations | Ingestion, typed transformation, quality routing, reconciliation | Implemented and audited |
 | v0.2 · Closure Integrity Review | Azure-backed review application, evidence export, tests | Code implemented; live acceptance pending |
-| v0.3 · Data Platform | Incremental ingestion, idempotency, contracts, monitoring, deployment automation | Planned |
-| v0.4 · Trusted Context | Provenance-aware retrieval, access control, agent-facing interfaces | Planned |
+| v0.3 · Enterprise Lakehouse | RetailSur, Spark, Delta Lake, quality checks, snapshot idempotency | Historical run validated; source versioned; parameterized rerun pending |
+| Next · NoSQL and trusted context | Document databases, provenance-aware retrieval and access control | Planned |
+| Next · Automated data platform | Incremental ingestion, scheduling, streaming where justified | Planned |
+| Next · Data serving | SQL and bounded APIs for analytics and agent tools | Planned |
 | v1.0 · Agentic Data Infrastructure | Evaluated integration with real agent workflows | Exploratory |
 
 ## Academic context
 
-Developed for the UAX Master's in Big Data for Business. This milestone implements two Unit 2 practical exercises: **Copy Activity in a pipeline** and **Code-free data transformation at scale**. The individual academic PDF report is a separate deliverable.
+Developed for the UAX Master's in Big Data for Business. This milestone implements two Unit 2 practical exercises: **Copy Activity in a pipeline** and **Code-free data transformation at scale**. Unit 3 implements the RetailSur historical lakehouse and documents conceptual Kafka and Airflow designs. The individual academic reports, original datasets and private execution outputs are separate deliverables.
 
 No raw records, access keys or personal account identifiers are intentionally added by this documentation update. The repository is currently public; review existing Azure exports and Git history for environment identifiers before further promotion.
 
 ---
-CORTEX AION · Data Foundations · November 2026
+CORTEX AION · Enterprise Lakehouse · December 2026
