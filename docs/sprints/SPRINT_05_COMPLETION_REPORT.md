@@ -1,6 +1,6 @@
 # Sprint 05 completion report
 
-Status: **complete locally**. Remote GitHub Actions must be inspected on the pull request before claiming CI success.
+Status: **complete**. Remote GitHub Actions inspected and successful on implementation commit `1d4d7c4`.
 
 ## 1. Executive summary
 
@@ -57,6 +57,7 @@ Published metrics list correctly. Financial placeholders stay definition-only. T
 - Playwright: existing smoke plus two Intelligence journeys passed (21 tests in the full local e2e run after locator fix).
 - Alembic: `0004_intelligence` upgrades from `0003_ontology`.
 - Evidence: `evidence/sprint-05/`.
+- Remote CI (inspected): push run [`48955774234`](https://github.com/RaulMermans/cortex-aion/actions/runs/48955774234) and PR run [`48955790913`](https://github.com/RaulMermans/cortex-aion/actions/runs/48955790913) on `1d4d7c4`. Jobs `backend`, `frontend` and `smoke` all succeeded.
 
 ## 9. Security and provenance
 
@@ -64,7 +65,7 @@ Workspace authorization, published-revision metric IDs, pinned dataset versions,
 
 ## 10. Definition of Done
 
-Mandatory items above are met locally. Remote CI is pending inspection of the GitHub Actions run for this branch.
+Mandatory items above are met. Remote CI on `1d4d7c4` was inspected and succeeded.
 
 ## 11. Sprint 06 readiness
 

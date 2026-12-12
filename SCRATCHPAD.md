@@ -4,7 +4,7 @@ Compact operational handoff. Overwrite in place; do not append a transcript.
 
 ## Current sprint
 
-Sprint 05 — Business Intelligence Engine (local DoD met; PR not merged)
+Sprint 05 — Business Intelligence Engine (DoD met; remote CI success on `1d4d7c4`, runs 48955774234 / 48955790913)
 
 ## Current task
 
@@ -25,11 +25,11 @@ Handoff. Next implementation sprint is 06 (CRM explorer), not started.
 - Local verification: pytest 63 passed; lint/typecheck/build; Playwright including two Intelligence journeys.
 - Evidence: `evidence/sprint-05/` and `docs/sprints/SPRINT_05_COMPLETION_REPORT.md`.
 - Baseline: `origin/main` `bfb8df9` / Sprint 04 CI `48954162298`.
+- Remote CI: implementation `1d4d7c4`, push run 48955774234 and PR run 48955790913, backend/frontend/smoke success.
 
 ## Remaining
 
-- Review / merge this branch (do not merge without authorization).
-- Inspect remote GitHub Actions before claiming CI success.
+- Review / merge PR #7 (do not merge without authorization).
 - Sprint 06 implementation (do not start here).
 
 ## Blockers
