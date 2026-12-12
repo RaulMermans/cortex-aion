@@ -393,3 +393,39 @@ class AnalyticalViewRecord(Base):
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="active")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class EntityPresentationRecord(Base):
+    """Application display preferences. Not a copy of enterprise records."""
+
+    __tablename__ = "entity_presentations"
+    __table_args__ = (UniqueConstraint("workspace_id", "entity_type_id", name="uq_entity_presentation"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    entity_type_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    display_property_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    activity_date_property_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class EntitySegmentRecord(Base):
+    """Saved entity query configuration. Does not store source records."""
+
+    __tablename__ = "entity_segments"
+    __table_args__ = (UniqueConstraint("workspace_id", "slug", name="uq_entity_segment_slug"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    owner_identity_id: Mapped[str] = mapped_column(ForeignKey("identities.id"), nullable=False, index=True)
+    slug: Mapped[str] = mapped_column(String(64), nullable=False)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    entity_type_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    ontology_revision_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    filter_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    sort_json: Mapped[Optional[dict[str, Any]]] = mapped_column(JSON, nullable=True)
+    visible_property_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="active")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)

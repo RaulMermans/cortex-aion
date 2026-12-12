@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import { workspaceHref } from "@/lib/modules";
+import { searchWorkspaceObjects } from "@/lib/entities";
 import { cn } from "@/lib/utils";
+import type { ObjectSearchHit } from "@/lib/types";
 
 export function CommandPalette({
   open,
@@ -17,11 +19,28 @@ export function CommandPalette({
   const router = useRouter();
   const { state, workspaces, switchTo } = useWorkspaceContext();
   const [query, setQuery] = useState("");
+  const [hits, setHits] = useState<ObjectSearchHit[]>([]);
   const workspace = state.kind === "ready" ? state.workspace : null;
 
   useEffect(() => {
-    if (!open) setQuery("");
+    if (!open) {
+      setQuery("");
+      setHits([]);
+    }
   }, [open]);
+
+  useEffect(() => {
+    if (!open || !workspace || query.trim().length < 2) {
+      setHits([]);
+      return;
+    }
+    const handle = window.setTimeout(() => {
+      searchWorkspaceObjects(workspace.id, query.trim())
+        .then((payload) => setHits(payload.hits))
+        .catch(() => setHits([]));
+    }, 250);
+    return () => window.clearTimeout(handle);
+  }, [open, query, workspace]);
 
   const results = useMemo(() => {
     const navItems = workspace?.modules.filter((item) => item.enabled) ?? [];
@@ -55,7 +74,7 @@ export function CommandPalette({
             autoFocus
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Go to a module or workspace…"
+            placeholder="Search modules, workspaces or records…"
             className="w-full bg-transparent py-1.5 text-sm outline-none placeholder:text-[var(--muted)]"
             aria-label="Search navigation"
           />
@@ -64,6 +83,24 @@ export function CommandPalette({
           </kbd>
         </div>
         <ul className="max-h-72 overflow-auto p-1">
+          {hits.map((item) => (
+            <li key={`${item.entity_slug}-${item.record_identity}`}>
+              <button
+                type="button"
+                className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm hover:bg-[var(--surface-2)]"
+                onClick={() => {
+                  router.push(item.href);
+                  onOpenChange(false);
+                }}
+              >
+                <span>
+                  {item.display_label}
+                  <span className="ml-2 text-[11px] text-[var(--muted)]">{item.entity_name}</span>
+                </span>
+                <span className="text-[11px] text-[var(--muted)]">{item.record_identity}</span>
+              </button>
+            </li>
+          ))}
           {results.modules.map((item) => (
             <li key={item.id}>
               <button
@@ -98,7 +135,7 @@ export function CommandPalette({
               </button>
             </li>
           ))}
-          {results.modules.length === 0 && results.spaces.length === 0 ? (
+          {results.modules.length === 0 && results.spaces.length === 0 && hits.length === 0 ? (
             <li className="px-3 py-6 text-center text-sm text-[var(--muted)]">No matching places</li>
           ) : null}
         </ul>

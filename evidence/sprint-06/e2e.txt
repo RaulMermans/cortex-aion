@@ -1,0 +1,4 @@
+cd apps/web && npm run test:e2e
+Existing smoke, workspace, Data Hub, Ontology and Intelligence journeys: passed
+New Entity Explorer journeys: 2 passed
+Full local Playwright run after locator fixes: 23 passed

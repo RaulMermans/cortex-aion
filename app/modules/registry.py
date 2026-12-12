@@ -27,13 +27,12 @@ MODULES: tuple[ModuleDefinition, ...] = (
     ),
     ModuleDefinition(
         id="customers",
-        display_name="Customers",
-        description="Flexible entity exploration. Not operational until Sprint 06.",
+        display_name="Entities",
+        description="Published business objects, records, relationships and saved segments.",
         navigation_group="workspace",
         route="customers",
         icon="users",
-        implementation_status="planned",
-        required_capabilities=["crm.explorer"],
+        implementation_status="implemented",
     ),
     ModuleDefinition(
         id="commerce",

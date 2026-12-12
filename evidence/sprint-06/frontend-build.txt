@@ -1,0 +1,4 @@
+cd apps/web && npm run lint && npm run typecheck && npm run build
+lint: passed
+typecheck: passed
+production build: passed (Next.js 15.5.9)

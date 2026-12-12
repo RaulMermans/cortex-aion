@@ -229,7 +229,14 @@ function breadcrumbs(pathname: string, slug: string, modules: WorkspaceModuleSta
     ];
   }
   const route = pathname.replace(new RegExp(`^/w/${slug}/?`), "") || "overview";
-  const entry = modules.find((item) => item.route === route);
+  const entry = modules.find((item) => item.route === route || route.startsWith(`${item.route}/`));
+  if (entry?.route === "customers") {
+    const parts = route.split("/").filter(Boolean);
+    const crumbs = [{ href: workspaceHref(slug, "customers"), label: entry.display_name }];
+    if (parts[1]) crumbs.push({ href: workspaceHref(slug, `customers/${parts[1]}`), label: decodeURIComponent(parts[1]) });
+    if (parts[2]) crumbs.push({ href: pathname, label: decodeURIComponent(parts.slice(2).join("/")) });
+    return crumbs;
+  }
   if (entry) return [{ href: workspaceHref(slug, entry.route), label: entry.display_name }];
   return [{ href: pathname, label: route || "Overview" }];
 }

@@ -67,7 +67,15 @@ from app.ontology.validation import (
 from app.security.local_identity import ROLE_RANK
 from app.workspaces.errors import ArchivedWorkspaceError, WorkspaceForbidden
 from app.workspaces.schemas import SLUG_PATTERN
+from app.workspaces.models import RETAILSUR_ID
 from app.workspaces.service import WorkspaceService
+
+# Historical RetailSur placeholders remain non-executable by revision-independent
+# workspace + metric slug identity. Draft metric rows are never consulted.
+HISTORICAL_DEFINITION_ONLY_METRICS = {
+    (RETAILSUR_ID, "recorded-net-revenue"),
+    (RETAILSUR_ID, "average-ticket"),
+}
 
 
 def _slugify(value: str) -> str:
@@ -500,7 +508,7 @@ class OntologyService:
                 overlay["dataset_version_id"] = mapping.get("dataset_version_id")
                 overlay["mapping_status"] = mapping.get("mapping_status")
             entities.append(overlay)
-        metrics = [self._overlay_incomplete_metric(item) for item in snapshot.get("metrics") or []]
+        metrics = [self._published_metric_view(item, workspace.id) for item in snapshot.get("metrics") or []]
         return SemanticContext(
             workspace_id=workspace.id,
             ontology_id=ontology.id,
@@ -516,14 +524,18 @@ class OntologyService:
             limitations=limitations,
         )
 
-    def _overlay_incomplete_metric(self, metric: dict[str, Any]) -> dict[str, Any]:
+    def _published_metric_view(self, metric: dict[str, Any], workspace_id: str) -> dict[str, Any]:
+        """Decorate a published snapshot metric without reading the working draft.
+
+        Historical RetailSur placeholders may predate `definition_status` in the
+        snapshot. They stay non-executable when the published aggregation is still
+        a count without a measure, identified by workspace and metric slug.
+        """
         overlay = dict(metric)
-        working = self.session.get(MetricDefinitionRecord, metric.get("id"))
-        if working is not None and working.definition_status == "definition_only":
-            if overlay.get("aggregation") == "count" and not overlay.get("measure_property_id"):
-                overlay["definition_status"] = "definition_only"
-                overlay["executable"] = False
-                overlay["execution_note"] = "Definition only. This indicator is not calculated from local records."
+        slug = overlay.get("slug")
+        historical = (workspace_id, slug) in HISTORICAL_DEFINITION_ONLY_METRICS
+        if historical and overlay.get("aggregation") == "count" and not overlay.get("measure_property_id"):
+            overlay["definition_status"] = "definition_only"
         if overlay.get("definition_status") == "definition_only":
             overlay["executable"] = False
             overlay.setdefault(
