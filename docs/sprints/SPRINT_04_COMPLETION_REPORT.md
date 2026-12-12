@@ -1,16 +1,21 @@
 # Sprint 04 completion report
 
-Status: **complete locally**. Remote GitHub Actions must be inspected on the pull request before claiming CI success.
+Status: **complete**. Remote GitHub Actions inspected on implementation head `fee8aa3`: **success**.
 
 ## 1. Executive summary
 
 Sprint 04 adds a workspace-scoped business ontology: entity types, version-pinned dataset mappings, relationships, metric definitions, validation, published revisions, a semantic context contract, and a visual editor with a React Flow graph. Horizon Hospitality ships a validated synthetic ontology. RetailSur ships a draft over documented, unconnected sources. NYC 311 is unchanged and is not an ontology target.
 
-## 2. Baseline repository state
+## 2. Baseline and final repository state
 
-- Fetched `origin/main`. Fast-forwarded to merge `25f402b` (PR #4, Sprint 03).
-- Sprint 03 implementation head: `804b340`. Cited remote CI run: `48948885920`.
-- Branch: `cursor/sprint-04-business-ontology-f012`.
+- Sprint 03 baseline: merge `25f402b` (PR #4), implementation head `804b340`, remote CI `48948885920`.
+- Sprint 04 implementation branch: `cursor/sprint-04-business-ontology-f012`.
+- Implementation head: `fee8aa3271c399913688d92d680d06b4b0997d36`.
+- Pull request: [#5](https://github.com/RaulMermans/cortex-aion/pull/5), merged 2026-12-12 09:48 Europe/Madrid.
+- Merge commit: `bfb8df9`.
+- Inspected remote CI (head `fee8aa3`):
+  - PR run `48954162298` — success (`backend`, `frontend`, `smoke`).
+  - Push run `48954150789` — success.
 
 ## 3. Implemented functionality
 
@@ -50,6 +55,8 @@ cd apps/web && CI=true npx playwright test    # existing + 3 ontology journeys
 
 New backend coverage: ontology persistence/publish, Horizon identity, invalid relationship/metric, version remap + isolation, viewer publish 403, Parquet row-limit. New Playwright: Horizon inspect/validate, author/publish, RetailSur unverified isolation.
 
+Remote GitHub Actions on `fee8aa3`: workflow `ci`, jobs `backend`, `frontend`, and `smoke` all **success** (PR run `48954162298`, push run `48954150789`). This is distinct from merge commit `bfb8df9`.
+
 ## 8. Known limitations
 
 - Metric results are not computed in the product UI.
@@ -64,7 +71,7 @@ No secrets or original RetailSur files. Cross-workspace IDs 404. Viewers cannot 
 
 ## 10. Definition of Done
 
-Mandatory Sprint 04 criteria are met locally. Remote CI is not claimed until the GitHub Actions run on this branch is inspected.
+Mandatory Sprint 04 criteria are met. Local verification and inspected remote CI on `fee8aa3` both succeeded.
 
 ## 11. Sprint 05 readiness
 

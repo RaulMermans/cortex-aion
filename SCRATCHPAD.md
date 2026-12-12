@@ -4,7 +4,7 @@ Compact operational handoff. Overwrite in place; do not append a transcript.
 
 ## Current sprint
 
-Sprint 05 — Business Intelligence Engine (DoD met; remote CI success on `1d4d7c4`, runs 48955774234 / 48955790913)
+Sprint 05 — Business Intelligence Engine (complete; merging into `main`)
 
 ## Current task
 
@@ -24,18 +24,17 @@ Handoff. Next implementation sprint is 06 (CRM explorer), not started.
 - Semantic corrections, metric engine, Overview KPIs, Intelligence workspace, saved views, export.
 - Local verification: pytest 63 passed; lint/typecheck/build; Playwright including two Intelligence journeys.
 - Evidence: `evidence/sprint-05/` and `docs/sprints/SPRINT_05_COMPLETION_REPORT.md`.
-- Baseline: `origin/main` `bfb8df9` / Sprint 04 CI `48954162298`.
-- Remote CI: implementation `1d4d7c4`, push run 48955774234 and PR run 48955790913, backend/frontend/smoke success.
+- Baseline: `origin/main` after Sprint 04 CI record (`e02fda8`).
+- Remote CI on `3b42a09`: push run `48956334994` and PR run `48956340900`, backend/frontend/smoke success.
 
 ## Remaining
 
-- Review / merge PR #7 (do not merge without authorization).
 - Sprint 06 implementation (do not start here).
 
 ## Blockers
 
-None local.
+None.
 
 ## Next action
 
-Review this branch / PR. Then execute Sprint 06 per `docs/sprints/SPRINT_06_CRM_EXPLORER.md`.
+Execute Sprint 06 per `docs/sprints/SPRINT_06_CRM_EXPLORER.md` only when that sprint is authorized.
