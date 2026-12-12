@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AgentScreenSync } from "@/lib/agent-screen";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import { workspaceHref } from "@/lib/modules";
 import { StateChip } from "@/components/status-chip";
@@ -44,6 +45,7 @@ export function OverviewBoard() {
 
   return (
     <div className="space-y-6" data-workspace-generation={generation}>
+      <AgentScreenSync module="overview" />
       <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

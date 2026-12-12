@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { AgentScreenSync } from "@/lib/agent-screen";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import { ApiError } from "@/lib/api";
 import { workspaceHref } from "@/lib/modules";
@@ -88,6 +89,18 @@ export function QualityApp({ route }: { route: string }) {
 
   return (
     <div className="space-y-5">
+      <AgentScreenSync
+        module="data.quality"
+        attachment={
+          quality.rules[0]
+            ? {
+                resource_type: "quality_contract",
+                resource_id: quality.rules[0].contract_id,
+                label: quality.rules[0].contract_name,
+              }
+            : null
+        }
+      />
       <header className="space-y-1">
         <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">Data Operations</p>
         <h1 className="text-2xl font-semibold">Data Quality</h1>

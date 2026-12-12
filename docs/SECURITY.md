@@ -21,7 +21,7 @@ Sprint 02 is a local developer workspace with a **server-controlled local identi
 | Demo mistaken for live | provenance in API and UI | workspace policy |
 | SSRF via storage account | account name charset check; path prefix `nyc311/` | allowlists |
 | Workspace cross-talk | server-side membership + workspace IDs | Entra / real tenancy |
-| Agent prompt injection | agent not connected | Foundry + action governance |
+| Agent prompt injection | untrusted source text isolated from control metadata; Foundry not connected | Foundry + action governance |
 | Unauthenticated public bind | localhost default | reverse proxy + Entra |
 
 ## Data Hub controls (Sprint 03)
@@ -76,6 +76,14 @@ Local development still has no production authentication.
 - Historical snapshots do not bypass current membership checks when opening source resources.
 - Manual notes are untrusted user text. There is no arbitrary URL fetch.
 - Viewers inspect; editors/owners mutate. Snapshots are size-bounded and omit raw enterprise exports.
+
+## Agent controls (Sprint 09A)
+
+- Conversations are private to the creating local identity. Workspace membership does not expose others' transcripts.
+- Context references are resolved on the server. Tool arguments cannot grant extra authority or select another workspace.
+- Execution events store sanitized metadata only. Credentials must not appear in transcripts.
+- The tool dispatcher is workspace-authorized and read-only. It is not an unauthenticated public tool server.
+- This is not production-grade agent security.
 
 ## Workspace isolation
 

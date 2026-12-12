@@ -22,7 +22,7 @@ Operational data lives across transactional systems, CRM, ERP and analytical sto
 
 | Data engineering | Semantic & operational intelligence | Application engineering |
 |---|---|---|
-| Azure Databricks, ADLS Gen2, Unity Catalog, Spark SQL, Bronze/Silver/Gold Delta tables, quarantine and reconciliation | Entity definitions, relationship mappings, quality contracts, lineage, freshness, evidence snapshots and decision records | Next.js workspace, SQLite persistence, bounded local analytics and provider contracts |
+| Azure Databricks, ADLS Gen2, Unity Catalog, Spark SQL, Bronze/Silver/Gold Delta tables, quarantine and reconciliation | Entity definitions, relationship mappings, quality contracts, lineage, freshness, evidence snapshots and decision records | Next.js workspace, SQLite persistence, bounded local analytics, conversations and provider contracts |
 
 | Documented historical execution | Result |
 |---|---:|
@@ -45,12 +45,12 @@ flowchart LR
     D -. "serving not connected" .-> E
     F["Local / synthetic fixtures"] --> E
     E --> G["Semantic analytics / investigations"]
-    H["Microsoft Foundry: planned"] -.-> E
+    H["Microsoft Foundry: 09A foundation / 09B live"] -.-> E
 ```
 
-**Status (12 December 2026, Sprint 08):** historical RetailSur lakehouse execution is documented; DocumentDB incident publishing has been exercised in Azure. The parameterized public lakehouse copy has not been rerun. Workspace investigations, evidence snapshots, decision records and data operations run locally. RetailSur is not connected to the application, live Azure telemetry is unavailable, and Foundry, Kafka and Airflow are not deployed.
+**Status (12 December 2026, Sprint 09A):** historical RetailSur lakehouse execution is documented; DocumentDB incident publishing has been exercised in Azure. The parameterized public lakehouse copy has not been rerun. Workspace investigations, evidence snapshots, decision records, data operations and the Aion application foundation (conversations, context assembly, read-only business tools) run locally. RetailSur is not connected to the application, live Azure telemetry is unavailable, Microsoft Foundry is not configured, and Kafka and Airflow are not deployed. Sprint 09 is partially complete until 09B.
 
-RetailSur is the historical retail implementation and primary product workspace. NYC 311 is preserved as earlier academic work; Horizon Hospitality is a synthetic demonstration. Azure is the data execution track, Microsoft Foundry is the planned agent execution track, and this repository provides the application and integration layer.
+RetailSur is the historical retail implementation and primary product workspace. NYC 311 is preserved as earlier academic work; Horizon Hospitality is a synthetic demonstration. Azure is the data execution track, Microsoft Foundry is the agent execution track, and this repository provides the application and integration layer.
 
 [Agent instructions](AGENTS.md) · [Roadmap](ROADMAP.md) · [Capability evidence and boundaries](docs/MOCKED_VS_LIVE.md)
 
@@ -182,7 +182,8 @@ A deterministic incident ID and MongoDB-compatible upserts prevent duplicate rec
 | Business Investigations & Decision Center | Implemented — workspace cases, evidence, hypotheses, findings, decisions |
 | RetailSur coverage investigation | Seeded demonstration from documented historical evidence |
 | Horizon quality investigation | Seeded from actual local contract evaluation of synthetic data |
-| Aion Agent chat | Planned (Sprint 09); production runtime is Foundry |
+| Aion Agent application foundation | Implemented — conversations, context, read-only tools; Foundry not connected |
+| Aion Agent live execution | Unavailable — Microsoft Foundry (Sprint 09B) |
 
 ## Application — Closure Integrity Review (v0.2 MVP)
 

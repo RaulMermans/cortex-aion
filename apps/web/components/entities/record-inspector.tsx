@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { AgentScreenSync } from "@/lib/agent-screen";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import {
   entityHref,
@@ -73,6 +74,17 @@ export function RecordInspector({
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
+      <AgentScreenSync
+        module="customers"
+        attachment={{
+          resource_type: "entity_record",
+          entity_type_id: detail.entity.id,
+          record_identity: identity,
+          resource_id: identity,
+          ontology_revision_id: detail.record.ontology_revision_id,
+          label: detail.record.display_label,
+        }}
+      />
       <div className="space-y-6">
         <header className="space-y-2">
           <p className="text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">

@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { AgentScreenSync } from "@/lib/agent-screen";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import { ApiError } from "@/lib/api";
 import { workspaceHref } from "@/lib/modules";
@@ -95,6 +96,15 @@ export function InvestigationWorkspace({ investigationId }: { investigationId: s
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <AgentScreenSync
+        module="investigations"
+        attachment={{
+          resource_type: "investigation",
+          investigation_id: detail.id,
+          resource_id: detail.id,
+          label: detail.title,
+        }}
+      />
       <div className="space-y-4">
         <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
           <Link href={workspaceHref(workspace.slug, "investigations")} className="hover:underline">

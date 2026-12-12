@@ -21,6 +21,7 @@ from app.ontology.router import router as ontology_router
 from app.investigations.router import router as investigation_router
 from app.operations.router import router as operations_router
 from app.workspaces.router import router as workspace_router
+from app.agent.router import router as agent_router
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger(__name__)
@@ -62,6 +63,7 @@ app.include_router(intelligence_router)
 app.include_router(entity_router)
 app.include_router(operations_router)
 app.include_router(investigation_router)
+app.include_router(agent_router)
 
 
 @app.get("/", include_in_schema=False)

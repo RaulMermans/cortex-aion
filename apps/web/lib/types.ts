@@ -1253,4 +1253,157 @@ export type AgentInvestigationContext = {
   agent_status: string;
   untrusted_user_text: boolean;
   notes: string;
+  evidence_included_count?: number;
+  evidence_total_count?: number;
+  evidence_truncated?: boolean;
+  additional_evidence_path?: string | null;
+};
+
+export type AgentResourceAttachment = {
+  resource_type:
+    | "none"
+    | "metric"
+    | "analytical_query"
+    | "entity_type"
+    | "entity_record"
+    | "dataset"
+    | "dataset_version"
+    | "pipeline"
+    | "pipeline_run"
+    | "quality_contract"
+    | "operational_observation"
+    | "investigation"
+    | "ontology_revision";
+  resource_id?: string | null;
+  ontology_revision_id?: string | null;
+  dataset_version_id?: string | null;
+  entity_type_id?: string | null;
+  record_identity?: string | null;
+  relationship_id?: string | null;
+  relationship_direction?: "forward" | "inverse" | null;
+  metric_id?: string | null;
+  dataset_id?: string | null;
+  pipeline_id?: string | null;
+  investigation_id?: string | null;
+  label?: string | null;
+};
+
+export type AgentToolDefinition = {
+  name: string;
+  description: string;
+  required_capability: string;
+  read_only: boolean;
+  mutation: boolean;
+};
+
+export type AgentStatusResponse = {
+  application_available: boolean;
+  foundry_connected: boolean;
+  harness_enabled: boolean;
+  provider: { id: string; available: boolean; reason: string | null; detail: string | null };
+  tools: AgentToolDefinition[];
+  limitations: string[];
+  pending_integration: string[];
+  development_mode: boolean;
+};
+
+export type AssembledContext = {
+  workspace: {
+    workspace_id: string;
+    workspace_name: string;
+    workspace_slug: string;
+    actor_identity: string;
+    active_module: string;
+    provider_status: string;
+    harness_enabled: boolean;
+    available_capabilities: string[];
+  };
+  semantic: {
+    published_ontology_revision: string | null;
+    published_revision_number: number | null;
+    relevant_entity_types: Record<string, unknown>[];
+    relevant_metric_definitions: Record<string, unknown>[];
+    relevant_relationships: Record<string, unknown>[];
+    status: string;
+    limitations: string[];
+  };
+  resource: {
+    selected_resource_type: string;
+    selected_resource_reference: string | null;
+    dataset_version: string | null;
+    ontology_revision_id: string | null;
+    relevant_evidence: Record<string, unknown>[];
+    limitations: string[];
+    truncated: boolean;
+  };
+  freshness: Record<string, string>;
+  control: Record<string, unknown>;
+};
+
+export type ConversationSummary = {
+  id: string;
+  workspace_id: string;
+  owner_identity: string;
+  title: string;
+  status: "active" | "archived";
+  provider_mode: string;
+  created_at: string;
+  updated_at: string;
+  archived_at: string | null;
+  message_count: number;
+};
+
+export type ConversationMessage = {
+  id: string;
+  conversation_id: string;
+  role: "user" | "assistant" | "system";
+  content: string;
+  delivery_status: string;
+  turn_id: string | null;
+  created_at: string;
+  demonstration: boolean;
+};
+
+export type ExecutionEvent = {
+  id: string;
+  turn_id: string;
+  sequence: number;
+  event_type: string;
+  tool_name: string | null;
+  status: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+};
+
+export type AgentTurn = {
+  id: string;
+  conversation_id: string;
+  user_message_id: string;
+  provider_mode: string;
+  status: string;
+  harness_scenario: string | null;
+  started_at: string;
+  completed_at: string | null;
+  error_code: string | null;
+  error_detail: string | null;
+  context: AssembledContext;
+  events: ExecutionEvent[];
+  demonstration: boolean;
+};
+
+export type ConversationDetail = ConversationSummary & {
+  messages: ConversationMessage[];
+  turns: AgentTurn[];
+};
+
+export type ToolResult = {
+  tool_name: string;
+  execution_id: string;
+  status: string;
+  data: Record<string, unknown>;
+  evidence_references: Record<string, unknown>[];
+  provenance: string | null;
+  limitations: string[];
+  truncated: boolean;
+  computed_at: string;
 };

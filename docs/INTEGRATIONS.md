@@ -15,7 +15,7 @@ Sprint 07 exposes a typed `OperationsTelemetryProvider` (`list_pipelines`, `list
 
 ## Microsoft Foundry (Track B)
 
-Production agent is authored in Foundry. Sprint 01 exposes `AgentProvider` with `available: false`, `reason: not_configured`. No chat execution, no simulated replies.
+Production agent is authored in Foundry. `UnavailableFoundryProvider` remains the default (`available: false`, `reason: not_configured`). Sprint 09A adds application conversations, context assembly and authorized read-only tool dispatch. No Foundry SDK is installed. See `docs/integrations/FOUNDRY_AGENT_HANDOFF.md`.
 
 Contract fields reserved: conversation id, workspace context, user message, agent response, evidence refs, tool events, errors.
 

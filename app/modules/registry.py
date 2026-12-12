@@ -91,12 +91,11 @@ MODULES: tuple[ModuleDefinition, ...] = (
     ModuleDefinition(
         id="agent",
         display_name="Aion Agent",
-        description="Conversation UX over Microsoft Foundry. Sprint 09.",
+        description="Application conversation workspace and context for the future Microsoft Foundry agent.",
         navigation_group="agentic",
         route="agent",
         icon="bot",
-        implementation_status="planned",
-        required_capabilities=["agent.foundry"],
+        implementation_status="implemented",
     ),
     ModuleDefinition(
         id="automations",

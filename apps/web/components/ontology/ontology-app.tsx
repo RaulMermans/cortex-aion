@@ -20,6 +20,7 @@ import {
   publishOntology,
   validateOntology,
 } from "@/lib/ontology";
+import { AgentScreenSync } from "@/lib/agent-screen";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import type {
   OntologyDocument,
@@ -104,6 +105,19 @@ export function OntologyApp() {
 
   return (
     <div className="space-y-4">
+      <AgentScreenSync
+        module="data.ontology"
+        attachment={
+          document.current_revision_id
+            ? {
+                resource_type: "ontology_revision",
+                resource_id: document.current_revision_id,
+                ontology_revision_id: document.current_revision_id,
+                label: `Published r${document.current_revision}`,
+              }
+            : null
+        }
+      />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">Ontology</p>

@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { AgentScreenSync } from "@/lib/agent-screen";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import {
   addDatasetVersion,
@@ -66,6 +67,16 @@ export function DatasetDetailView({ datasetId }: { datasetId: string }) {
 
   return (
     <div className="space-y-4">
+      <AgentScreenSync
+        module="data.hub"
+        attachment={{
+          resource_type: "dataset",
+          dataset_id: dataset.id,
+          resource_id: dataset.id,
+          dataset_version_id: dataset.current_version_id,
+          label: dataset.name,
+        }}
+      />
       <Link href={workspaceHref(workspace.slug, "data/hub")} className="text-sm text-[var(--accent)] hover:underline">
         Back to catalog
       </Link>

@@ -18,6 +18,7 @@ import { iconFor, NAV_GROUP_LABEL, workspaceHref } from "@/lib/modules";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import { WorkspaceSwitcher } from "@/components/shell/workspace-switcher";
 import { CommandPalette } from "@/components/shell/command-palette";
+import { AgentPanel } from "@/components/agent/agent-panel";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { WorkspaceModuleState } from "@/lib/types";
@@ -167,7 +168,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Button
             variant="ghost"
             aria-pressed={panelOpen}
-            aria-label="Toggle context panel"
+            aria-label="Toggle Aion panel"
             onClick={() => setPanelOpen((value) => !value)}
           >
             <PanelRight className="size-4" />
@@ -177,34 +178,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <main className="min-w-0 flex-1 overflow-auto p-5 md:p-6">{children}</main>
           {panelOpen ? (
             <aside
-              className="hidden w-72 shrink-0 border-l border-[var(--border)] bg-[var(--surface)] p-4 text-sm lg:block"
-              aria-label="Context panel"
+              className="hidden w-96 shrink-0 border-l border-[var(--border)] bg-[var(--surface)] p-4 text-sm lg:block"
+              aria-label="Aion panel"
             >
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-                Workspace context
-              </p>
-              {workspace ? (
-                <dl className="mt-3 space-y-2 text-[var(--muted)]">
-                  <div>
-                    <dt className="text-[11px] uppercase tracking-wide">Workspace</dt>
-                    <dd className="text-[var(--text)]">{workspace.name}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[11px] uppercase tracking-wide">Industry</dt>
-                    <dd className="text-[var(--text)]">{workspace.industry}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[11px] uppercase tracking-wide">Data</dt>
-                    <dd className="text-[var(--text)]">{workspace.data_provider.label}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[11px] uppercase tracking-wide">Agent</dt>
-                    <dd className="text-[var(--text)]">{workspace.agent_provider.label}</dd>
-                  </div>
-                </dl>
-              ) : (
-                <p className="mt-2 text-[var(--muted)]">Resolve a workspace to populate context.</p>
-              )}
+              <AgentPanel />
             </aside>
           ) : null}
         </div>

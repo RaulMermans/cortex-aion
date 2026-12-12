@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AgentScreenSync } from "@/lib/agent-screen";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import {
   createSegment,
@@ -145,6 +146,20 @@ export function EntityExplorer({ route }: { route: string }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
+      <AgentScreenSync
+        module="customers"
+        attachment={
+          selected
+            ? {
+                resource_type: "entity_type",
+                entity_type_id: selected.id,
+                resource_id: selected.id,
+                ontology_revision_id: selected.ontology_revision_id,
+                label: selected.name,
+              }
+            : null
+        }
+      />
       <aside className="space-y-5">
         <div>
           <h1 className="text-lg font-semibold tracking-tight">Entities</h1>

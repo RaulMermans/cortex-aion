@@ -44,6 +44,7 @@ class Settings:
     max_cell_length: int
     max_json_depth: int
     max_storage_bytes: int
+    agent_harness_enabled: bool = False
     version: str = APP_VERSION
 
     @property
@@ -124,4 +125,5 @@ def load_settings() -> Settings:
         max_cell_length=_int_env("CORTEX_MAX_CELL_LENGTH", DEFAULT_MAX_CELL_LENGTH),
         max_json_depth=_int_env("CORTEX_MAX_JSON_DEPTH", DEFAULT_MAX_JSON_DEPTH),
         max_storage_bytes=_int_env("CORTEX_MAX_STORAGE_BYTES", DEFAULT_MAX_STORAGE_BYTES),
+        agent_harness_enabled=os.getenv("CORTEX_AGENT_HARNESS", "").strip().lower() in {"1", "true", "yes"},
     )

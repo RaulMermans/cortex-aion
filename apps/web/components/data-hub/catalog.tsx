@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { AgentScreenSync } from "@/lib/agent-screen";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import { availabilityLabel, fetchCatalog, formatUnknown } from "@/lib/data-hub";
 import { workspaceHref } from "@/lib/modules";
@@ -63,6 +64,7 @@ export function DataHubCatalog() {
 
   return (
     <div className="space-y-5">
+      <AgentScreenSync module="data.hub" />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">Data Hub</p>

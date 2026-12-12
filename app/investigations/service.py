@@ -406,6 +406,13 @@ class InvestigationService:
     def context(self, workspace_id: str, investigation_id: str) -> AgentInvestigationContext:
         detail = self.get(workspace_id, investigation_id)
         revisions = sorted({item.ontology_revision_id for item in detail.evidence if item.ontology_revision_id})
+        limit = 8
+        evidence_path = f"/api/v1/workspaces/{detail.workspace_id}/investigations/{detail.id}/evidence"
+        evidence = detail.evidence[:limit]
+        hypotheses = detail.hypotheses[:limit]
+        findings = detail.findings[:limit]
+        decisions = detail.decisions[:limit]
+        follow_ups = detail.follow_ups[:limit]
         return AgentInvestigationContext(
             workspace_id=detail.workspace_id,
             investigation_id=detail.id,
@@ -426,7 +433,7 @@ class InvestigationService:
                     "dataset_version_id": item.dataset_version_id,
                     "content_hash": item.content_hash,
                 }
-                for item in detail.evidence
+                for item in evidence
             ],
             hypotheses=[
                 {
@@ -435,7 +442,7 @@ class InvestigationService:
                     "demonstration": item.demonstration,
                     "untrusted_statement": True,
                 }
-                for item in detail.hypotheses
+                for item in hypotheses
             ],
             findings=[
                 {
@@ -444,10 +451,10 @@ class InvestigationService:
                     "demonstration": item.demonstration,
                     "untrusted_statement": True,
                 }
-                for item in detail.findings
+                for item in findings
             ],
             limitations=[item for item in [detail.limitations] if item]
-            + [lim for evidence in detail.evidence for lim in evidence.limitations][:12],
+            + [lim for evidence_item in detail.evidence for lim in evidence_item.limitations][:12],
             decisions=[
                 {
                     "id": item.id,
@@ -455,19 +462,30 @@ class InvestigationService:
                     "demonstration": item.demonstration,
                     "executes_action": False,
                 }
-                for item in detail.decisions
+                for item in decisions
             ],
             follow_up_references=[
-                {"id": item.id, "status": item.status, "demonstration": item.demonstration} for item in detail.follow_ups
+                {"id": item.id, "status": item.status, "demonstration": item.demonstration} for item in follow_ups
             ],
+            evidence_included_count=len(evidence),
+            evidence_total_count=len(detail.evidence),
+            evidence_truncated=len(detail.evidence) > limit,
+            hypothesis_included_count=len(hypotheses),
+            hypothesis_total_count=len(detail.hypotheses),
+            hypothesis_truncated=len(detail.hypotheses) > limit,
+            finding_included_count=len(findings),
+            finding_total_count=len(detail.findings),
+            finding_truncated=len(detail.findings) > limit,
+            decision_included_count=len(decisions),
+            decision_total_count=len(detail.decisions),
+            decision_truncated=len(detail.decisions) > limit,
+            follow_up_included_count=len(follow_ups),
+            follow_up_total_count=len(detail.follow_ups),
+            follow_up_truncated=len(detail.follow_ups) > limit,
+            additional_evidence_path=evidence_path,
             available_capabilities=[
                 "get_investigation_context",
                 "list_investigation_evidence",
-                "get_metric_evidence",
-                "inspect_operational_observation",
-                "propose_hypothesis",
-                "propose_finding",
-                "propose_decision",
             ],
             agent_status="not_configured",
         )
