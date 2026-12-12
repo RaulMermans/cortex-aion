@@ -6,6 +6,7 @@ import pytest
 @pytest.fixture(autouse=True)
 def isolated_application_database(tmp_path, monkeypatch):
     monkeypatch.setenv("CORTEX_DATABASE_URL", f"sqlite:///{tmp_path / 'cortex-test.sqlite'}")
+    monkeypatch.setenv("CORTEX_DATA_STORAGE_PATH", str(tmp_path / "dataset-files"))
     monkeypatch.setenv("CORTEX_LOCAL_IDENTITY_ID", "dev-local-owner")
     monkeypatch.setenv("CORTEX_LOCAL_IDENTITY_NAME", "Local developer")
     monkeypatch.setenv("CORTEX_SEED_ON_STARTUP", "1")

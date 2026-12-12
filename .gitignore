@@ -30,8 +30,9 @@ blob-report/
 # Local evidence dumps that may contain private paths
 evidence/local/
 
-# Application state database
+# Application state database and local dataset files
 data/*.sqlite
 data/*.sqlite-journal
+data/dataset-files/
 *.db
 .tmp/

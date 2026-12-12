@@ -25,7 +25,7 @@ Sprint specifications: `docs/sprints/`. This file is the overview; sprint docs a
 |---|---|---|
 | 01 | OS Foundation | Documentation, local app shell, modular API, provider boundaries, CI |
 | 02 | Multi-workspace Engine | Persistent workspaces, isolation, configuration (RetailSur primary; NYC 311 legacy) |
-| 03 | Data Hub & Dataset Onboarding | Dataset catalog, onboarding contracts, local fixtures, source metadata |
+| 03 | Data Hub & Dataset Onboarding | Workspace-scoped catalog, local onboarding, profiles, contracts, Azure descriptors |
 | 04 | Business Ontology Engine | Object types, links, semantic properties — dataset-agnostic |
 | 05 | Business Intelligence Engine | Semantic metrics, governed views, no hardcoded RetailSur KPIs |
 | 06 | CRM & Enterprise Entity Explorer | Flexible entity exploration (Attio-like), read-first |

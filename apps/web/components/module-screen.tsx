@@ -6,6 +6,7 @@ import { OverviewBoard } from "@/components/overview-board";
 import { SettingsPanel } from "@/components/settings-panel";
 import { WorkspaceManager } from "@/components/workspaces/workspace-manager";
 import { useWorkspaceContext } from "@/lib/workspace-context";
+import { DataHubApp } from "@/components/data-hub/data-hub-app";
 import { findModuleByRoute, workspaceHref } from "@/lib/modules";
 
 const SPRINT_HINT: Record<string, string> = {
@@ -13,7 +14,6 @@ const SPRINT_HINT: Record<string, string> = {
   customers: "06",
   commerce: "05",
   investigations: "08",
-  "data.hub": "03",
   "data.ontology": "04",
   "data.pipelines": "07",
   "data.quality": "07",
@@ -71,7 +71,8 @@ export function ModuleScreen({ route }: { route: string }) {
   if (route === "settings/workspaces") return <WorkspaceManager />;
   if (route === "settings") return <SettingsPanel />;
 
-  const entry = findModuleByRoute(workspace.modules, route);
+  const hubRoute = route === "data/hub" || route.startsWith("data/hub/");
+  const entry = findModuleByRoute(workspace.modules, hubRoute ? "data/hub" : route);
   if (!entry) {
     return (
       <section>
@@ -95,6 +96,9 @@ export function ModuleScreen({ route }: { route: string }) {
         </Link>
       </section>
     );
+  }
+  if (entry.id === "data.hub" && entry.availability === "enabled") {
+    return <DataHubApp route={route} />;
   }
   return (
     <EmptyState

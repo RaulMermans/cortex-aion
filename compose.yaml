@@ -12,6 +12,7 @@ services:
       CORTEX_MODE: demo
       CORTEX_ENV: local
       CORTEX_DB_PATH: data/cortex.sqlite
+      CORTEX_DATA_STORAGE_PATH: data/dataset-files
     command: >
       sh -c "pip install --no-cache-dir -r requirements-app.txt
       && python scripts/migrate.py

@@ -1,0 +1,3 @@
+16 passed (24.2s)
+Playwright chromium: apps/web/e2e/smoke.spec.ts, workspace.spec.ts, data-hub.spec.ts
+Command: cd apps/web && CI=true npx playwright test

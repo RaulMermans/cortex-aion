@@ -1,8 +1,8 @@
 # Data model
 
-## Application models (Sprint 02)
+## Application models (Sprint 02–03)
 
-Pydantic HTTP models live in `app/schemas.py` and `app/workspaces/schemas.py`. SQLAlchemy records live in `app/db/models.py`.
+Pydantic HTTP models live in `app/schemas.py`, `app/workspaces/schemas.py` and `app/datasets/schemas.py`. SQLAlchemy records live in `app/db/models.py`.
 
 Workspace fields: `id`, `slug`, `name`, `description`, `industry`, `kind`, `status`, timestamps, `configuration_version`, visual settings, versioned `WorkspaceConfiguration`.
 
@@ -15,6 +15,21 @@ Membership: local identity + role (`owner`, `editor`, `viewer`).
 Preferences: preferred workspace for the local identity.
 
 Platform contracts retained: `HealthResponse`, `SystemStatus`, `Capability`, `InvestigationReport`, `AgentAvailability`.
+
+## Data Hub models (Sprint 03)
+
+Workspace-scoped, typed records — not a single JSON blob:
+
+| Record | Role |
+|---|---|
+| `DataSource` | Logical origin (local upload, synthetic fixture, Azure Data Lake, Databricks) |
+| `Dataset` | Named collection; `slug` unique per workspace |
+| `DatasetVersion` | Immutable snapshot or external reference; unknown counts are `null`, not zero |
+| `DatasetColumn` | Stable column id, original vs inferred type, potential identifier flag |
+| `DataProfile` | Exact structural statistics for an accessible version |
+| `DataContract` | Revisioned structural rules plus validation results |
+
+Local tabular bytes live under `CORTEX_DATA_STORAGE_PATH`, not in SQLite (ADR-008). External references store metadata only.
 
 ## Enterprise data (not owned by the app)
 

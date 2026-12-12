@@ -57,3 +57,16 @@ export function sendJson<T>(path: string, method: string, body?: unknown): Promi
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
+
+export async function sendForm<T>(path: string, form: FormData): Promise<T> {
+  const response = await fetch(apiUrl(path), {
+    method: "POST",
+    cache: "no-store",
+    body: form,
+    headers: { Accept: "application/json" },
+  });
+  if (!response.ok) {
+    throw new ApiError(await readError(response), response.status);
+  }
+  return (await response.json()) as T;
+}
