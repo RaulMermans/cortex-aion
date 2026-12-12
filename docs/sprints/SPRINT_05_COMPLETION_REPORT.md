@@ -58,6 +58,7 @@ Published metrics list correctly. Financial placeholders stay definition-only. T
 - Alembic: `0004_intelligence` upgrades from `0003_ontology`.
 - Evidence: `evidence/sprint-05/`.
 - Remote CI (inspected): push run [`48955774234`](https://github.com/RaulMermans/cortex-aion/actions/runs/48955774234) and PR run [`48955790913`](https://github.com/RaulMermans/cortex-aion/actions/runs/48955790913) on `1d4d7c4`. Jobs `backend`, `frontend` and `smoke` all succeeded.
+- A later docs-only commit (`8a159d6`) failed smoke: RetailSur Overview next-action copy raced after analytics loaded. The empty-metrics sentence is now stable after load, and smoke waits for `Definition only`.
 
 ## 9. Security and provenance
 

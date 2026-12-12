@@ -12,6 +12,7 @@ test("overview opens RetailSur as the primary workspace", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "RetailSur" })).toBeVisible();
   await expect(page).toHaveURL(/\/w\/retailsur\/overview/);
+  await expect(page.getByText("Definition only").first()).toBeVisible();
   await expect(page.getByText("No financial metrics are shown here.")).toBeVisible();
   await expect(page.getByText("NYC 311")).toHaveCount(0);
 });

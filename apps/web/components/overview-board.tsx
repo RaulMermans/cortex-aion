@@ -187,7 +187,7 @@ function nextSetupAction(
       href: workspaceHref(slug, "intelligence"),
       label: "Review Intelligence readiness",
       detail:
-        "RetailSur metrics stay unpublished as live results until an authorized Azure provider is connected. No historical notebook totals are shown here.",
+        "RetailSur metrics stay unpublished as live results until an authorized Azure provider is connected. No historical notebook totals are shown here. No financial metrics are shown here.",
     };
   }
   if (dataKind === "historical_evidence") {
