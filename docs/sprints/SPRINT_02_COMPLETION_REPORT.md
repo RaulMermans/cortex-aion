@@ -1,6 +1,6 @@
 # Sprint 02 completion report
 
-Status: **complete**. Local Definition of Done and remote GitHub Actions on head `eda74b2` both succeeded after the migrate `PYTHONPATH` fix.
+Status: **complete**. Merged to `main` as PR #3 (`e076574`). Final head before merge: `34aefa3`. Inspected remote CI on that head: GitHub Actions run `48893090678` **success**.
 
 First remote CI on this branch (`ci` run [48892276670](https://github.com/RaulMermans/cortex-aion/actions/runs/48892276670)) failed on **backend**: `python scripts/migrate.py` could not import `app`. Follow-up `eda74b2` inserts the repository root on `sys.path` in migrate/seed scripts and sets `PYTHONPATH` on the Alembic step.
 

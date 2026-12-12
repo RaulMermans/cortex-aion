@@ -41,7 +41,8 @@ Update `SCRATCHPAD.md` after each meaningful milestone. Keep documentation align
 
 | Path | Authority |
 |---|---|
-| `app/` | FastAPI application (v0.2 compatibility layer; Sprint 01 platform routes) |
+| `app/` | FastAPI application (v0.2 compatibility layer; platform, workspaces, Data Hub) |
+| `fixtures/synthetic/` | Notes for generated Horizon fixtures (generator in `app/datasets/horizon.py`) |
 | `apps/web/` | Next.js OS frontend |
 | `azure/` | Track A artifacts (ADF JSON, Databricks notebooks) — do not rewrite for product UX |
 | `docs/` | Product, architecture, ADRs, sprints |

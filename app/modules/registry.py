@@ -58,12 +58,11 @@ MODULES: tuple[ModuleDefinition, ...] = (
     ModuleDefinition(
         id="data.hub",
         display_name="Data Hub",
-        description="Dataset catalog and onboarding. Sprint 03.",
+        description="Workspace dataset catalog, local onboarding, schema, profile and contracts.",
         navigation_group="data",
         route="data/hub",
         icon="database",
-        implementation_status="planned",
-        required_capabilities=["data.catalog"],
+        implementation_status="implemented",
     ),
     ModuleDefinition(
         id="data.ontology",

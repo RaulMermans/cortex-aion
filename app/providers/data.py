@@ -48,6 +48,13 @@ class Nyc311DataProvider:
                 notes="Persistent SQLite application state. Not the enterprise lakehouse.",
             ),
             Capability(
+                id="data.hub",
+                title="Data Hub",
+                state="available",
+                provenance="n/a",
+                notes="Workspace-scoped dataset catalog, local onboarding and inspection. Azure is not required.",
+            ),
+            Capability(
                 id="workspace.retailsur",
                 title="RetailSur enterprise lakehouse",
                 state="historical",

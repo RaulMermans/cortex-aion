@@ -8,7 +8,7 @@ RetailSur is the first enterprise implementation and the primary product workspa
 
 Azure (Track A) is the data execution engine. Microsoft Foundry (Track B) is the agent execution engine. This repository is Track C — the application and integration layer.
 
-> **Status — v0.5 workspace engine (Sprint 02):** persistent multi-workspace OS on local SQLite, no Azure credentials required. **v0.4** shell remains. **v0.3 Enterprise Lakehouse** remains documented; cloud re-execution is pending. Kafka, Airflow and Foundry agents are not deployed.
+> **Status — v0.5.1 Data Hub (Sprint 03):** workspace-scoped dataset catalog and local onboarding on SQLite + bounded file storage, no Azure credentials required. **v0.5** workspace engine remains. **v0.3 Enterprise Lakehouse** remains documented; cloud re-execution is pending. Kafka, Airflow and Foundry agents are not deployed.
 
 Agent instructions: [`AGENTS.md`](AGENTS.md) · Roadmap: [`ROADMAP.md`](ROADMAP.md) · Capability honesty: [`docs/MOCKED_VS_LIVE.md`](docs/MOCKED_VS_LIVE.md)
 
@@ -20,6 +20,8 @@ Agent instructions: [`AGENTS.md`](AGENTS.md) · Roadmap: [`ROADMAP.md`](ROADMAP.
 | NYC 311 Azure blob read | Implemented — explicit `CORTEX_MODE=azure`; live smoke pending |
 | OS shell (Next.js) | Implemented — workspace-scoped navigation |
 | Workspace engine | Implemented — SQLite persistence, create/archive/restore |
+| Data Hub | Implemented — local catalog, CSV/JSON/Parquet onboarding, profiles, contracts |
+| RetailSur Data Hub descriptors | Registered, not connected — original files are not stored |
 | Health, status, capabilities APIs | Implemented |
 | DataProvider / AgentProvider contracts | Implemented (Foundry: unavailable) |
 | RetailSur lakehouse | Historical — Databricks notebook + documented aggregates |

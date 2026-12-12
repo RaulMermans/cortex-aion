@@ -15,6 +15,10 @@
 | RetailSur in the app | unavailable | historical_evidence | Overview empty-state |
 | Aion Agent chat | unavailable | planned | AgentProvider stub |
 | Foundry connectivity | unavailable | not_configured | no HTTP client |
+| Data Hub (local catalog, upload, profile, contracts) | available | n/a / synthetic_demo / authorized_local_upload | `/w/{slug}/data/hub` |
+| RetailSur source descriptors | available (metadata) | historical_documented | registered, not connected |
+| Horizon synthetic datasets | available | synthetic_demo | seeded via generic onboarding |
+| Azure Data Lake / Databricks live read | unavailable | external_unverified | descriptors only |
 | Ontology / BI / CRM editors | unavailable | planned | empty routes |
 | ADF / Databricks execution | external | Track A | not started by this app |
 

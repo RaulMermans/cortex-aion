@@ -9,4 +9,4 @@
 | Q5 | Entra ID for the OS itself vs remaining local-only until v0.9 | security | product |
 | Q6 | Public repo vs private once more enterprise fixtures exist | data policy | product |
 
-Do not block Sprint 02 on these.
+Do not block Sprint 03 on these.

@@ -24,6 +24,17 @@ Sprint 02 is a local developer workspace with a **server-controlled local identi
 | Agent prompt injection | agent not connected | Foundry + action governance |
 | Unauthenticated public bind | localhost default | reverse proxy + Entra |
 
+## Data Hub controls (Sprint 03)
+
+- Workspace membership is required for every dataset, source, preview and profile call. IDs from another workspace return 404, not another business’s data.
+- Viewers may inspect; editors/owners register, version, archive and validate.
+- Uploads are size-bounded (default 25 MB), row/column bounded, UTF-8 CSV/JSON or Parquet. Nested JSON is rejected. Paths are application-generated; traversal and symlinks are rejected.
+- External descriptors reject URLs, SAS tokens and secret keys. The app does not fetch user-supplied HTTP locations.
+- Preview filters are typed operators, never SQL.
+- Logs and API errors must not include storage paths or file contents.
+
+Local development still has no production authentication.
+
 ## Workspace isolation
 
 Implemented for local development only. Isolation tests prove configuration and authorization boundaries in-process. They do **not** establish production-grade multi-tenant security.

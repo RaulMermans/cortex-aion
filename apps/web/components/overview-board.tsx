@@ -87,23 +87,23 @@ function nextSetupAction(slug: string, dataKind: string, kind: string) {
   if (dataKind === "historical_evidence") {
     return {
       href: workspaceHref(slug, "data/hub"),
-      label: "Review Data Hub (planned)",
+      label: "Open Data Hub",
       detail:
-        "RetailSur’s historical lakehouse is documented in Azure Databricks. Dataset onboarding into this application is Sprint 03. No financial metrics are shown here.",
+        "RetailSur’s historical lakehouse is documented in Azure Databricks. Source descriptors are registered in the Data Hub without live connectivity. No financial metrics are shown here.",
     };
   }
   if (kind === "synthetic") {
     return {
-      href: workspaceHref(slug, "settings"),
-      label: "Review workspace settings",
+      href: workspaceHref(slug, "data/hub"),
+      label: "Explore synthetic datasets",
       detail:
-        "Horizon Hospitality is a synthetic demonstration workspace. It has no enterprise data. Configure modules here; do not treat this as a live hospitality deployment.",
+        "Horizon Hospitality is a synthetic demonstration workspace. Open the Data Hub to inspect deterministic hospitality fixtures. This is not a live employer dataset.",
     };
   }
   return {
     href: workspaceHref(slug, "data/hub"),
-    label: "Prepare for dataset onboarding",
+    label: "Open Data Hub",
     detail:
-      "This workspace has no connected enterprise data. Dataset upload and profiling are not implemented in Sprint 02. Configure modules, then continue in Data Hub once Sprint 03 lands.",
+      "Register local files or external Azure references. Local dataset management does not require an Azure connection.",
   };
 }

@@ -20,6 +20,7 @@ python scripts/migrate.py
 - Legacy NYC 311 OS route: http://127.0.0.1:3000/investigations/nyc311
 - OpenAPI: http://127.0.0.1:8000/docs
 - SQLite: `data/cortex.sqlite` (gitignored)
+- Dataset files: `data/dataset-files/` (`CORTEX_DATA_STORAGE_PATH`, gitignored)
 
 Separate processes:
 

@@ -18,7 +18,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        "mkdir -p .tmp && rm -f .tmp/e2e.sqlite && CORTEX_MODE=demo CORTEX_DATABASE_URL=sqlite:///$(pwd)/.tmp/e2e.sqlite python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000",
+        "mkdir -p .tmp/e2e-storage && rm -f .tmp/e2e.sqlite && rm -rf .tmp/e2e-storage && mkdir -p .tmp/e2e-storage && CORTEX_MODE=demo CORTEX_DATABASE_URL=sqlite:///$(pwd)/.tmp/e2e.sqlite CORTEX_DATA_STORAGE_PATH=$(pwd)/.tmp/e2e-storage python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000",
       url: `http://127.0.0.1:${apiPort}/api/v1/health`,
       reuseExistingServer: !process.env.CI,
       cwd: "../..",

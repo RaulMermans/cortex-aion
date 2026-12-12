@@ -5,11 +5,13 @@
 | Asset | Location | App coupling |
 |---|---|---|
 | NYC 311 ADF | `azure/adf/` | None at runtime. Azure mode reads two explicit Parquet blobs. |
-| RetailSur notebook | `azure/databricks/retailsur/retailsur_pipeline.ipynb` | None. Historical evidence only in docs. |
+| RetailSur notebook | `azure/databricks/retailsur/retailsur_pipeline.ipynb` | Data Hub registers source/table descriptors only. Not connected. |
 
 Live reads use Entra ID (`AzureCliCredential` or `ManagedIdentityCredential`) and exact blob paths. No access keys. Bounded: 8 MiB/blob, 10k rows.
 
-Future (not this sprint): Databricks SQL warehouse, Gold serving, pipeline status APIs.
+Sprint 03 registers safe Azure Data Lake and Databricks *descriptors*. It does not open connections, issue signed URLs, or run SQL against Databricks.
+
+Future: Databricks SQL warehouse, Gold serving, pipeline status APIs.
 
 ## Microsoft Foundry (Track B)
 
