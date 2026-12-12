@@ -21,6 +21,7 @@ python scripts/migrate.py
 - OpenAPI: http://127.0.0.1:8000/docs
 - SQLite: `data/cortex.sqlite` (gitignored)
 - Dataset files: `data/dataset-files/` (`CORTEX_DATA_STORAGE_PATH`, gitignored)
+- Ontology: `/w/{slug}/data/ontology` (React Flow graph; `@xyflow/react`)
 
 Separate processes:
 

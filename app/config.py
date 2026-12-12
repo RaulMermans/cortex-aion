@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from typing import Optional
 
-APP_VERSION = "0.5.1"
+APP_VERSION = "0.5.2"
 ALLOWED_MODES = ("demo", "azure")
 ALLOWED_AUTH = ("cli", "managed_identity")
 REPO_ROOT = Path(__file__).resolve().parents[1]

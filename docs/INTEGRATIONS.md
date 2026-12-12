@@ -19,6 +19,8 @@ Production agent is authored in Foundry. Sprint 01 exposes `AgentProvider` with 
 
 Contract fields reserved: conversation id, workspace context, user message, agent response, evidence refs, tool events, errors.
 
+Sprint 04 exposes `GET /api/v1/workspaces/{id}/ontology/context`: typed entity, relationship and metric metadata plus the published revision identifier. Names and descriptions are untrusted author text. Raw records are not included. No Foundry HTTP client is added.
+
 ## Local demo
 
 `CORTEX_MODE=demo` uses synthetic NYC 311-shaped rows in `app/source.py:demo_batch`. Not municipal data.

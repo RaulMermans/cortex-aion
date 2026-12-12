@@ -331,6 +331,172 @@ export type SchemaDiff = {
   type_changed: { column: string; from: string; to: string }[];
 };
 
+export type MappingStatus =
+  | "validated"
+  | "draft"
+  | "needs_review"
+  | "invalid"
+  | "unavailable_for_validation";
+
+export type PropertyMapping = {
+  column_id: string;
+  column_name: string | null;
+  original_type: string | null;
+  inferred_type: string | null;
+  dataset_id: string;
+  dataset_version_id: string;
+  mapping_status: string;
+  compatible: boolean | null;
+};
+
+export type OntologyProperty = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  semantic_type: string;
+  required: boolean;
+  is_identifier: boolean;
+  display_order: number;
+  mapping: PropertyMapping | null;
+};
+
+export type DatasetMapping = {
+  dataset_id: string;
+  dataset_name: string | null;
+  dataset_slug: string | null;
+  dataset_version_id: string;
+  version_number: number | null;
+  current_version_id: string | null;
+  newer_version_available: boolean;
+  availability: string | null;
+  mapping_status: string;
+  schema_notes: string | null;
+};
+
+export type OntologyEntity = {
+  id: string;
+  slug: string;
+  name: string;
+  plural_name: string;
+  description: string | null;
+  icon: string;
+  status: string;
+  identity_property_id: string | null;
+  identity_confirmed: boolean;
+  mapping_status: string | null;
+  dataset_id: string | null;
+  properties: OntologyProperty[];
+  dataset_mapping: DatasetMapping | null;
+};
+
+export type OntologyRelationship = {
+  id: string;
+  name: string;
+  inverse_name: string | null;
+  cardinality: string;
+  source_entity_type_id: string;
+  target_entity_type_id: string;
+  source_property_id: string;
+  target_property_id: string;
+  description: string | null;
+  status: string;
+  validation_status: string;
+  source_entity_name: string | null;
+  target_entity_name: string | null;
+};
+
+export type OntologyMetric = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  entity_type_id: string;
+  entity_name: string | null;
+  aggregation: string;
+  measure_property_id: string | null;
+  filters: Record<string, unknown>[];
+  unit: string | null;
+  currency_property_id: string | null;
+  null_treatment: string;
+  status: string;
+  validation_status: string;
+  executable: boolean;
+  execution_note: string;
+};
+
+export type ValidationFinding = {
+  scope: "structural" | "mapping" | "data";
+  status: "pass" | "fail" | "not_evaluated" | "unavailable";
+  severity: "info" | "warning" | "error";
+  message: string;
+  entity_type_id: string | null;
+  relationship_id: string | null;
+  metric_id: string | null;
+  dataset_version_id: string | null;
+  counts: Record<string, number>;
+  evaluated_at: string;
+};
+
+export type ValidationReport = {
+  overall_status: "valid" | "invalid" | "unverified" | "needs_review";
+  structural_status: string;
+  mapping_status: string;
+  data_status: string;
+  findings: ValidationFinding[];
+  evaluated_at: string;
+  notes: string[];
+};
+
+export type OntologyGraphNode = {
+  id: string;
+  slug: string;
+  name: string;
+  mapping_status: string | null;
+  identity_confirmed: boolean;
+  status: string;
+};
+
+export type OntologyGraphEdge = {
+  id: string;
+  source: string;
+  target: string;
+  name: string;
+  cardinality: string;
+  validation_status: string;
+};
+
+export type OntologyGraph = {
+  nodes: OntologyGraphNode[];
+  edges: OntologyGraphEdge[];
+};
+
+export type OntologyRevision = {
+  id: string;
+  revision_number: number;
+  validation_status: string;
+  notes: string | null;
+  published_by: string | null;
+  published_at: string;
+  snapshot?: Record<string, unknown>;
+};
+
+export type OntologyDocument = {
+  id: string;
+  workspace_id: string;
+  name: string;
+  description: string | null;
+  current_revision: number;
+  current_revision_id: string | null;
+  working_draft: boolean;
+  consumption_note: string;
+  entities: OntologyEntity[];
+  relationships: OntologyRelationship[];
+  metrics: OntologyMetric[];
+  created_at: string;
+  updated_at: string;
+};
+
 export type WorkspaceCreatePayload = {
   name: string;
   slug: string;

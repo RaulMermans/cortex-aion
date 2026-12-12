@@ -1,8 +1,8 @@
 # Data model
 
-## Application models (Sprint 02–03)
+## Application models (Sprint 02–04)
 
-Pydantic HTTP models live in `app/schemas.py`, `app/workspaces/schemas.py` and `app/datasets/schemas.py`. SQLAlchemy records live in `app/db/models.py`.
+Pydantic HTTP models live in `app/schemas.py`, `app/workspaces/schemas.py`, `app/datasets/schemas.py` and `app/ontology/schemas.py`. SQLAlchemy records live in `app/db/models.py`.
 
 Workspace fields: `id`, `slug`, `name`, `description`, `industry`, `kind`, `status`, timestamps, `configuration_version`, visual settings, versioned `WorkspaceConfiguration`.
 
@@ -35,6 +35,19 @@ Local tabular bytes live under `CORTEX_DATA_STORAGE_PATH`, not in SQLite (ADR-00
 
 NYC 311 Silver/Quarantine Parquet (Azure). RetailSur Delta tables (Databricks). The app may later *reference* Gold metrics; it must not become the system of record.
 
-## Future semantic architecture (Sprint 04+)
+## Ontology models (Sprint 04)
 
-Object types, links, properties, metric definitions bound to a workspace. Not implemented.
+Workspace-scoped metadata (ADR-009). One ontology per workspace. Definitions do not copy source records.
+
+| Record | Role |
+|---|---|
+| `Ontology` | Working configuration; `current_revision` points at the last published snapshot |
+| `EntityType` | Business object; optional confirmed identity property |
+| `EntityProperty` | Semantic attribute (`identifier`, `text`, `currency_amount`, …) |
+| `EntityDatasetMapping` | One primary mapping pinned to dataset + version |
+| `PropertyMapping` | Property → `dataset_columns.id` on that version |
+| `RelationshipType` | Typed link with cardinality `one_to_one` / `one_to_many` / `many_to_one` |
+| `MetricDefinition` | Closed aggregation vocabulary; not executed here |
+| `OntologyRevision` | Immutable JSON snapshot for future BI and agent consumers |
+
+Future consumers should use a published revision, not the working draft.

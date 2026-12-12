@@ -284,9 +284,14 @@ def test_module_registry_marks_data_hub_implemented():
         hub = next(item for item in retail["modules"] if item["id"] == "data.hub")
         assert hub["implementation_status"] == "implemented"
         assert hub["availability"] == "enabled"
+        ontology = next(item for item in retail["modules"] if item["id"] == "data.ontology")
+        assert ontology["implementation_status"] == "implemented"
+        assert ontology["availability"] == "enabled"
         horizon = _horizon(client)
         hub_h = next(item for item in horizon["modules"] if item["id"] == "data.hub")
         assert hub_h["availability"] == "enabled"
+        ont_h = next(item for item in horizon["modules"] if item["id"] == "data.ontology")
+        assert ont_h["availability"] == "enabled"
 
 
 def test_openapi_includes_dataset_routes():
@@ -295,4 +300,23 @@ def test_openapi_includes_dataset_routes():
         assert "/api/v1/workspaces/{workspace_id}/datasets" in paths
         assert "/api/v1/workspaces/{workspace_id}/datasets/import" in paths
         assert "/api/v1/workspaces/{workspace_id}/datasets/{dataset_id}/preview" in paths
+        assert "/api/v1/workspaces/{workspace_id}/ontology" in paths
+        assert "/api/v1/workspaces/{workspace_id}/ontology/graph" in paths
         assert RETAILSUR_SLUG and HORIZON_SLUG
+
+
+def test_parquet_metadata_enforces_row_limit(monkeypatch):
+    from app.config import load_settings
+    from app.datasets.errors import UploadLimitError
+    from app.datasets.ingestion import ingest_parquet
+
+    monkeypatch.setenv("CORTEX_MAX_TABULAR_ROWS", "3")
+    settings = load_settings()
+    table = pa.table({"code": ["a", "b", "c", "d"], "amount": [1, 2, 3, 4]})
+    buffer = io.BytesIO()
+    pq.write_table(table, buffer)
+    try:
+        ingest_parquet(buffer.getvalue(), settings)
+        raise AssertionError("oversized parquet should be rejected")
+    except UploadLimitError as exc:
+        assert "Row count" in str(exc)

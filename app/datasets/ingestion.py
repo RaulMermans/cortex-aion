@@ -142,25 +142,31 @@ def ingest_json(payload: bytes, settings: Settings) -> TableInspection:
 
 
 def ingest_parquet(payload: bytes, settings: Settings) -> TableInspection:
+    """Inspect Parquet metadata before materializing records. Metadata is not a security boundary."""
     try:
-        table = pq.read_table(pa.BufferReader(payload))
+        reader = pq.ParquetFile(pa.BufferReader(payload))
     except Exception as exc:
         raise MalformedDatasetError("Parquet file could not be parsed.") from exc
-    if table.num_rows == 0:
-        raise MalformedDatasetError("Empty datasets are not accepted.")
-    if table.num_rows > settings.max_tabular_rows:
-        raise UploadLimitError(f"Row count exceeds the {settings.max_tabular_rows} limit.")
-    if table.num_columns > settings.max_columns:
+    schema = reader.schema_arrow
+    names = list(schema.names)
+    if len(names) > settings.max_columns:
         raise UploadLimitError(f"Column count exceeds the {settings.max_columns} limit.")
-    names = list(table.column_names)
     if len(set(names)) != len(names):
         raise MalformedDatasetError("Duplicate column names are not allowed.")
-    records = _arrow_to_records(table, settings)
-    original_types = {name: parquet_type_name(table.schema.field(name).type) for name in names}
+    metadata = reader.metadata
+    declared_rows = metadata.num_rows if metadata is not None else None
+    if declared_rows == 0:
+        raise MalformedDatasetError("Empty datasets are not accepted.")
+    if declared_rows is not None and declared_rows > settings.max_tabular_rows:
+        raise UploadLimitError(f"Row count exceeds the {settings.max_tabular_rows} limit.")
+    records = _parquet_records(reader, settings)
+    if not records:
+        raise MalformedDatasetError("Empty datasets are not accepted.")
+    original_types = {name: parquet_type_name(schema.field(name).type) for name in names}
     columns: list[ColumnInspection] = []
     warnings: list[str] = []
     for index, name in enumerate(names):
-        inferred, origin = map_arrow_type(table.schema.field(name).type)
+        inferred, origin = map_arrow_type(schema.field(name).type)
         values = [row.get(name) for row in records]
         inspection = inspect_column(
             name=name,
@@ -175,15 +181,19 @@ def ingest_parquet(payload: bytes, settings: Settings) -> TableInspection:
         columns.append(inspection)
         if inspection.inference_notes:
             warnings.append(f"{name}: {inspection.inference_notes}")
-    result = TableInspection(rows=records, columns=columns, warnings=warnings, format="parquet")
-    return result
+    return TableInspection(rows=records, columns=columns, warnings=warnings, format="parquet")
 
 
-def _arrow_to_records(table: pa.Table, settings: Settings) -> list[dict[str, Any]]:
+def _parquet_records(reader: pq.ParquetFile, settings: Settings) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
-    for batch in table.to_batches(max_chunksize=1024):
-        for row in batch.to_pylist():
-            records.append(row)
-            if len(records) > settings.max_tabular_rows:
-                raise UploadLimitError(f"Row count exceeds the {settings.max_tabular_rows} limit.")
+    try:
+        for batch in reader.iter_batches(batch_size=1024):
+            for row in batch.to_pylist():
+                records.append(row)
+                if len(records) > settings.max_tabular_rows:
+                    raise UploadLimitError(f"Row count exceeds the {settings.max_tabular_rows} limit.")
+    except UploadLimitError:
+        raise
+    except Exception as exc:
+        raise MalformedDatasetError("Parquet file could not be parsed.") from exc
     return records

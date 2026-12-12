@@ -67,12 +67,11 @@ MODULES: tuple[ModuleDefinition, ...] = (
     ModuleDefinition(
         id="data.ontology",
         display_name="Ontology",
-        description="Object types and links. Sprint 04.",
+        description="Business entity types, mappings, relationships and semantic metrics.",
         navigation_group="data",
         route="data/ontology",
         icon="network",
-        implementation_status="planned",
-        required_capabilities=["ontology.engine"],
+        implementation_status="implemented",
     ),
     ModuleDefinition(
         id="data.pipelines",

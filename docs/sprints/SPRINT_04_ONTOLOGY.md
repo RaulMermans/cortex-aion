@@ -2,11 +2,11 @@
 
 ## Objective
 
-Dataset-agnostic object types, properties and links at the application layer.
+Dataset-agnostic entity types, property mappings, relationships and semantic metric definitions at the application layer.
 
 ## Scope
 
-Ontology schema, editor/viewer MVP, mapping from dataset fields to objects.
+Workspace-scoped ontology persistence, validation, revision snapshots, a visual editor/graph, Horizon demonstration ontology, and a grounded RetailSur draft. NYC 311 is legacy-only and is not an ontology mapping target.
 
 ## Dependencies
 
@@ -14,16 +14,16 @@ Sprints 02–03.
 
 ## Tasks
 
-Type registry; link model; NYC 311 mapping example; RetailSur mapping as documentation-only if no serving API.
+Entity registry; dataset-version-aware mappings; relationship and metric definitions; validation; revisions; semantic context contract; Horizon seed; RetailSur draft.
 
 ## Deliverables
 
-Ontology module, contracts, tests.
+Ontology module, contracts, lean tests, ADR-009.
 
 ## Acceptance
 
-Define an object type without changing core architecture; UI does not claim Azure Unity Catalog sync unless connected.
+Operators can define an object type and mappings without changing core architecture. UI does not claim Azure Unity Catalog sync unless connected. Unavailable data is never shown as validated.
 
 ## Exclusions
 
-Full Foundry ontology clone, write-back to Unity Catalog.
+Full Foundry ontology clone, write-back to Unity Catalog, metric execution, dashboards, agent chat.

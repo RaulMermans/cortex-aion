@@ -87,7 +87,7 @@ export const TEMPLATE_PRESETS: Record<
     label: "General business",
     description: "Overview, intelligence, customers, investigations and data hub.",
     industry: "general",
-    modules: ["overview", "intelligence", "customers", "investigations", "data.hub", "agent", "settings"],
+    modules: ["overview", "intelligence", "customers", "investigations", "data.hub", "data.ontology", "agent", "settings"],
   },
   retail: {
     label: "Retail",
@@ -105,6 +105,7 @@ export const TEMPLATE_PRESETS: Record<
       "customers",
       "investigations",
       "data.hub",
+      "data.ontology",
       "agent",
       "automations",
       "settings",

@@ -19,7 +19,11 @@
 | RetailSur source descriptors | available (metadata) | historical_documented | registered, not connected |
 | Horizon synthetic datasets | available | synthetic_demo | seeded via generic onboarding |
 | Azure Data Lake / Databricks live read | unavailable | external_unverified | descriptors only |
-| Ontology / BI / CRM editors | unavailable | planned | empty routes |
+| Ontology editor and graph | available | n/a / synthetic_demo / historical_documented | `/w/{slug}/data/ontology` |
+| Horizon ontology | available (validated locally) | synthetic_demo | seeded via generic ontology service |
+| RetailSur ontology | available (draft, unverified) | historical_documented | mappings registered, not connected |
+| Metric execution / BI | unavailable | planned | Sprint 05 |
+| CRM editors | unavailable | planned | empty routes |
 | ADF / Databricks execution | external | Track A | not started by this app |
 
 Silent fallback from Azure to demo is a **defect**. Failed workspace requests must not substitute another workspace.

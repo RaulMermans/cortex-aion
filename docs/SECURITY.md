@@ -33,6 +33,14 @@ Sprint 02 is a local developer workspace with a **server-controlled local identi
 - Preview filters are typed operators, never SQL.
 - Logs and API errors must not include storage paths or file contents.
 
+## Ontology controls (Sprint 04)
+
+- Ontology resources are workspace-scoped. Entity, dataset, version and column IDs from another workspace return 404.
+- Viewers may inspect; editors/owners mutate, validate and publish.
+- Mappings cannot bind to another workspace's datasets. Metric definitions cannot execute code or SQL.
+- Published revisions are snapshots; later draft edits do not rewrite them.
+- User-authored names and descriptions in the semantic context contract are untrusted data, not system instructions.
+
 Local development still has no production authentication.
 
 ## Workspace isolation
