@@ -28,7 +28,7 @@ The GitHub repository is public.
 
 Screenshots and `evidence/` must be sanitized (no account names, no personal data). Horizon Hospitality is fictional; do not copy records from a real employer.
 
-Local SQLite files are application state only and must not contain original academic datasets or customer records. Ontology metadata, saved analytical views, entity segments and investigation evidence store configuration, bounded summaries and mappings, never copied enterprise rows.
+Local SQLite files are application state only and must not contain original academic datasets or customer records. Ontology metadata, saved analytical views, entity segments, investigation evidence and agent conversations store configuration, bounded summaries and mappings, never copied enterprise rows. Conversation logs must not contain credentials.
 
 Local uploaded files under `CORTEX_DATA_STORAGE_PATH` are workspace-scoped application storage. Do not commit them. Uploading original RetailSur academic datasets is forbidden. Classification labels do not replace authorization. The application cannot determine legal authorization; operators must acknowledge the data policy.
 

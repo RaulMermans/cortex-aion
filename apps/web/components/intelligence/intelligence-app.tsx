@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { AgentScreenSync } from "@/lib/agent-screen";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import {
   createView,
@@ -172,6 +173,20 @@ export function IntelligenceApp() {
 
   return (
     <div className="grid gap-4 xl:grid-cols-[260px_minmax(0,1fr)_240px]">
+      <AgentScreenSync
+        module="intelligence"
+        attachment={
+          selected
+            ? {
+                resource_type: "metric",
+                metric_id: selected.id,
+                resource_id: selected.id,
+                ontology_revision_id: selected.ontology_revision_id,
+                label: selected.name,
+              }
+            : null
+        }
+      />
       <aside className="space-y-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Intelligence</h1>

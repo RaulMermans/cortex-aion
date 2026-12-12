@@ -1,8 +1,8 @@
 # Data model
 
-## Application models (Sprint 02–08)
+## Application models (Sprint 02–09A)
 
-Pydantic HTTP models live in `app/schemas.py`, `app/workspaces/schemas.py`, `app/datasets/schemas.py`, `app/ontology/schemas.py`, `app/intelligence/schemas.py`, `app/entities/schemas.py`, `app/operations/schemas.py` and `app/investigations/schemas.py`. SQLAlchemy records live in `app/db/models.py`.
+Pydantic HTTP models live in `app/schemas.py`, `app/workspaces/schemas.py`, `app/datasets/schemas.py`, `app/ontology/schemas.py`, `app/intelligence/schemas.py`, `app/entities/schemas.py`, `app/operations/schemas.py`, `app/investigations/schemas.py` and `app/agent/schemas.py`. SQLAlchemy records live in `app/db/models.py`.
 
 Workspace fields: `id`, `slug`, `name`, `description`, `industry`, `kind`, `status`, timestamps, `configuration_version`, visual settings, versioned `WorkspaceConfiguration`.
 
@@ -80,3 +80,12 @@ Profiles, contract validations and ontology revisions are referenced, not duplic
 | `InvestigationActivity` | Append-only application events, not a compliance audit |
 
 Published consumers pin ontology revision and dataset version on evidence. Snapshots are size-bounded and do not copy enterprise datasets.
+
+## Agent conversation models (Sprint 09A)
+
+| Record | Role |
+|---|---|
+| `Conversation` | Workspace- and owner-scoped transcript; optional external Foundry reference |
+| `ConversationMessage` | User/assistant/system content with delivery status |
+| `AgentTurn` | Lifecycle of a provider invocation; stores a context snapshot |
+| `AgentExecutionEvent` | Observable application/tool events, not model chain-of-thought |

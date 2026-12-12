@@ -109,6 +109,7 @@ class EvidenceAttachRequest(BaseModel):
     entity_type_id: Optional[str] = Field(default=None, max_length=80)
     record_identity: Optional[str] = Field(default=None, max_length=120)
     relationship_id: Optional[str] = Field(default=None, max_length=36)
+    relationship_direction: Optional[Literal["forward", "inverse"]] = None
     ontology_revision_id: Optional[str] = Field(default=None, max_length=36)
     pipeline_id: Optional[str] = Field(default=None, max_length=36)
     run_id: Optional[str] = Field(default=None, max_length=36)
@@ -309,6 +310,22 @@ class AgentInvestigationContext(BaseModel):
     limitations: list[str] = Field(default_factory=list)
     decisions: list[dict[str, Any]] = Field(default_factory=list)
     follow_up_references: list[dict[str, Any]] = Field(default_factory=list)
+    evidence_included_count: int = 0
+    evidence_total_count: int = 0
+    evidence_truncated: bool = False
+    hypothesis_included_count: int = 0
+    hypothesis_total_count: int = 0
+    hypothesis_truncated: bool = False
+    finding_included_count: int = 0
+    finding_total_count: int = 0
+    finding_truncated: bool = False
+    decision_included_count: int = 0
+    decision_total_count: int = 0
+    decision_truncated: bool = False
+    follow_up_included_count: int = 0
+    follow_up_total_count: int = 0
+    follow_up_truncated: bool = False
+    additional_evidence_path: Optional[str] = None
     available_capabilities: list[str] = Field(default_factory=list)
     agent_status: str = "not_configured"
     untrusted_user_text: bool = True

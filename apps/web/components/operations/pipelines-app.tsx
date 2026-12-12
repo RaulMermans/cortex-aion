@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { AgentScreenSync } from "@/lib/agent-screen";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import { ApiError } from "@/lib/api";
 import { workspaceHref } from "@/lib/modules";
@@ -93,6 +94,14 @@ export function PipelinesApp({ route }: { route: string }) {
 
   return (
     <div className="space-y-5">
+      <AgentScreenSync
+        module="data.pipelines"
+        attachment={
+          selectedId
+            ? { resource_type: "pipeline", pipeline_id: selectedId, resource_id: selectedId, label: detail?.name }
+            : null
+        }
+      />
       <header className="space-y-1">
         <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">Data Operations</p>
         <h1 className="text-2xl font-semibold">Pipelines</h1>

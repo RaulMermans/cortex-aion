@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { AgentScreenSync } from "@/lib/agent-screen";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import { ApiError } from "@/lib/api";
 import { workspaceHref } from "@/lib/modules";
@@ -59,6 +60,7 @@ export function InvestigationsHub() {
 
   return (
     <div className="space-y-5">
+      <AgentScreenSync module="investigations" />
       <header className="space-y-1">
         <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">Decision center</p>
         <h1 className="text-2xl font-semibold">Investigations</h1>

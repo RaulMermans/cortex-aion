@@ -4,32 +4,31 @@ Compact operational handoff. Overwrite in place; do not append a transcript.
 
 ## Current sprint
 
-Sprint 08 — Business Investigations & Decision Center (complete locally; PR pending CI inspection)
+Sprint 09A — Aion Agent Experience & Foundry integration foundation (complete locally; PR pending CI inspection).
 
 ## Current task
 
-Handoff. Next implementation sprint is 09 (Aion Agent Experience), not started.
+Handoff. Next implementation is Sprint 09B (real Microsoft Foundry connection), not Sprint 10.
 
 ## Decisions
 
-- Generic workspace investigations (ADR-013). NYC 311 stays on legacy routes only.
-- Evidence snapshots are server-resolved, immutable and size-bounded.
-- Decisions do not execute actions. Foundry remains `not_configured`.
-- Operations seeding is one-time for modules (`ops_modules_initialized`). Investigation seed is idempotent by seed_key.
+- Foundry owns reasoning (ADR-014). No local LLM or silent simulation fallback.
+- Conversations are owner-private application state.
+- Read-only tools dispatch to existing services. Mutations are Sprint 10.
+- `CORTEX_AGENT_HARNESS` is explicit and labelled.
 
 ## Completed
 
-- Sprint 07 lineage, published-mapping alerts, external provenance and non-destructive module seeding.
-- Investigation models, migration `0007_investigations`, lifecycle, evidence, hypotheses, findings, decisions, follow-ups, activity, reports, agent context.
-- RetailSur historical coverage and Horizon Quality Issues demonstration investigations.
-- Investigations Hub, workspace, evidence inspector, shared attach dialog.
-- Lean tests: 5 investigation scenarios; two Playwright journeys.
+- Sprint 08 evidence corrections.
+- Migration `0008_agent_conversations`.
+- Agent APIs, tool registry, unavailable Foundry provider, optional harness.
+- Global Agent workspace, contextual panel, settings inspector.
+- Lean tests: 5 backend scenarios; two Playwright journeys. 82 pytest / 29 e2e locally.
 
 ## Remaining
 
-- Sprint 09 implementation (do not start here).
 - Remote CI inspection after push.
-- Azure public demo is Sprint 12 planning only.
+- Sprint 09B live Foundry connection.
 
 ## Blockers
 
@@ -37,4 +36,4 @@ None.
 
 ## Next action
 
-Start Sprint 09 only when authorized. Consume `GET .../investigations/{id}/context`; do not build a local agent runtime.
+Start Sprint 09B only when the real Foundry agent exists. Consume `docs/integrations/FOUNDRY_AGENT_HANDOFF.md`.

@@ -53,28 +53,50 @@ class ResolvedEvidence:
         self.content_hash = sha256(payload.encode()).hexdigest()
 
 
+def mark_truncated(payload: dict[str, Any], *, original_count: int, capture_limit: int, field: str) -> None:
+    payload["truncated"] = True
+    payload["original_count"] = original_count
+    payload["capture_limit"] = capture_limit
+    payload["truncated_field"] = field
+    payload["sample_vs_complete"] = "sampled"
+    payload["truncation_explanation"] = (
+        f"This snapshot includes at most {capture_limit} {field} item(s). "
+        f"{original_count} were available. It is a sample, not the complete result."
+    )
+
+
+def bound_list(items: list[Any], limit: int) -> tuple[list[Any], bool]:
+    if len(items) <= limit:
+        return items, False
+    return items[:limit], True
+
+
 def bound_snapshot(payload: dict[str, Any]) -> dict[str, Any]:
-    encoded = dumps(payload, default=str)
-    if len(encoded) <= MAX_SNAPSHOT_CHARS:
-        return payload
     trimmed = dict(payload)
-    if isinstance(trimmed.get("series"), list):
-        trimmed["series"] = trimmed["series"][:MAX_SERIES]
-        trimmed["truncated"] = True
-    if isinstance(trimmed.get("columns"), list):
-        trimmed["columns"] = trimmed["columns"][:MAX_COLUMNS]
-        trimmed["truncated"] = True
-    if isinstance(trimmed.get("properties"), list):
-        trimmed["properties"] = trimmed["properties"][:MAX_PROPERTIES]
-        trimmed["truncated"] = True
+    for key, limit in (("series", MAX_SERIES), ("columns", MAX_COLUMNS), ("properties", MAX_PROPERTIES), ("results", 12), ("identities", 5)):
+        value = trimmed.get(key)
+        if isinstance(value, list) and len(value) > limit:
+            original = int(trimmed.get("original_count") or len(value))
+            trimmed[key] = value[:limit]
+            mark_truncated(trimmed, original_count=original, capture_limit=limit, field=key)
     encoded = dumps(trimmed, default=str)
-    if len(encoded) > MAX_SNAPSHOT_CHARS:
-        trimmed = {
-            "summary": trimmed.get("summary") or trimmed.get("title") or "Bounded evidence snapshot",
-            "truncated": True,
-            "keys": sorted(payload.keys())[:20],
-        }
-    return trimmed
+    if len(encoded) <= MAX_SNAPSHOT_CHARS:
+        return trimmed
+    if not trimmed.get("truncated"):
+        mark_truncated(trimmed, original_count=1, capture_limit=1, field="snapshot")
+    compact = {
+        "summary": trimmed.get("summary") or trimmed.get("title") or "Bounded evidence snapshot",
+        "truncated": True,
+        "original_count": trimmed.get("original_count"),
+        "capture_limit": MAX_SNAPSHOT_CHARS,
+        "sample_vs_complete": "sampled",
+        "truncation_explanation": (
+            f"Evidence snapshot exceeded {MAX_SNAPSHOT_CHARS} characters and was reduced. "
+            "This is a sample, not exhaustive evidence."
+        ),
+        "keys": sorted(payload.keys())[:20],
+    }
+    return compact
 
 
 class EvidenceResolver:
@@ -157,7 +179,9 @@ class EvidenceResolver:
         if query is None:
             raise EvidenceResolutionError("Analytical evidence requires a query the server can execute.")
         result = self.intelligence.query(workspace_id, query)
-        series = [point.model_dump(mode="json") for point in result.series[:MAX_SERIES]]
+        series_payload, series_truncated = bound_list(
+            [point.model_dump(mode="json") for point in result.series], MAX_SERIES
+        )
         kind = payload.kind
         if result.series and query.time_granularity:
             kind = "analytical_timeseries"
@@ -185,7 +209,22 @@ class EvidenceResolver:
                 "status": result.status,
                 "value": result.value,
                 "unit": result.unit,
-                "series": series,
+                "series": series_payload,
+                **(
+                    {
+                        "truncated": True,
+                        "original_count": len(result.series),
+                        "capture_limit": MAX_SERIES,
+                        "truncated_field": "series",
+                        "sample_vs_complete": "sampled",
+                        "truncation_explanation": (
+                            f"Series captured up to {MAX_SERIES} points of {len(result.series)}. "
+                            "This sample is not the complete analytical result."
+                        ),
+                    }
+                    if series_truncated
+                    else {}
+                ),
                 "filters": result.applied_filters,
                 "group_by": query.group_by_property_ids,
                 "time_granularity": query.time_granularity,
@@ -214,6 +253,19 @@ class EvidenceResolver:
         revision = view.ontology_revision_id
         metric_id = view.metric_id
         result = self.intelligence.query(workspace_id, query)
+        series_payload, series_truncated = bound_list(
+            [point.model_dump(mode="json") for point in result.series], MAX_SERIES
+        )
+        snapshot: dict[str, Any] = {
+            "view_id": view_id,
+            "metric_id": metric_id,
+            "status": result.status,
+            "value": result.value,
+            "series": series_payload,
+            "query": query.model_dump(mode="json"),
+        }
+        if series_truncated:
+            mark_truncated(snapshot, original_count=len(result.series), capture_limit=MAX_SERIES, field="series")
         return ResolvedEvidence(
             kind="analytical_view",
             title=payload.title or title,
@@ -223,14 +275,7 @@ class EvidenceResolver:
             evaluated_at=result.computed_at,
             ontology_revision_id=revision or result.ontology_revision_id,
             dataset_version_id=result.dataset_version_id,
-            snapshot={
-                "view_id": view_id,
-                "metric_id": metric_id,
-                "status": result.status,
-                "value": result.value,
-                "series": [point.model_dump(mode="json") for point in result.series[:MAX_SERIES]],
-                "query": query.model_dump(mode="json"),
-            },
+            snapshot=snapshot,
             limitations=list(result.warnings) + (payload.limitations or []),
             href="/intelligence",
         )
@@ -270,10 +315,27 @@ class EvidenceResolver:
         if not entity_id or not identity:
             raise EvidenceResolutionError("Record evidence requires entity_type_id and record_identity.")
         detail = self.entities.get_record(workspace_id, entity_id, identity, payload.ontology_revision_id)
-        properties = [
-            {"slug": item.slug, "name": item.name, "formatted": item.formatted, "semantic_type": item.semantic_type}
-            for item in detail.record.properties[:MAX_PROPERTIES]
-        ]
+        property_payload, properties_truncated = bound_list(
+            [
+                {"slug": item.slug, "name": item.name, "formatted": item.formatted, "semantic_type": item.semantic_type}
+                for item in detail.record.properties
+            ],
+            MAX_PROPERTIES,
+        )
+        snapshot = {
+            "entity_type_id": detail.entity.id,
+            "entity_slug": detail.entity.slug,
+            "record_identity": detail.record.record_identity,
+            "display_label": detail.record.display_label,
+            "properties": property_payload,
+        }
+        if properties_truncated:
+            mark_truncated(
+                snapshot,
+                original_count=len(detail.record.properties),
+                capture_limit=MAX_PROPERTIES,
+                field="properties",
+            )
         return ResolvedEvidence(
             kind="entity_record",
             title=payload.title or detail.record.display_label or identity,
@@ -283,13 +345,7 @@ class EvidenceResolver:
             evaluated_at=None,
             ontology_revision_id=detail.record.ontology_revision_id,
             dataset_version_id=detail.record.dataset_version_id,
-            snapshot={
-                "entity_type_id": detail.entity.id,
-                "entity_slug": detail.entity.slug,
-                "record_identity": detail.record.record_identity,
-                "display_label": detail.record.display_label,
-                "properties": properties,
-            },
+            snapshot=snapshot,
             limitations=list(detail.limitations) + (payload.limitations or []),
             href=f"/customers/{detail.entity.slug}/records/{identity}",
         )
@@ -301,8 +357,27 @@ class EvidenceResolver:
             workspace_id,
             payload.entity_type_id,
             payload.record_identity,
-            RelatedQueryRequest(relationship_id=payload.relationship_id, page=1, page_size=5),
+            RelatedQueryRequest(
+                relationship_id=payload.relationship_id,
+                ontology_revision_id=payload.ontology_revision_id,
+                direction=payload.relationship_direction,
+                page=1,
+                page_size=5,
+            ),
         )
+        identities = [item.record_identity for item in related.records]
+        original = related.total if related.total is not None else len(identities)
+        snapshot = {
+            "relationship_id": related.relationship.relationship_id,
+            "name": related.relationship.name,
+            "related_count": related.total,
+            "status": related.relationship.status,
+            "direction": related.relationship.direction,
+            "ontology_revision_id": payload.ontology_revision_id or related.relationship.provenance.ontology_revision_id,
+            "identities": identities,
+        }
+        if original > len(identities):
+            mark_truncated(snapshot, original_count=original, capture_limit=5, field="identities")
         return ResolvedEvidence(
             kind="related_records",
             title=payload.title or related.relationship.name,
@@ -310,15 +385,9 @@ class EvidenceResolver:
             provenance=ops_provenance(related.relationship.provenance.provenance_kind),
             observed_at=None,
             evaluated_at=None,
-            ontology_revision_id=related.relationship.provenance.ontology_revision_id,
+            ontology_revision_id=payload.ontology_revision_id or related.relationship.provenance.ontology_revision_id,
             dataset_version_id=related.relationship.provenance.dataset_version_id,
-            snapshot={
-                "relationship_id": related.relationship.relationship_id,
-                "name": related.relationship.name,
-                "related_count": related.total,
-                "status": related.relationship.status,
-                "identities": [item.record_identity for item in related.records[:5]],
-            },
+            snapshot=snapshot,
             limitations=list(related.warnings) + (payload.limitations or []),
             source_available=related.total is not None,
         )
@@ -327,12 +396,22 @@ class EvidenceResolver:
         if not payload.entity_type_id or not payload.record_identity:
             raise EvidenceResolutionError("Contextual metric evidence requires a record identity.")
         detail = self.entities.get_record(workspace_id, payload.entity_type_id, payload.record_identity, payload.ontology_revision_id)
-        metric_id = payload.resource_id
-        match = next((item for item in detail.contextual_metrics if item.metric_id == metric_id or item.name == metric_id), None)
-        if match is None and detail.contextual_metrics:
-            match = detail.contextual_metrics[0]
-        if match is None:
-            raise EvidenceResolutionError("No contextual metric is available for this record.")
+        metric_id = (payload.resource_id or "").strip()
+        if not metric_id:
+            raise EvidenceResolutionError("Contextual metric evidence requires an explicit metric identity.")
+        by_id = [item for item in detail.contextual_metrics if item.metric_id == metric_id]
+        by_slug = [item for item in detail.contextual_metrics if item.slug == metric_id]
+        by_name = [item for item in detail.contextual_metrics if item.name == metric_id]
+        if len(by_id) > 1 or len(by_slug) > 1 or len(by_name) > 1:
+            raise EvidenceResolutionError("The requested contextual metric identity is ambiguous.")
+        if len(by_id) == 1:
+            match = by_id[0]
+        elif len(by_slug) == 1:
+            match = by_slug[0]
+        elif len(by_name) == 1:
+            match = by_name[0]
+        else:
+            raise EvidenceResolutionError("The requested contextual metric is not available for this record.")
         result = match.result
         return ResolvedEvidence(
             kind="contextual_metric",
@@ -345,7 +424,7 @@ class EvidenceResolver:
             dataset_version_id=result.dataset_version_id if result else detail.record.dataset_version_id,
             snapshot={
                 "metric_id": match.metric_id,
-                "metric_name": match.metric_name,
+                "metric_name": match.name,
                 "value": result.value if result else None,
                 "status": result.status if result else "unavailable",
                 "record_identity": payload.record_identity,
@@ -423,7 +502,13 @@ class EvidenceResolver:
         if not dataset_id:
             raise EvidenceResolutionError("Schema evidence requires dataset_id.")
         schema = self.datasets.schema(workspace_id, dataset_id, payload.version_id)
-        columns = [item.model_dump(mode="json") if hasattr(item, "model_dump") else item for item in schema.columns[:MAX_COLUMNS]]
+        columns, columns_truncated = bound_list(
+            [item.model_dump(mode="json") if hasattr(item, "model_dump") else item for item in schema.columns],
+            MAX_COLUMNS,
+        )
+        snapshot = {"dataset_id": schema.dataset_id, "version_id": schema.version_id, "columns": columns, "notes": schema.notes}
+        if columns_truncated:
+            mark_truncated(snapshot, original_count=len(schema.columns), capture_limit=MAX_COLUMNS, field="columns")
         return ResolvedEvidence(
             kind="schema_observation",
             title=payload.title or "Schema observation",
@@ -433,7 +518,7 @@ class EvidenceResolver:
             evaluated_at=utcnow(),
             ontology_revision_id=None,
             dataset_version_id=schema.version_id,
-            snapshot={"dataset_id": schema.dataset_id, "version_id": schema.version_id, "columns": columns, "notes": schema.notes},
+            snapshot=snapshot,
             limitations=payload.limitations or [],
             href=f"/data/hub/{schema.dataset_id}",
         )
@@ -483,7 +568,8 @@ class EvidenceResolver:
         if match is None:
             raise EvidenceResolutionError("Contract is not available in this workspace.")
         validation = match.latest_validation or {}
-        results = (validation.get("results") or [])[:12]
+        all_results = validation.get("results") or []
+        results, results_truncated = bound_list(all_results, 12)
         version_id = validation.get("version_id")
         evaluated_at = None
         stored = self.session.scalar(
@@ -494,24 +580,27 @@ class EvidenceResolver:
         if stored:
             evaluated_at = stored.evaluated_at
             version_id = stored.version_id
-        failed = [item for item in results if item.get("status") == "fail"]
+        failed = [item for item in all_results if item.get("status") == "fail"]
+        snapshot = {
+            "contract_id": match.id,
+            "contract_name": match.name,
+            "revision": match.revision,
+            "failed_count": len(failed),
+            "result_count": len(all_results),
+            "results": results,
+        }
+        if results_truncated:
+            mark_truncated(snapshot, original_count=len(all_results), capture_limit=12, field="results")
         return ResolvedEvidence(
             kind="contract_result",
             title=payload.title or match.name,
             source_reference=f"data_contracts:{match.id}",
-            provenance="locally_observed" if results else "unavailable",
+            provenance="locally_observed" if all_results else "unavailable",
             observed_at=None,
             evaluated_at=evaluated_at,
             ontology_revision_id=None,
             dataset_version_id=version_id,
-            snapshot={
-                "contract_id": match.id,
-                "contract_name": match.name,
-                "revision": match.revision,
-                "failed_count": len(failed),
-                "result_count": len(results),
-                "results": results,
-            },
+            snapshot=snapshot,
             limitations=payload.limitations or [],
             href=f"/data/hub/{dataset_id}",
         )

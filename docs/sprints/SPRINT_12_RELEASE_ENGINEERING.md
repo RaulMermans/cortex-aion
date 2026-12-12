@@ -8,12 +8,13 @@ Harden the local product toward v0.9: evidence, checklists, integration contract
 
 Release notes, security review, contract freeze, CI completeness, integration runbooks (still local-first).
 
-**Public Azure demo (planning only in this sprint):**
+**Public Azure demo — distinguish three stages:**
 
-- Azure-native public demo deployment with a public HTTPS URL that recruiters can open without an Azure account.
-- Restricted synthetic demonstration workspace, separate from private enterprise environments.
-- Server-side credentials and authorization; agent usage limits where applicable.
-- Reproducible deployment documentation. Do not provision Azure or publish the app during Sprint 08.
+1. **Deployment preparation** (this sprint): architecture notes, checklists, restricted synthetic workspace design, rate-limit intent.
+2. **Actual deployment**: provision and publish a recruiter-accessible HTTPS URL. Conditional on Azure eligibility, credits, authorization and security readiness. Not executed in Sprint 09A.
+3. **Verification of a publicly accessible URL**: confirm browser access without an Azure account, synthetic-only data, server-side Foundry credentials, no unrestricted admin or tool dispatch on the public surface.
+
+The target is an actually deployed demonstration, not only documentation. Do not provision Azure or publish the app during Sprint 09A.
 
 ## Dependencies
 

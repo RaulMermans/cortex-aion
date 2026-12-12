@@ -8,7 +8,7 @@ RetailSur is the first enterprise implementation and the primary product workspa
 
 Azure (Track A) is the data execution engine. Microsoft Foundry (Track B) is the agent execution engine. This repository is Track C — the application and integration layer.
 
-> **Status — Sprint 08 Investigations:** Workspace investigations, evidence snapshots and decision records are operational locally. Azure telemetry is not live. Foundry is not configured. **v0.3 Enterprise Lakehouse** remains documented; cloud re-execution is pending. Kafka, Airflow and Foundry agents are not deployed.
+> **Status — Sprint 09A Agent foundation:** Conversations, context assembly and read-only business tools are operational locally. Microsoft Foundry is not configured. Sprint 09 is partially complete until 09B. Azure telemetry is not live. **v0.3 Enterprise Lakehouse** remains documented; cloud re-execution is pending.
 
 Agent instructions: [`AGENTS.md`](AGENTS.md) · Roadmap: [`ROADMAP.md`](ROADMAP.md) · Capability honesty: [`docs/MOCKED_VS_LIVE.md`](docs/MOCKED_VS_LIVE.md)
 
@@ -41,7 +41,8 @@ Agent instructions: [`AGENTS.md`](AGENTS.md) · Roadmap: [`ROADMAP.md`](ROADMAP.
 | Business Investigations & Decision Center | Implemented — workspace cases, evidence, hypotheses, findings, decisions |
 | RetailSur coverage investigation | Seeded demonstration from documented historical evidence |
 | Horizon quality investigation | Seeded from actual local contract evaluation of synthetic data |
-| Aion Agent chat | Planned (Sprint 09); production runtime is Foundry |
+| Aion Agent application foundation | Implemented — conversations, context, read-only tools; Foundry not connected |
+| Aion Agent live execution | Unavailable — Microsoft Foundry (Sprint 09B) |
 
 ## Enterprise Lakehouse — RetailSur (v0.3)
 

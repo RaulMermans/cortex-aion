@@ -15,7 +15,7 @@ Sprint specifications: `docs/sprints/`. This file is the overview; sprint docs a
 | v0.5 | Business data core (Sprints 02–04) |
 | v0.6 | Enterprise intelligence (Sprint 05) |
 | v0.7 | Entity explorer (Sprint 06) and Data Operations (Sprint 07) |
-| v0.8 | Investigations (Sprint 08 implemented locally) then agent-ready OS (Sprints 09–10) |
+| v0.8 | Investigations (Sprint 08) then agent-ready OS (09A application foundation; 09B Foundry; 10 actions) |
 | v0.9 | Integration-ready product (Sprints 11–12), including a planned Azure-native public demo |
 | v1.0 | Validated Azure + Microsoft Foundry integration (**outside** these twelve local sprints) |
 
@@ -31,11 +31,12 @@ Sprint specifications: `docs/sprints/`. This file is the overview; sprint docs a
 | 06 | CRM & Enterprise Entity Explorer | Flexible entity exploration (Attio-like), read-first |
 | 07 | Data Operations Center | Pipeline status surfaces, quality, freshness — consuming Track A outputs (implemented) |
 | 08 | Business Investigations & Decision Center | Evidence-driven cases, hypotheses, findings and decisions (implemented locally) |
-| 09 | Aion Agent Experience | Conversation UX + simulated provider; Foundry contract unchanged |
+| 09A | Aion Agent Experience (application) | Conversation UX, context, read-only tools; Foundry not connected |
+| 09B | Aion Agent Experience (Foundry) | Live Microsoft Foundry connection and evaluation |
 | 10 | Agent Actions & Governance | Proposed actions, approvals, audit — no local tool runtime |
 | 11 | Customization & Extensibility | Workspace modules, views, configuration |
 | 12 | Release Engineering & Integration Readiness | Hardening, public Azure demo plan, integration checklists toward v0.9 |
 
 ## Explicitly not in these sprints
 
-Azure resource provisioning, new ADF pipelines, Foundry agent authoring, production auth, cloud deployment during sprints 01–11, billing. Sprint 12 documents a public Azure demo; it does not provision it by default.
+Azure resource provisioning, new ADF pipelines, Foundry agent authoring, production auth, cloud deployment during sprints 01–11, billing. Sprint 12 distinguishes deployment preparation, actual deployment and public-URL verification. Sprint 09 remains partially complete until 09B verifies the live agent.

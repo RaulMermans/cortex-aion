@@ -14,6 +14,7 @@
 | RetailSur lakehouse | historical | historical_documented | docs + Databricks notebook |
 | RetailSur in the app | unavailable | historical_evidence | Overview empty-state |
 | Aion Agent chat | unavailable | planned | AgentProvider stub |
+| Aion application foundation | available | n/a | Conversations, context, read-only tools; Foundry not invoked |
 | Foundry connectivity | unavailable | not_configured | no HTTP client |
 | Data Hub (local catalog, upload, profile, contracts) | available | n/a / synthetic_demo / authorized_local_upload | `/w/{slug}/data/hub` |
 | RetailSur source descriptors | available (metadata) | historical_documented | registered, not connected |
@@ -39,6 +40,7 @@
 | RetailSur coverage investigation | historical | historical_documented | seeded demonstration; not a RetailSur business decision |
 | Horizon contract investigation | available | locally_observed | actual local validation of synthetic Quality Issues data |
 | Investigation reports | available | n/a | Markdown/JSON from stored records; no LLM |
-| Aion investigation tools | unavailable | not_configured | context contract only |
+| Aion investigation tools | available (read-only dispatch) | not_configured | Existing investigation services; Foundry not connected |
+| Development agent harness | demo | explicit `CORTEX_AGENT_HARNESS` | Labelled integration demonstration only; never a Foundry fallback |
 
 Silent fallback from Azure to demo is a **defect**. Failed workspace requests must not substitute another workspace.

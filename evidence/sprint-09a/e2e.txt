@@ -1,0 +1,25 @@
+
+> web@0.1.0 test:e2e
+> playwright test
+
+[WebServer] INFO:     Started server process [7015]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+[WebServer] INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade  -> 0001_workspace_engine, workspace engine application state
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0001_workspace_engine -> 0002_data_hub, data hub metadata tables
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0002_data_hub -> 0003_ontology, workspace-scoped business ontology
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0003_ontology -> 0004_intelligence, semantic analytics views and metric definition status
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0004_intelligence -> 0005_entities, entity explorer presentations and saved segments
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0005_entities -> 0006_operations, data operations catalog, runs, observations, freshness and alert acks
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0006_operations -> 0007_investigations, business investigations, evidence snapshots and decision records
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0007_investigations -> 0008_agent_conversations, application conversations, agent turns and execution events
+
+Running 29 tests using 1 worker
+(node:7126) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:7052) [DEP0060] DeprecationWarning: The `util._extend` API is deprecated. Please use Object.assign() instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+·····························
+  29 passed (46.6s)
+::notice title=🎭 Playwright Run Summary::  29 passed (46.6s)

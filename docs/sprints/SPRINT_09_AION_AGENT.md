@@ -1,29 +1,23 @@
 # Sprint 09 — Aion Agent Experience
 
-## Objective
+Split into 09A (this repository, Track C) and 09B (Microsoft Foundry connection).
 
-Conversation UX with an explicit simulated provider; Foundry contract unchanged.
+## 09A — Application foundation (this sprint)
 
-## Scope
+Conversation UX, persistence, workspace-aware context assembly, read-only business tool registry, evidence citations, execution timeline, provider-neutral integration boundary, and a minimal labelled development harness.
 
-Chat UI, workspace context assembly, simulated `AgentProvider` labelled as simulation. Live Foundry still optional/unconfigured.
+Microsoft Foundry remains not configured. The application must not generate fake assistant answers when Foundry is unavailable. The harness is disabled by default (`CORTEX_AGENT_HARNESS`) and is not a fallback.
+
+## 09B — Real Foundry integration (later)
+
+SDK/API, authentication, agent invocation, conversation identity mapping, native tool-call lifecycle, streaming, live citations, evaluation and consumption controls. Do not start 09B here.
+
+Handoff: `docs/integrations/FOUNDRY_AGENT_HANDOFF.md`.
 
 ## Dependencies
 
-Sprint 08 evidence model, AgentProvider from Sprint 01.
-
-## Tasks
-
-Simulated deterministic replies; no LangChain; no paid APIs in default CI.
-
-## Deliverables
-
-Agent module, eval stubs, tests.
-
-## Acceptance
-
-UI never claims Foundry connectivity in simulation; live provider remains 503/unavailable without config.
+Sprint 08 evidence model; `AgentProvider` from Sprint 01.
 
 ## Exclusions
 
-Production agent instructions, model hosting, RAG databases.
+Local LLM inference, LangChain/LangGraph, RAG, write tools, approvals, public deployment, Azure provisioning.

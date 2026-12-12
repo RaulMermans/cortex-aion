@@ -27,6 +27,8 @@ python scripts/migrate.py
 - Pipelines: `/w/{slug}/data/pipelines`
 - Data Quality: `/w/{slug}/data/quality`
 - Investigations: `/w/{slug}/investigations`
+- Aion Agent: `/w/{slug}/agent` (application foundation; Foundry not connected)
+- Optional labelled harness: `CORTEX_AGENT_HARNESS=1` (never a Foundry fallback)
 
 Separate processes:
 
