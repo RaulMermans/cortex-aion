@@ -1,11 +1,5 @@
-import { EmptyState } from "@/components/empty-state";
+import { LegacyModuleRedirect } from "@/components/legacy-module-redirect";
 
-export default function AutomationsPage() {
-  return (
-    <EmptyState
-      title="Automations"
-      sprint="10"
-      description="Governed automations depend on agent actions. Nothing is executed here."
-    />
-  );
+export default function Page() {
+  return <LegacyModuleRedirect route="automations" />;
 }

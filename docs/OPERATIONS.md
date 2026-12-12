@@ -4,7 +4,8 @@
 
 - `GET /api/v1/health` → `{ "status": "ok" }`
 - `GET /api/v1/system/status` → mode, providers
-- Web overview and Settings pages consume the same endpoints
+- Web overview and Settings pages consume health/status plus `/api/v1/workspaces`
+- Application database: `data/cortex.sqlite` (run `python scripts/migrate.py` if missing)
 
 ## Troubleshooting
 

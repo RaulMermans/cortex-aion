@@ -2,17 +2,20 @@
 
 | Capability | State | Provenance | Where |
 |---|---|---|---|
-| NYC 311 investigation (default) | available | synthetic_demo | `CORTEX_MODE=demo` |
+| Workspace engine | available | n/a | SQLite application state |
+| RetailSur workspace | available (empty of live data) | historical_documented | seeded workspace; lakehouse not served |
+| Horizon Hospitality | available (synthetic) | n/a | seeded demonstration workspace |
+| NYC 311 investigation (default OS) | unavailable | planned / legacy | not a default workspace |
+| NYC 311 investigation (legacy) | available | synthetic_demo | `/investigations/nyc311`, `/api/investigation` |
 | NYC 311 investigation (Azure) | available when configured | live_azure | explicit env; 503 on failure |
 | Legacy review HTML | available | same as API | `/legacy` |
-| OS shell / navigation | available | n/a | `apps/web` |
+| OS shell / navigation | available | n/a | `apps/web` `/w/{slug}` |
 | Health / status / capabilities | available | n/a | `/api/v1/*` |
 | RetailSur lakehouse | historical | historical_documented | docs + Databricks notebook |
-| RetailSur in the app | unavailable | planned | empty workspace note |
+| RetailSur in the app | unavailable | historical_evidence | Overview empty-state |
 | Aion Agent chat | unavailable | planned | AgentProvider stub |
 | Foundry connectivity | unavailable | not_configured | no HTTP client |
-| Workspace persistence | unavailable | planned | Sprint 02 |
 | Ontology / BI / CRM editors | unavailable | planned | empty routes |
 | ADF / Databricks execution | external | Track A | not started by this app |
 
-Silent fallback from Azure to demo is a **defect**.
+Silent fallback from Azure to demo is a **defect**. Failed workspace requests must not substitute another workspace.

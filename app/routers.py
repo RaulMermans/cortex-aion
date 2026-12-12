@@ -8,34 +8,10 @@ from fastapi import APIRouter, HTTPException
 from app.config import APP_VERSION, load_settings
 from app.providers.agent import UnavailableFoundryProvider
 from app.providers.data import Nyc311DataProvider
-from app.schemas import (
-    CapabilitiesResponse,
-    HealthResponse,
-    ProviderStatus,
-    SystemStatus,
-    WorkspacesResponse,
-    WorkspaceSummary,
-)
+from app.schemas import CapabilitiesResponse, HealthResponse, ProviderStatus, SystemStatus
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1")
-
-READ_ONLY_WORKSPACES = [
-    WorkspaceSummary(
-        id="nyc311",
-        title="NYC 311",
-        kind="public_operations",
-        state="active",
-        notes="Closure integrity investigation is available. Workspace persistence is Sprint 02.",
-    ),
-    WorkspaceSummary(
-        id="retailsur",
-        title="RetailSur",
-        kind="enterprise_retail",
-        state="historical",
-        notes="Historical lakehouse evidence is documented. This API does not serve RetailSur records.",
-    ),
-]
 
 
 def _investigation_or_503() -> dict:
@@ -73,7 +49,7 @@ def system_status() -> SystemStatus:
             id=data_id,
             available=settings.mode == "demo" or settings.azure_configured,
             reason=None if settings.mode == "demo" or settings.azure_configured else "not_configured",
-            detail="NYC 311 adapter via CORTEX_MODE. No silent fallback.",
+            detail="Process-level NYC 311 adapter via CORTEX_MODE. Workspace providers are resolved per workspace.",
         ),
         agent_provider=ProviderStatus(
             id=agent.id,
@@ -91,11 +67,6 @@ def capabilities() -> CapabilitiesResponse:
     except ValueError as exc:
         raise HTTPException(500, str(exc)) from None
     return CapabilitiesResponse(capabilities=Nyc311DataProvider(settings.mode).capabilities())
-
-
-@router.get("/workspaces", response_model=WorkspacesResponse)
-def workspaces() -> WorkspacesResponse:
-    return WorkspacesResponse(workspaces=list(READ_ONLY_WORKSPACES))
 
 
 @router.get("/investigations/nyc311")

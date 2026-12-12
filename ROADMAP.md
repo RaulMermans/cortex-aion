@@ -24,7 +24,7 @@ Sprint specifications: `docs/sprints/`. This file is the overview; sprint docs a
 | Sprint | Name | Objective |
 |---|---|---|
 | 01 | OS Foundation | Documentation, local app shell, modular API, provider boundaries, CI |
-| 02 | Multi-workspace Engine | Persistent workspaces, isolation, configuration, read/write workspace registry |
+| 02 | Multi-workspace Engine | Persistent workspaces, isolation, configuration (RetailSur primary; NYC 311 legacy) |
 | 03 | Data Hub & Dataset Onboarding | Dataset catalog, onboarding contracts, local fixtures, source metadata |
 | 04 | Business Ontology Engine | Object types, links, semantic properties — dataset-agnostic |
 | 05 | Business Intelligence Engine | Semantic metrics, governed views, no hardcoded RetailSur KPIs |

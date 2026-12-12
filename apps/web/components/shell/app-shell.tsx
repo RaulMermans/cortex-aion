@@ -1,32 +1,47 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ChevronRight,
   Command,
   Moon,
-  PanelRight,
-  Sun,
   PanelLeftClose,
   PanelLeftOpen,
+  PanelRight,
+  Sun,
 } from "lucide-react";
 import { useTheme } from "next-themes";
-import { NAV_GROUPS, breadcrumbsFor } from "@/lib/nav";
 import { cn } from "@/lib/utils";
+import { iconFor, NAV_GROUP_LABEL, workspaceHref } from "@/lib/modules";
+import { useWorkspaceContext } from "@/lib/workspace-context";
 import { WorkspaceSwitcher } from "@/components/shell/workspace-switcher";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import type { WorkspaceModuleState } from "@/lib/types";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
+  const { state, status } = useWorkspaceContext();
   const [collapsed, setCollapsed] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
-  const crumbs = breadcrumbsFor(pathname);
+
+  const workspace = state.kind === "ready" ? state.workspace : null;
+  const groups = useMemo(() => {
+    const items = workspace?.modules.filter((item) => item.enabled) ?? [];
+    const order = ["workspace", "data", "agentic"] as const;
+    return order
+      .map((id) => ({
+        id,
+        label: NAV_GROUP_LABEL[id],
+        items: items.filter((item) => item.navigation_group === id),
+      }))
+      .filter((group) => group.items.length > 0);
+  }, [workspace]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -40,8 +55,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const crumbs = breadcrumbs(
+    pathname,
+    workspace?.slug ?? "",
+    workspace?.modules.filter((item) => item.enabled) ?? [],
+  );
+  const accent = workspace?.accent_color ?? "#0f766e";
+
   return (
-    <div className="flex min-h-screen bg-[var(--bg)] text-[var(--text)]">
+    <div className="flex min-h-screen bg-[var(--bg)] text-[var(--text)]" style={{ ["--accent" as string]: accent }}>
       <aside
         className={cn(
           "sticky top-0 flex h-screen shrink-0 flex-col border-r border-[var(--border)] bg-[var(--surface)]",
@@ -57,7 +79,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <WorkspaceSwitcher collapsed={collapsed} />
         </div>
         <nav className="flex-1 overflow-y-auto px-2 pb-3" aria-label="Primary">
-          {NAV_GROUPS.map((group) => (
+          {groups.map((group) => (
             <div key={group.id} className="mb-4">
               {!collapsed ? (
                 <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
@@ -66,13 +88,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               ) : null}
               <ul className="space-y-0.5">
                 {group.items.map((item) => {
-                  const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-                  const Icon = item.icon;
+                  const href = workspace ? workspaceHref(workspace.slug, item.route) : "#";
+                  const active = isActive(pathname, href, item.route);
+                  const Icon = iconFor(item.icon);
                   return (
-                    <li key={item.href}>
+                    <li key={item.id}>
                       <Link
-                        href={item.href}
-                        title={item.label}
+                        href={href}
+                        title={item.display_name}
                         className={cn(
                           "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm",
                           active
@@ -84,9 +107,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         <Icon className="size-4 shrink-0" aria-hidden />
                         {!collapsed ? (
                           <>
-                            <span className="flex-1 truncate">{item.label}</span>
-                            {!item.implemented ? (
-                              <span className="text-[10px] text-[var(--muted)]">{item.sprint}</span>
+                            <span className="flex-1 truncate">{item.display_name}</span>
+                            {item.implementation_status !== "implemented" ? (
+                              <span className="text-[10px] text-[var(--muted)]">soon</span>
                             ) : null}
                           </>
                         ) : null}
@@ -114,6 +137,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex h-12 items-center gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4">
           <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-1 text-sm">
+            {workspace ? (
+              <span className="hidden truncate text-[var(--muted)] sm:inline">{workspace.name}</span>
+            ) : null}
+            {workspace ? <ChevronRight className="hidden size-3.5 text-[var(--muted)] sm:block" /> : null}
             {crumbs.map((crumb, index) => (
               <span key={crumb.href} className="flex items-center gap-1">
                 {index > 0 ? <ChevronRight className="size-3.5 text-[var(--muted)]" aria-hidden /> : null}
@@ -123,8 +150,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </span>
             ))}
           </nav>
-          <Badge tone="neutral">local</Badge>
-          <Badge tone="accent">demo</Badge>
+          <Badge tone="neutral">{status?.environment ?? "local"}</Badge>
+          <Badge tone="accent">{status?.mode ?? "demo"}</Badge>
           <Button variant="ghost" onClick={() => setCommandOpen(true)} aria-label="Open command palette">
             <Command className="size-4" />
             <span className="hidden text-xs text-[var(--muted)] lg:inline">⌘K</span>
@@ -154,11 +181,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label="Context panel"
             >
               <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-                Context
+                Workspace context
               </p>
-              <p className="mt-2 text-[var(--muted)]">
-                Panel foundation for record detail and agent evidence. Unused in Sprint 01 workflows.
-              </p>
+              {workspace ? (
+                <dl className="mt-3 space-y-2 text-[var(--muted)]">
+                  <div>
+                    <dt className="text-[11px] uppercase tracking-wide">Workspace</dt>
+                    <dd className="text-[var(--text)]">{workspace.name}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] uppercase tracking-wide">Industry</dt>
+                    <dd className="text-[var(--text)]">{workspace.industry}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] uppercase tracking-wide">Data</dt>
+                    <dd className="text-[var(--text)]">{workspace.data_provider.label}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] uppercase tracking-wide">Agent</dt>
+                    <dd className="text-[var(--text)]">{workspace.agent_provider.label}</dd>
+                  </div>
+                </dl>
+              ) : (
+                <p className="mt-2 text-[var(--muted)]">Resolve a workspace to populate context.</p>
+              )}
             </aside>
           ) : null}
         </div>
@@ -166,4 +212,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
     </div>
   );
+}
+
+function isActive(pathname: string, href: string, route: string) {
+  if (route === "overview") {
+    return pathname === href || pathname.endsWith("/overview");
+  }
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function breadcrumbs(pathname: string, slug: string, modules: WorkspaceModuleState[]) {
+  if (pathname.includes("/settings/workspaces")) {
+    return [
+      { href: workspaceHref(slug, "settings"), label: "Settings" },
+      { href: workspaceHref(slug, "settings/workspaces"), label: "Workspaces" },
+    ];
+  }
+  const route = pathname.replace(new RegExp(`^/w/${slug}/?`), "") || "overview";
+  const entry = modules.find((item) => item.route === route);
+  if (entry) return [{ href: workspaceHref(slug, entry.route), label: entry.display_name }];
+  return [{ href: pathname, label: route || "Overview" }];
 }

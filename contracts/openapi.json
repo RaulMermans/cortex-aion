@@ -3,7 +3,7 @@
   "info": {
     "title": "CORTEX AION",
     "description": "Application and integration layer for the Cortex Aion operating system.",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -60,24 +60,6 @@
         }
       }
     },
-    "/api/v1/workspaces": {
-      "get": {
-        "summary": "Workspaces",
-        "operationId": "workspaces_api_v1_workspaces_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WorkspacesResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/investigations/nyc311": {
       "get": {
         "summary": "Nyc311 Investigation",
@@ -118,6 +100,570 @@
         }
       }
     },
+    "/api/v1/modules": {
+      "get": {
+        "summary": "List Modules",
+        "operationId": "list_modules_api_v1_modules_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModuleCatalogResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces": {
+      "get": {
+        "summary": "List Workspaces",
+        "operationId": "list_workspaces_api_v1_workspaces_get",
+        "parameters": [
+          {
+            "name": "include_archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Archived"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspacesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Workspace",
+        "operationId": "create_workspace_api_v1_workspaces_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/slug/{slug}": {
+      "get": {
+        "summary": "Get Workspace By Slug",
+        "operationId": "get_workspace_by_slug_api_v1_workspaces_slug__slug__get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}": {
+      "get": {
+        "summary": "Get Workspace",
+        "operationId": "get_workspace_api_v1_workspaces__workspace_id__get",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Patch Workspace",
+        "operationId": "patch_workspace_api_v1_workspaces__workspace_id__patch",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/archive": {
+      "post": {
+        "summary": "Archive Workspace",
+        "operationId": "archive_workspace_api_v1_workspaces__workspace_id__archive_post",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/restore": {
+      "post": {
+        "summary": "Restore Workspace",
+        "operationId": "restore_workspace_api_v1_workspaces__workspace_id__restore_post",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/configuration": {
+      "get": {
+        "summary": "Get Configuration",
+        "operationId": "get_configuration_api_v1_workspaces__workspace_id__configuration_get",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Patch Configuration",
+        "operationId": "patch_configuration_api_v1_workspaces__workspace_id__configuration_patch",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceConfigurationPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/modules": {
+      "get": {
+        "summary": "Get Modules",
+        "operationId": "get_modules_api_v1_workspaces__workspace_id__modules_get",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/capabilities": {
+      "get": {
+        "summary": "Get Workspace Capabilities",
+        "operationId": "get_workspace_capabilities_api_v1_workspaces__workspace_id__capabilities_get",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/context": {
+      "get": {
+        "summary": "Get Context",
+        "operationId": "get_context_api_v1_workspaces__workspace_id__context_get",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceContext"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/preferences": {
+      "get": {
+        "summary": "Get Preferences",
+        "operationId": "get_preferences_api_v1_preferences_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Patch Preferences",
+        "operationId": "patch_preferences_api_v1_preferences_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bootstrap": {
+      "get": {
+        "summary": "Bootstrap",
+        "operationId": "bootstrap_api_v1_bootstrap_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/investigation": {
       "get": {
         "summary": "Investigation",
@@ -137,6 +683,34 @@
   },
   "components": {
     "schemas": {
+      "AgentProviderRef": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "not_configured",
+              "configured_unverified"
+            ],
+            "title": "Kind",
+            "default": "not_configured"
+          },
+          "project_reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Reference",
+            "description": "Non-secret Foundry project label. Never a credential."
+          }
+        },
+        "type": "object",
+        "title": "AgentProviderRef"
+      },
       "CapabilitiesResponse": {
         "properties": {
           "capabilities": {
@@ -201,6 +775,62 @@
         ],
         "title": "Capability"
       },
+      "DataProviderRef": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "not_configured",
+              "configured_unverified",
+              "explicit_demo",
+              "historical_evidence",
+              "unavailable",
+              "verified_available"
+            ],
+            "title": "Kind",
+            "default": "not_configured"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "DataProviderRef"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -224,6 +854,176 @@
           "version"
         ],
         "title": "HealthResponse"
+      },
+      "ModuleCatalogResponse": {
+        "properties": {
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/ModuleDefinition"
+            },
+            "type": "array",
+            "title": "Modules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "modules"
+        ],
+        "title": "ModuleCatalogResponse"
+      },
+      "ModuleDefinition": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "navigation_group": {
+            "type": "string",
+            "enum": [
+              "workspace",
+              "data",
+              "agentic"
+            ],
+            "title": "Navigation Group"
+          },
+          "route": {
+            "type": "string",
+            "title": "Route"
+          },
+          "icon": {
+            "type": "string",
+            "title": "Icon"
+          },
+          "implementation_status": {
+            "type": "string",
+            "enum": [
+              "implemented",
+              "planned"
+            ],
+            "title": "Implementation Status"
+          },
+          "required_capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Required Capabilities"
+          },
+          "configurable": {
+            "type": "boolean",
+            "title": "Configurable",
+            "default": true
+          },
+          "always_available": {
+            "type": "boolean",
+            "title": "Always Available",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "display_name",
+          "description",
+          "navigation_group",
+          "route",
+          "icon",
+          "implementation_status"
+        ],
+        "title": "ModuleDefinition"
+      },
+      "PreferencesPatch": {
+        "properties": {
+          "preferred_workspace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Workspace Id"
+          }
+        },
+        "type": "object",
+        "title": "PreferencesPatch"
+      },
+      "PreferencesResponse": {
+        "properties": {
+          "identity_id": {
+            "type": "string",
+            "title": "Identity Id"
+          },
+          "identity_name": {
+            "type": "string",
+            "title": "Identity Name"
+          },
+          "preferred_workspace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Workspace Id"
+          },
+          "preferred_workspace_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Workspace Slug"
+          }
+        },
+        "type": "object",
+        "required": [
+          "identity_id",
+          "identity_name"
+        ],
+        "title": "PreferencesResponse"
+      },
+      "ProviderReadiness": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "connected": {
+            "type": "boolean",
+            "title": "Connected"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "label",
+          "connected",
+          "notes"
+        ],
+        "title": "ProviderReadiness"
       },
       "ProviderStatus": {
         "properties": {
@@ -307,43 +1107,749 @@
         ],
         "title": "SystemStatus"
       },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WorkspaceConfiguration": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "default": 1
+          },
+          "enabled_modules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Enabled Modules"
+          },
+          "data_provider": {
+            "$ref": "#/components/schemas/DataProviderRef"
+          },
+          "agent_provider": {
+            "$ref": "#/components/schemas/AgentProviderRef"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Metadata"
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/WorkspacePreferences"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled_modules"
+        ],
+        "title": "WorkspaceConfiguration"
+      },
+      "WorkspaceConfigurationPatch": {
+        "properties": {
+          "enabled_modules": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled Modules"
+          },
+          "data_provider": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataProviderRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agent_provider": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentProviderRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "metadata": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metadata"
+          },
+          "preferences": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkspacePreferences"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "WorkspaceConfigurationPatch"
+      },
+      "WorkspaceContext": {
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "title": "Workspace Id"
+          },
+          "workspace_slug": {
+            "type": "string",
+            "title": "Workspace Slug"
+          },
+          "workspace_name": {
+            "type": "string",
+            "title": "Workspace Name"
+          },
+          "industry": {
+            "type": "string",
+            "title": "Industry"
+          },
+          "configuration_version": {
+            "type": "integer",
+            "title": "Configuration Version"
+          },
+          "enabled_modules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Enabled Modules"
+          },
+          "data_provider_availability": {
+            "type": "string",
+            "title": "Data Provider Availability"
+          },
+          "agent_provider_availability": {
+            "type": "string",
+            "title": "Agent Provider Availability"
+          },
+          "active_module": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Module"
+          },
+          "active_route": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Route"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workspace_id",
+          "workspace_slug",
+          "workspace_name",
+          "industry",
+          "configuration_version",
+          "enabled_modules",
+          "data_provider_availability",
+          "agent_provider_availability"
+        ],
+        "title": "WorkspaceContext"
+      },
+      "WorkspaceCreateRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Slug"
+          },
+          "industry": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Industry"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "enterprise",
+              "synthetic",
+              "general"
+            ],
+            "title": "Kind",
+            "default": "general"
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "general",
+              "retail",
+              "hospitality",
+              "blank"
+            ],
+            "title": "Template",
+            "default": "general"
+          },
+          "visual": {
+            "$ref": "#/components/schemas/WorkspaceVisual"
+          },
+          "enabled_modules": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled Modules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "slug",
+          "industry"
+        ],
+        "title": "WorkspaceCreateRequest"
+      },
+      "WorkspaceDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "industry": {
+            "type": "string",
+            "title": "Industry"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "icon": {
+            "type": "string",
+            "title": "Icon"
+          },
+          "accent_color": {
+            "type": "string",
+            "title": "Accent Color"
+          },
+          "short_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Label"
+          },
+          "configuration_version": {
+            "type": "integer",
+            "title": "Configuration Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "configuration": {
+            "$ref": "#/components/schemas/WorkspaceConfiguration"
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceModuleState"
+            },
+            "type": "array",
+            "title": "Modules"
+          },
+          "data_provider": {
+            "$ref": "#/components/schemas/ProviderReadiness"
+          },
+          "agent_provider": {
+            "$ref": "#/components/schemas/ProviderReadiness"
+          },
+          "seed_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "industry",
+          "kind",
+          "status",
+          "icon",
+          "accent_color",
+          "short_label",
+          "configuration_version",
+          "created_at",
+          "updated_at",
+          "archived_at",
+          "configuration",
+          "modules",
+          "data_provider",
+          "agent_provider"
+        ],
+        "title": "WorkspaceDetail"
+      },
+      "WorkspaceModuleState": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "navigation_group": {
+            "type": "string",
+            "enum": [
+              "workspace",
+              "data",
+              "agentic"
+            ],
+            "title": "Navigation Group"
+          },
+          "route": {
+            "type": "string",
+            "title": "Route"
+          },
+          "icon": {
+            "type": "string",
+            "title": "Icon"
+          },
+          "implementation_status": {
+            "type": "string",
+            "enum": [
+              "implemented",
+              "planned"
+            ],
+            "title": "Implementation Status"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "configurable": {
+            "type": "boolean",
+            "title": "Configurable"
+          },
+          "always_available": {
+            "type": "boolean",
+            "title": "Always Available"
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "enabled",
+              "disabled",
+              "planned",
+              "unavailable"
+            ],
+            "title": "Availability"
+          },
+          "availability_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Availability Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "display_name",
+          "description",
+          "navigation_group",
+          "route",
+          "icon",
+          "implementation_status",
+          "enabled",
+          "configurable",
+          "always_available",
+          "availability"
+        ],
+        "title": "WorkspaceModuleState"
+      },
+      "WorkspacePreferences": {
+        "properties": {
+          "default_landing": {
+            "type": "string",
+            "enum": [
+              "overview",
+              "settings"
+            ],
+            "title": "Default Landing",
+            "default": "overview"
+          }
+        },
+        "type": "object",
+        "title": "WorkspacePreferences"
+      },
       "WorkspaceSummary": {
         "properties": {
           "id": {
             "type": "string",
             "title": "Id"
           },
-          "title": {
+          "slug": {
             "type": "string",
-            "title": "Title"
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "industry": {
+            "type": "string",
+            "title": "Industry"
           },
           "kind": {
             "type": "string",
             "title": "Kind"
           },
-          "state": {
+          "status": {
             "type": "string",
             "enum": [
               "active",
-              "historical",
-              "planned"
+              "archived"
             ],
-            "title": "State"
+            "title": "Status"
           },
-          "notes": {
+          "icon": {
             "type": "string",
-            "title": "Notes"
+            "title": "Icon"
+          },
+          "accent_color": {
+            "type": "string",
+            "title": "Accent Color"
+          },
+          "short_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Label"
+          },
+          "configuration_version": {
+            "type": "integer",
+            "title": "Configuration Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "title",
+          "slug",
+          "name",
+          "description",
+          "industry",
           "kind",
-          "state",
-          "notes"
+          "status",
+          "icon",
+          "accent_color",
+          "short_label",
+          "configuration_version",
+          "created_at",
+          "updated_at",
+          "archived_at"
         ],
         "title": "WorkspaceSummary"
+      },
+      "WorkspaceUpdateRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
+          "visual": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkspaceVisual"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "WorkspaceUpdateRequest"
+      },
+      "WorkspaceVisual": {
+        "properties": {
+          "icon": {
+            "type": "string",
+            "title": "Icon",
+            "default": "building"
+          },
+          "accent_color": {
+            "type": "string",
+            "title": "Accent Color",
+            "default": "#0f766e"
+          },
+          "short_label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Label"
+          }
+        },
+        "type": "object",
+        "title": "WorkspaceVisual"
       },
       "WorkspacesResponse": {
         "properties": {
@@ -356,9 +1862,9 @@
           },
           "persistence": {
             "type": "string",
-            "const": "none",
+            "const": "sqlite",
             "title": "Persistence",
-            "default": "none"
+            "default": "sqlite"
           }
         },
         "type": "object",

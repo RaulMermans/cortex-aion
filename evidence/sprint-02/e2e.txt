@@ -1,0 +1,16 @@
+
+Running 11 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/smoke.spec.ts:11:1 › overview opens RetailSur as the primary workspace (1.7s)
+  ✓   2 [chromium] › e2e/smoke.spec.ts:19:1 › legacy NYC 311 route remains independently available (770ms)
+  ✓   3 [chromium] › e2e/smoke.spec.ts:27:1 › settings shows backend health inside the workspace (545ms)
+  ✓   4 [chromium] › e2e/smoke.spec.ts:34:1 › investigation shows a clear error when the API is unreachable (362ms)
+  ✓   5 [chromium] › e2e/smoke.spec.ts:40:1 › capture sanitized UI evidence (1.7s)
+  ✓   6 [chromium] › e2e/workspace.spec.ts:27:1 › switch from RetailSur to Horizon Hospitality changes URL and context (759ms)
+  ✓   7 [chromium] › e2e/workspace.spec.ts:38:1 › create a workspace, refresh, and persist (1.3s)
+  ✓   8 [chromium] › e2e/workspace.spec.ts:46:1 › edit configuration, disable a module, and block direct access (1.9s)
+  ✓   9 [chromium] › e2e/workspace.spec.ts:70:1 › archive and restore a user workspace (2.0s)
+  ✓  10 [chromium] › e2e/workspace.spec.ts:85:1 › unknown workspace does not substitute another business (439ms)
+  ✓  11 [chromium] › e2e/workspace.spec.ts:92:1 › backend unavailability is explicit on workspace routes (425ms)
+
+  11 passed (18.3s)

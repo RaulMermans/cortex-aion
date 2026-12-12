@@ -1,11 +1,5 @@
-import { EmptyState } from "@/components/empty-state";
+import { LegacyModuleRedirect } from "@/components/legacy-module-redirect";
 
-export default function PipelinesPage() {
-  return (
-    <EmptyState
-      title="Pipelines"
-      sprint="07"
-      description="Status surfaces for Track A runs. This app does not execute ADF or Databricks jobs."
-    />
-  );
+export default function Page() {
+  return <LegacyModuleRedirect route="data/pipelines" />;
 }

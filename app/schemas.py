@@ -52,6 +52,8 @@ class CapabilitiesResponse(BaseModel):
 
 
 class WorkspaceSummary(BaseModel):
+    """Sprint 01 catalog shape. Sprint 02 workspace payloads live in app.workspaces.schemas."""
+
     id: str
     title: str
     kind: str
@@ -61,7 +63,7 @@ class WorkspaceSummary(BaseModel):
 
 class WorkspacesResponse(BaseModel):
     workspaces: list[WorkspaceSummary]
-    persistence: Literal["none"] = "none"
+    persistence: Literal["none", "sqlite"] = "sqlite"
 
 
 class EvidenceRow(BaseModel):

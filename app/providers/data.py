@@ -41,11 +41,11 @@ class Nyc311DataProvider:
             )
         return [
             Capability(
-                id="investigation.nyc311",
-                title="NYC 311 closure integrity",
-                state=nyc_state,  # type: ignore[arg-type]
-                provenance=nyc_prov,  # type: ignore[arg-type]
-                notes=nyc_notes,
+                id="workspace.engine",
+                title="Workspace engine",
+                state="available",
+                provenance="n/a",
+                notes="Persistent SQLite application state. Not the enterprise lakehouse.",
             ),
             Capability(
                 id="workspace.retailsur",
@@ -55,11 +55,18 @@ class Nyc311DataProvider:
                 notes="Validated in Databricks. Not served by this API. No in-app financial KPIs.",
             ),
             Capability(
+                id="investigation.nyc311",
+                title="NYC 311 closure integrity (legacy)",
+                state=nyc_state,  # type: ignore[arg-type]
+                provenance=nyc_prov,  # type: ignore[arg-type]
+                notes=nyc_notes + " Accessible on legacy routes only; not a default workspace.",
+            ),
+            Capability(
                 id="agent.aion",
                 title="Aion Agent",
                 state="unavailable",
                 provenance="planned",
-                notes="Foundry-native agent is out of Sprint 01. Provider reports not_configured.",
+                notes="Foundry-native agent is out of Sprint 02. Provider reports not_configured.",
             ),
         ]
 

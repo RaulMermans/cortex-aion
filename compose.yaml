@@ -1,5 +1,5 @@
 # Optional local stack. Native `./scripts/dev.sh` is the default.
-# No databases, brokers or cloud emulators.
+# SQLite application state only. No Redis, Postgres or cloud emulators.
 
 services:
   api:
@@ -7,14 +7,17 @@ services:
     working_dir: /src
     volumes:
       - .:/src
+      - cortex-app-data:/src/data
     environment:
       CORTEX_MODE: demo
       CORTEX_ENV: local
+      CORTEX_DB_PATH: data/cortex.sqlite
     command: >
       sh -c "pip install --no-cache-dir -r requirements-app.txt
+      && python scripts/migrate.py
       && python -m uvicorn app.main:app --host 0.0.0.0 --port 8000"
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
 
   web:
     image: node:22-alpine
@@ -25,6 +28,9 @@ services:
       API_INTERNAL_URL: http://api:8000
     command: sh -c "npm ci && npm run dev -- --hostname 0.0.0.0 --port 3000"
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       - api
+
+volumes:
+  cortex-app-data:

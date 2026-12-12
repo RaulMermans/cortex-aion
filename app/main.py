@@ -1,4 +1,7 @@
-"""Read-only investigation workspace and Sprint 01 platform API."""
+"""Read-only investigation workspace and platform API."""
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
 from pathlib import Path
 import logging
 import os
@@ -7,16 +10,34 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
-from app.config import APP_VERSION
+from app.bootstrap import bootstrap_application
+from app.config import APP_VERSION, load_settings
+from app.db.session import reset_engine
 from app.routers import router as v1_router, run_legacy_investigation
+from app.workspaces.router import router as workspace_router
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    try:
+        settings = load_settings()
+    except ValueError as exc:
+        logger.error("Invalid process configuration: %s", exc)
+        yield
+        return
+    bootstrap_application(settings)
+    yield
+    reset_engine()
+
 
 app = FastAPI(
     title="CORTEX AION",
     version=APP_VERSION,
     description="Application and integration layer for the Cortex Aion operating system.",
+    lifespan=lifespan,
 )
 app.add_middleware(
     CORSMiddleware,
@@ -24,10 +45,11 @@ app.add_middleware(
         "http://127.0.0.1:3000",
         "http://localhost:3000",
     ],
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS", "HEAD"],
     allow_headers=["*"],
 )
 app.include_router(v1_router)
+app.include_router(workspace_router)
 
 
 @app.get("/", include_in_schema=False)

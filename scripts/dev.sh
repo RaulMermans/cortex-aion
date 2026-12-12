@@ -14,6 +14,9 @@ if [[ -x "$ROOT/.venv/bin/python" ]]; then
   PYTHON_BIN="$ROOT/.venv/bin/python"
 fi
 
+"$PYTHON_BIN" scripts/migrate.py
+"$PYTHON_BIN" scripts/seed_workspaces.py
+
 "$PYTHON_BIN" -m uvicorn app.main:app --reload --host "$API_HOST" --port "$API_PORT" &
 API_PID=$!
 cleanup() {

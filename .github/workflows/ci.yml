@@ -14,6 +14,16 @@ jobs:
           python-version: "3.12"
       - name: Install API dependencies
         run: pip install -r requirements-app.txt
+      - name: Verify Alembic migrations
+        env:
+          CORTEX_MODE: demo
+          PYTHONPATH: ${{ github.workspace }}
+          CORTEX_DATABASE_URL: sqlite:///${{ github.workspace }}/.tmp/migrate-check.sqlite
+        run: |
+          mkdir -p .tmp
+          python scripts/migrate.py
+          python -m alembic downgrade base
+          python scripts/migrate.py
       - name: Pytest
         env:
           CORTEX_MODE: demo

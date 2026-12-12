@@ -1,6 +1,6 @@
 # Sprint 01 completion report
 
-Status: **complete for local Definition of Done**. Remote GitHub Actions has not been inspected.
+Status: **complete**. Remote GitHub Actions for merge commit `83313ba` concluded **success** (workflow run 48889157556, 11 Dec 2026).
 
 ## 1. Executive summary
 
@@ -114,7 +114,7 @@ None for local Sprint 01. Q1–Q6 in `docs/OPEN_QUESTIONS.md` remain for later t
 | No credentials/unauthorized datasets added | Yes |
 | Docs match implementation | Yes |
 | Completion evidence | Yes |
-| Remote GitHub Actions green | **Not inspected** |
+| Remote GitHub Actions green | Yes — `main` @ `83313ba`, conclusion success |
 
 ## 16. Sprint 02 readiness
 

@@ -1,11 +1,5 @@
-import { EmptyState } from "@/components/empty-state";
+import { LegacyModuleRedirect } from "@/components/legacy-module-redirect";
 
-export default function CommercePage() {
-  return (
-    <EmptyState
-      title="Commerce"
-      sprint="05"
-      description="Commerce views require semantic metrics and serving APIs that are not connected."
-    />
-  );
+export default function Page() {
+  return <LegacyModuleRedirect route="commerce" />;
 }

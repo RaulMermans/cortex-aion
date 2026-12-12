@@ -4,43 +4,34 @@ Compact operational handoff. Overwrite in place; do not append a transcript.
 
 ## Current sprint
 
-Sprint 01 — OS Foundation (**local DoD met**; remote CI not inspected)
+Sprint 02 — Multi-workspace Engine (**DoD met**; remote CI success on `eda74b2`, run 48892765848)
 
 ## Current task
 
-Handoff. Next implementation sprint is 02 (multi-workspace), not started.
+Handoff. Next implementation sprint is 03 (Data Hub), not started.
 
 ## Decisions
 
-- FastAPI remains `app/` (compatibility). Next.js OS is `apps/web`.
-- Default `CORTEX_MODE=demo`. Azure never falls back to demo.
-- AgentProvider is Foundry `not_configured` only.
-- Workspaces are a read-only catalog until Sprint 02.
-- `project-foundation` global skill was unavailable; sprint brief used instead.
+- SQLite + SQLAlchemy 2 + Alembic (ADR-007).
+- RetailSur primary; Horizon Hospitality synthetic; NYC 311 legacy-only.
+- Local identity from process config; headers untrusted.
 
 ## Completed
 
-- Audit @ `265232f`; baseline 5 tests.
-- Documentation OS, ADRs, sprints 01–12.
-- Platform API + providers.
-- OS shell + NYC 311 investigation.
-- DX, Compose, Playwright, CI workflow.
-- Local verification: pytest 16 passed; lint/typecheck/build; e2e 5 passed.
+- Persistent workspace engine, API, module registry, workspace-scoped UI.
+- Local verification: pytest 29 passed; lint/typecheck/build; Playwright 11 passed.
+- Evidence: `evidence/sprint-02/` and `docs/sprints/SPRINT_02_COMPLETION_REPORT.md`.
+- Remote CI: `eda74b2` run 48892765848 success (backend, frontend, smoke).
 
 ## Remaining
 
-- Inspect GitHub Actions after push.
-- Live Azure smoke (out of sprint).
-- Sprint 02 implementation (do not start here).
+- Review / merge PR #3 (do not merge without authorization).
+- Sprint 03 implementation (do not start here).
 
 ## Blockers
 
 None local.
 
-## Verification
-
-See `docs/sprints/SPRINT_01_COMPLETION_REPORT.md` and `evidence/sprint-01/`.
-
 ## Next action
 
-Review this branch / PR. Then execute Sprint 02 per `docs/sprints/SPRINT_02_MULTI_WORKSPACE.md`.
+Review this branch / PR. Then execute Sprint 03 per `docs/sprints/SPRINT_03_DATA_HUB.md`.

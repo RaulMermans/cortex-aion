@@ -1,0 +1,106 @@
+"use client";
+
+import Link from "next/link";
+import { EmptyState } from "@/components/empty-state";
+import { OverviewBoard } from "@/components/overview-board";
+import { SettingsPanel } from "@/components/settings-panel";
+import { WorkspaceManager } from "@/components/workspaces/workspace-manager";
+import { useWorkspaceContext } from "@/lib/workspace-context";
+import { findModuleByRoute, workspaceHref } from "@/lib/modules";
+
+const SPRINT_HINT: Record<string, string> = {
+  intelligence: "05",
+  customers: "06",
+  commerce: "05",
+  investigations: "08",
+  "data.hub": "03",
+  "data.ontology": "04",
+  "data.pipelines": "07",
+  "data.quality": "07",
+  agent: "09",
+  automations: "10",
+  approvals: "10",
+};
+
+export function ModuleScreen({ route }: { route: string }) {
+  const { state } = useWorkspaceContext();
+
+  if (state.kind === "loading") {
+    return <p className="text-sm text-[var(--muted)]">Resolving workspace…</p>;
+  }
+  if (state.kind === "error") {
+    const unknown = state.status === 404;
+    return (
+      <section className="max-w-xl space-y-3">
+        <h1 className="text-2xl font-semibold">{unknown ? "Workspace not found" : "Workspace unavailable"}</h1>
+        <p role="alert" className="rounded-md border border-[var(--warn-border)] bg-[var(--warn-bg)] px-3 py-2 text-sm">
+          {state.message}
+        </p>
+        <p className="text-sm text-[var(--muted)]">
+          {unknown
+            ? "The URL does not match an accessible workspace. No other workspace was substituted."
+            : "Start the API on port 8000 or check local authorization."}
+        </p>
+        <Link href="/" className="text-sm text-[var(--accent)] hover:underline">
+          Return to Cortex Aion
+        </Link>
+      </section>
+    );
+  }
+
+  const { workspace } = state;
+  if (workspace.status === "archived" && route !== "settings" && route !== "settings/workspaces") {
+    return (
+      <section className="max-w-xl space-y-3">
+        <h1 className="text-2xl font-semibold">{workspace.name} is archived</h1>
+        <p className="text-sm text-[var(--muted)]">
+          Archived workspaces cannot be used as the active operating environment. Restore it from workspace
+          management.
+        </p>
+        <Link
+          href={workspaceHref(workspace.slug, "settings/workspaces")}
+          className="text-sm text-[var(--accent)] hover:underline"
+        >
+          Open workspace management
+        </Link>
+      </section>
+    );
+  }
+
+  if (route === "overview") return <OverviewBoard />;
+  if (route === "settings/workspaces") return <WorkspaceManager />;
+  if (route === "settings") return <SettingsPanel />;
+
+  const entry = findModuleByRoute(workspace.modules, route);
+  if (!entry) {
+    return (
+      <section>
+        <h1 className="text-2xl font-semibold">Unknown module</h1>
+        <p className="mt-2 text-sm text-[var(--muted)]">This path is not part of the platform module registry.</p>
+      </section>
+    );
+  }
+  if (!entry.enabled) {
+    return (
+      <section className="max-w-xl space-y-3">
+        <h1 className="text-2xl font-semibold">{entry.display_name} is disabled</h1>
+        <p className="text-sm text-[var(--muted)]">
+          This module is turned off in the {workspace.name} configuration. Direct URLs do not bypass that setting.
+        </p>
+        <Link
+          href={workspaceHref(workspace.slug, "settings/workspaces")}
+          className="text-sm text-[var(--accent)] hover:underline"
+        >
+          Enable it in workspace management
+        </Link>
+      </section>
+    );
+  }
+  return (
+    <EmptyState
+      title={entry.display_name}
+      sprint={SPRINT_HINT[entry.id] ?? "later"}
+      description={entry.description}
+    />
+  );
+}

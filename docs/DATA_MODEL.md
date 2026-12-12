@@ -1,17 +1,20 @@
 # Data model
 
-## Application models (Sprint 01)
+## Application models (Sprint 02)
 
-Pydantic models in `app/schemas.py`:
+Pydantic HTTP models live in `app/schemas.py` and `app/workspaces/schemas.py`. SQLAlchemy records live in `app/db/models.py`.
 
-- `HealthResponse`
-- `SystemStatus` — environment, mode, provider availability
-- `Capability` — id, state, provenance, notes
-- `WorkspaceSummary` — id, title, kind, state
-- `InvestigationReport` — batch counts, cases, provenance (existing investigation shape)
-- `AgentAvailability` — available=false, reason=`not_configured`
+Workspace fields: `id`, `slug`, `name`, `description`, `industry`, `kind`, `status`, timestamps, `configuration_version`, visual settings, versioned `WorkspaceConfiguration`.
 
-Existing investigation case fields remain: agency, affected, agency_total, exception_rate, finding, recommendation, limitation, evidence rows (`unique_key`, `agency`, `complaint_type`, `status`, `closed_date`, `quality_reason`).
+Configuration is typed: enabled modules, data/agent provider references (no secrets), bounded metadata, preferences.
+
+Lifecycle (`active`/`archived`) is separate from data provenance, provider connectivity and module implementation status.
+
+Membership: local identity + role (`owner`, `editor`, `viewer`).
+
+Preferences: preferred workspace for the local identity.
+
+Platform contracts retained: `HealthResponse`, `SystemStatus`, `Capability`, `InvestigationReport`, `AgentAvailability`.
 
 ## Enterprise data (not owned by the app)
 
