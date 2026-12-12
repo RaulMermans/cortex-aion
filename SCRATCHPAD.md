@@ -4,31 +4,32 @@ Compact operational handoff. Overwrite in place; do not append a transcript.
 
 ## Current sprint
 
-Sprint 07 — Data Operations Center (complete locally; PR pending CI inspection)
+Sprint 08 — Business Investigations & Decision Center (complete locally; PR pending CI inspection)
 
 ## Current task
 
-Handoff. Next implementation sprint is 08 (Investigations), not started.
+Handoff. Next implementation sprint is 09 (Aion Agent Experience), not started.
 
 ## Decisions
 
-- Read-only operational catalog (ADR-012). No pipeline execution.
-- Evidence provenance is separate from run status.
-- Quality Center reuses Data Hub contracts and profiles.
-- `data.operations` no longer gates Pipelines/Quality on Azure connectivity.
+- Generic workspace investigations (ADR-013). NYC 311 stays on legacy routes only.
+- Evidence snapshots are server-resolved, immutable and size-bounded.
+- Decisions do not execute actions. Foundry remains `not_configured`.
+- Operations seeding is one-time for modules (`ops_modules_initialized`). Investigation seed is idempotent by seed_key.
 
 ## Completed
 
-- Related-record unavailable/direction/cardinality corrections.
-- Operational models, migration `0006_operations`, seed of RetailSur historical and Horizon local/synthetic evidence.
-- Pipelines, Quality, Lineage UIs.
-- Lean tests: 5 operations scenarios; two Playwright journeys.
-- Docs and ADR-012.
+- Sprint 07 lineage, published-mapping alerts, external provenance and non-destructive module seeding.
+- Investigation models, migration `0007_investigations`, lifecycle, evidence, hypotheses, findings, decisions, follow-ups, activity, reports, agent context.
+- RetailSur historical coverage and Horizon Quality Issues demonstration investigations.
+- Investigations Hub, workspace, evidence inspector, shared attach dialog.
+- Lean tests: 5 investigation scenarios; two Playwright journeys.
 
 ## Remaining
 
-- Sprint 08 implementation (do not start here).
+- Sprint 09 implementation (do not start here).
 - Remote CI inspection after push.
+- Azure public demo is Sprint 12 planning only.
 
 ## Blockers
 
@@ -36,4 +37,4 @@ None.
 
 ## Next action
 
-Start Sprint 08 only when authorized. Consume `GET .../operations/context`; do not rebuild operational services.
+Start Sprint 09 only when authorized. Consume `GET .../investigations/{id}/context`; do not build a local agent runtime.

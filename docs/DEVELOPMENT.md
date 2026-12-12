@@ -26,6 +26,7 @@ python scripts/migrate.py
 - Entities: `/w/{slug}/customers` (published business objects; record URLs under `{entitySlug}/{identity}`)
 - Pipelines: `/w/{slug}/data/pipelines`
 - Data Quality: `/w/{slug}/data/quality`
+- Investigations: `/w/{slug}/investigations`
 
 Separate processes:
 

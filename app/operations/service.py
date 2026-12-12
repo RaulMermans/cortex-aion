@@ -212,11 +212,62 @@ class OperationsService:
         workspace = self._member(workspace_id)
         nodes: dict[str, LineageNode] = {}
         edges: list[LineageEdge] = []
+        truncated_refs: list[str] = []
 
-        def add_node(node: LineageNode) -> None:
+        def add_node(node: LineageNode) -> bool:
+            if node.id in nodes:
+                return True
             if len(nodes) >= MAX_LINEAGE_NODES:
-                return
+                truncated_refs.append(node.id)
+                return False
             nodes[node.id] = node
+            return True
+
+        def add_version_node(version_id: str | None, *, current: bool = False) -> None:
+            if not version_id:
+                return
+            if f"version:{version_id}" in nodes:
+                return
+            version = self.session.get(DatasetVersionRecord, version_id)
+            if version is None or version.workspace_id != workspace.id:
+                add_node(
+                    LineageNode(
+                        id=f"version:{version_id}",
+                        kind="dataset_version",
+                        label="Unavailable dataset version",
+                        href=None,
+                        provenance="unavailable",
+                        status="unavailable",
+                        details={"version_id": version_id, "missing": True},
+                    )
+                )
+                return
+            dataset = self.session.get(DatasetRecord, version.dataset_id)
+            added = add_node(
+                LineageNode(
+                    id=f"version:{version.id}",
+                    kind="dataset_version",
+                    label=f"{dataset.name if dataset else 'Dataset'} v{version.version_number}",
+                    href=f"/w/{workspace.slug}/data/hub/{version.dataset_id}",
+                    provenance=ops_provenance(version.provenance_kind),  # type: ignore[arg-type]
+                    status=version.availability,
+                    details={
+                        "version_id": version.id,
+                        "content_hash": version.content_hash,
+                        "current": current,
+                    },
+                )
+            )
+            if added:
+                edges.append(
+                    LineageEdge(
+                        id=f"e-ver-{version.id}",
+                        source=f"dataset:{version.dataset_id}",
+                        target=f"version:{version.id}",
+                        edge_type="physical_processing" if version.storage_kind == "local_file" else "declared_pipeline",
+                        label="current version" if current else "referenced version",
+                    )
+                )
 
         sources = list(self.session.scalars(select(DataSourceRecord).where(DataSourceRecord.workspace_id == workspace.id)))
         datasets = list(
@@ -237,18 +288,16 @@ class OperationsService:
                 )
             )
         for dataset in datasets:
-            version = None
-            if dataset.current_version_id:
-                version = self.session.get(DatasetVersionRecord, dataset.current_version_id)
+            current = self.session.get(DatasetVersionRecord, dataset.current_version_id) if dataset.current_version_id else None
             add_node(
                 LineageNode(
                     id=f"dataset:{dataset.id}",
                     kind="dataset",
                     label=dataset.name,
                     href=f"/w/{workspace.slug}/data/hub/{dataset.id}",
-                    provenance=ops_provenance(version.provenance_kind if version else "unavailable"),  # type: ignore[arg-type]
+                    provenance=ops_provenance(current.provenance_kind if current else "unavailable"),  # type: ignore[arg-type]
                     status=dataset.status,
-                    details={"slug": dataset.slug, "availability": version.availability if version else "unknown"},
+                    details={"slug": dataset.slug, "availability": current.availability if current else "unknown"},
                 )
             )
             edges.append(
@@ -256,31 +305,11 @@ class OperationsService:
                     id=f"e-source-{dataset.id}",
                     source=f"source:{dataset.source_id}",
                     target=f"dataset:{dataset.id}",
-                    edge_type="physical_processing" if version and version.storage_kind == "local_file" else "declared_pipeline",
+                    edge_type="physical_processing" if current and current.storage_kind == "local_file" else "declared_pipeline",
                     label="originates from",
                 )
             )
-            if version:
-                add_node(
-                    LineageNode(
-                        id=f"version:{version.id}",
-                        kind="dataset_version",
-                        label=f"{dataset.name} v{version.version_number}",
-                        href=f"/w/{workspace.slug}/data/hub/{dataset.id}",
-                        provenance=ops_provenance(version.provenance_kind),  # type: ignore[arg-type]
-                        status=version.availability,
-                        details={"version_id": version.id, "content_hash": version.content_hash},
-                    )
-                )
-                edges.append(
-                    LineageEdge(
-                        id=f"e-ver-{version.id}",
-                        source=f"dataset:{dataset.id}",
-                        target=f"version:{version.id}",
-                        edge_type="physical_processing" if version.storage_kind == "local_file" else "declared_pipeline",
-                        label="current version",
-                    )
-                )
+            add_version_node(dataset.current_version_id, current=True)
 
         for pipeline in self.session.scalars(
             select(PipelineDefinitionRecord).where(
@@ -299,7 +328,7 @@ class OperationsService:
                     details={"category": pipeline.category},
                 )
             )
-            for asset in (pipeline.output_assets_json or []):
+            for asset in pipeline.output_assets_json or []:
                 target = asset.get("id")
                 if target:
                     edges.append(
@@ -311,7 +340,7 @@ class OperationsService:
                             label="declared output",
                         )
                     )
-            for asset in (pipeline.source_assets_json or []):
+            for asset in pipeline.source_assets_json or []:
                 source_id = asset.get("id")
                 if source_id:
                     edges.append(
@@ -324,11 +353,46 @@ class OperationsService:
                         )
                     )
 
+        views = list(
+            self.session.scalars(
+                select(AnalyticalViewRecord).where(
+                    AnalyticalViewRecord.workspace_id == workspace.id,
+                    AnalyticalViewRecord.status == "active",
+                )
+            )
+        )
+        segments = list(
+            self.session.scalars(
+                select(EntitySegmentRecord).where(
+                    EntitySegmentRecord.workspace_id == workspace.id,
+                    EntitySegmentRecord.status == "active",
+                )
+            )
+        )
         ontology = self.session.scalar(select(OntologyRecord).where(OntologyRecord.workspace_id == workspace.id))
-        revision = None
+        revision_ids: set[str] = set()
         if ontology and ontology.current_revision_id:
-            revision = self.session.get(OntologyRevisionRecord, ontology.current_revision_id)
-        if revision:
+            revision_ids.add(ontology.current_revision_id)
+        revision_ids.update(view.ontology_revision_id for view in views)
+        revision_ids.update(segment.ontology_revision_id for segment in segments)
+        revisions = [
+            row
+            for row_id in revision_ids
+            if (row := self.session.get(OntologyRevisionRecord, row_id)) is not None and row.workspace_id == workspace.id
+        ]
+        for missing_id in revision_ids - {row.id for row in revisions}:
+            add_node(
+                LineageNode(
+                    id=f"revision:{missing_id}",
+                    kind="ontology_revision",
+                    label="Unavailable ontology revision",
+                    href=f"/w/{workspace.slug}/data/ontology",
+                    provenance="unavailable",
+                    status="unavailable",
+                    details={"revision_id": missing_id, "missing": True},
+                )
+            )
+        for revision in revisions:
             add_node(
                 LineageNode(
                     id=f"revision:{revision.id}",
@@ -337,7 +401,7 @@ class OperationsService:
                     href=f"/w/{workspace.slug}/data/ontology",
                     provenance="locally_observed",
                     status=revision.validation_status,
-                    details={"revision_id": revision.id},
+                    details={"revision_id": revision.id, "revision_number": revision.revision_number},
                 )
             )
             snapshot = revision.snapshot_json or {}
@@ -347,22 +411,27 @@ class OperationsService:
                 dataset_id = mapping.get("dataset_id")
                 if not dataset_id:
                     continue
-                node_id = f"mapping:{entity.get('id')}"
+                add_version_node(version_id)
+                node_id = f"mapping:{revision.id}:{entity.get('id')}"
                 add_node(
                     LineageNode(
                         id=node_id,
                         kind="entity_mapping",
-                        label=f"{entity.get('name')} mapping",
+                        label=f"{entity.get('name')} mapping (r{revision.revision_number})",
                         href=f"/w/{workspace.slug}/data/ontology",
                         provenance="locally_observed",
                         status=mapping.get("mapping_status"),
-                        details={"entity_slug": entity.get("slug")},
+                        details={
+                            "entity_slug": entity.get("slug"),
+                            "ontology_revision_id": revision.id,
+                            "dataset_version_id": version_id,
+                        },
                     )
                 )
                 if version_id:
                     edges.append(
                         LineageEdge(
-                            id=f"e-map-{entity.get('id')}",
+                            id=f"e-map-{revision.id}-{entity.get('id')}",
                             source=f"version:{version_id}",
                             target=node_id,
                             edge_type="semantic_mapping",
@@ -371,7 +440,7 @@ class OperationsService:
                     )
                 edges.append(
                     LineageEdge(
-                        id=f"e-map-rev-{entity.get('id')}",
+                        id=f"e-map-rev-{revision.id}-{entity.get('id')}",
                         source=node_id,
                         target=f"revision:{revision.id}",
                         edge_type="semantic_mapping",
@@ -380,47 +449,61 @@ class OperationsService:
                 )
             for metric in snapshot.get("metrics") or []:
                 metric_id = metric.get("id")
+                metric_node = f"metric:{revision.id}:{metric_id}"
                 add_node(
                     LineageNode(
-                        id=f"metric:{metric_id}",
+                        id=metric_node,
                         kind="metric",
                         label=metric.get("name") or metric.get("slug") or "Metric",
                         href=f"/w/{workspace.slug}/intelligence",
                         provenance="locally_observed",
                         status=metric.get("definition_status"),
-                        details={"slug": metric.get("slug")},
+                        details={
+                            "slug": metric.get("slug"),
+                            "metric_id": metric_id,
+                            "ontology_revision_id": revision.id,
+                        },
                     )
                 )
                 entity_id = metric.get("entity_type_id")
                 if entity_id:
                     edges.append(
                         LineageEdge(
-                            id=f"e-metric-{metric_id}",
-                            source=f"mapping:{entity_id}",
-                            target=f"metric:{metric_id}",
+                            id=f"e-metric-{revision.id}-{metric_id}",
+                            source=f"mapping:{revision.id}:{entity_id}",
+                            target=metric_node,
                             edge_type="analytical_consumption",
                             label="measures",
                         )
                     )
                 edges.append(
                     LineageEdge(
-                        id=f"e-metric-rev-{metric_id}",
+                        id=f"e-metric-rev-{revision.id}-{metric_id}",
                         source=f"revision:{revision.id}",
-                        target=f"metric:{metric_id}",
+                        target=metric_node,
                         edge_type="analytical_consumption",
                         label="published metric",
                     )
                 )
 
-        views = list(
-            self.session.scalars(
-                select(AnalyticalViewRecord).where(
-                    AnalyticalViewRecord.workspace_id == workspace.id,
-                    AnalyticalViewRecord.status == "active",
-                )
-            )
-        )
         for view in views:
+            metric_node = f"metric:{view.ontology_revision_id}:{view.metric_id}"
+            if metric_node not in nodes:
+                add_node(
+                    LineageNode(
+                        id=metric_node,
+                        kind="metric",
+                        label="Unavailable metric definition",
+                        href=f"/w/{workspace.slug}/intelligence",
+                        provenance="unavailable",
+                        status="unavailable",
+                        details={
+                            "metric_id": view.metric_id,
+                            "ontology_revision_id": view.ontology_revision_id,
+                            "missing": True,
+                        },
+                    )
+                )
             add_node(
                 LineageNode(
                     id=f"view:{view.id}",
@@ -429,28 +512,40 @@ class OperationsService:
                     href=f"/w/{workspace.slug}/intelligence",
                     provenance="locally_observed",
                     status=view.status,
-                    details={"metric_id": view.metric_id},
+                    details={
+                        "metric_id": view.metric_id,
+                        "ontology_revision_id": view.ontology_revision_id,
+                    },
                 )
             )
             edges.append(
                 LineageEdge(
                     id=f"e-view-{view.id}",
-                    source=f"metric:{view.metric_id}",
+                    source=metric_node,
                     target=f"view:{view.id}",
                     edge_type="analytical_consumption",
                     label="saved view",
                 )
             )
 
-        segments = list(
-            self.session.scalars(
-                select(EntitySegmentRecord).where(
-                    EntitySegmentRecord.workspace_id == workspace.id,
-                    EntitySegmentRecord.status == "active",
-                )
-            )
-        )
         for segment in segments:
+            mapping_node = f"mapping:{segment.ontology_revision_id}:{segment.entity_type_id}"
+            if mapping_node not in nodes:
+                add_node(
+                    LineageNode(
+                        id=mapping_node,
+                        kind="entity_mapping",
+                        label="Unavailable entity mapping",
+                        href=f"/w/{workspace.slug}/customers",
+                        provenance="unavailable",
+                        status="unavailable",
+                        details={
+                            "entity_type_id": segment.entity_type_id,
+                            "ontology_revision_id": segment.ontology_revision_id,
+                            "missing": True,
+                        },
+                    )
+                )
             add_node(
                 LineageNode(
                     id=f"segment:{segment.id}",
@@ -459,13 +554,16 @@ class OperationsService:
                     href=f"/w/{workspace.slug}/customers",
                     provenance="locally_observed",
                     status=segment.status,
-                    details={"entity_type_id": segment.entity_type_id},
+                    details={
+                        "entity_type_id": segment.entity_type_id,
+                        "ontology_revision_id": segment.ontology_revision_id,
+                    },
                 )
             )
             edges.append(
                 LineageEdge(
                     id=f"e-seg-{segment.id}",
-                    source=f"mapping:{segment.entity_type_id}",
+                    source=mapping_node,
                     target=f"segment:{segment.id}",
                     edge_type="analytical_consumption",
                     label="saved segment",
@@ -484,18 +582,22 @@ class OperationsService:
         if selected:
             upstream = _walk(edges, selected, "up", MAX_LINEAGE_DEPTH)
             downstream = _walk(edges, selected, "down", MAX_LINEAGE_DEPTH)
+        limitations = [
+            "Lineage is limited to explicit application references in this workspace.",
+            "Entity mappings are semantic, not physical transformation lineage.",
+            "Impact inspection is not comprehensive enterprise analysis.",
+            "Semantic nodes are qualified by ontology revision. Historical versions are not substituted with the current dataset version.",
+        ]
+        if truncated_refs:
+            limitations.append("Some lineage nodes were omitted because the graph size limit was reached.")
         return LineageGraph(
             nodes=list(nodes.values()),
             edges=edges,
             selected_id=selected,
             upstream=upstream,
             downstream=downstream,
-            truncated=len(nodes) >= MAX_LINEAGE_NODES,
-            limitations=[
-                "Lineage is limited to explicit application references in this workspace.",
-                "Entity mappings are semantic, not physical transformation lineage.",
-                "Impact inspection is not comprehensive enterprise analysis.",
-            ],
+            truncated=len(nodes) >= MAX_LINEAGE_NODES or bool(truncated_refs),
+            limitations=limitations,
         )
 
     def quality(self, workspace_id: str) -> QualityOverview:
@@ -584,14 +686,16 @@ class OperationsService:
                 )
         mapping_observations = 0
         ontology = self.session.scalar(select(OntologyRecord).where(OntologyRecord.workspace_id == workspace.id))
-        if ontology:
-            mappings = list(
-                self.session.scalars(
-                    select(EntityDatasetMappingRecord).where(EntityDatasetMappingRecord.workspace_id == workspace.id)
-                )
-            )
+        if ontology and ontology.current_revision_id:
+            revision = self.session.get(OntologyRevisionRecord, ontology.current_revision_id)
+            snapshot = (revision.snapshot_json or {}) if revision else {}
             mapping_observations = len(
-                [item for item in mappings if item.mapping_status in {"invalid", "needs_review", "unavailable_for_validation"}]
+                [
+                    entity
+                    for entity in snapshot.get("entities") or []
+                    if (entity.get("dataset_mapping") or {}).get("mapping_status")
+                    in {"invalid", "needs_review", "unavailable_for_validation"}
+                ]
             )
         passed = len([item for item in rules if item.status == "pass"])
         failed = len([item for item in rules if item.status == "fail"])
@@ -832,29 +936,59 @@ class OperationsService:
                         action="Review the freshness policy and the timestamp it used.",
                     )
                 )
-        mappings = list(
+        ontology = self.session.scalar(select(OntologyRecord).where(OntologyRecord.workspace_id == workspace.id))
+        published_status: dict[str, str] = {}
+        if ontology and ontology.current_revision_id:
+            revision = self.session.get(OntologyRevisionRecord, ontology.current_revision_id)
+            snapshot = (revision.snapshot_json or {}) if revision else {}
+            for entity in snapshot.get("entities") or []:
+                mapping = entity.get("dataset_mapping") or {}
+                entity_id = str(entity.get("id") or "")
+                status = mapping.get("mapping_status")
+                if entity_id:
+                    published_status[entity_id] = str(status or "")
+                if status in {"needs_review", "invalid", "unavailable_for_validation"}:
+                    derived.append(
+                        self._alert(
+                            workspace.id,
+                            category="mapping_review",
+                            title=f"Published mapping requires review: {entity.get('name') or entity_id}",
+                            severity="warning",
+                            resource_kind="entity_mapping",
+                            resource_id=entity_id,
+                            resource_label=entity.get("name"),
+                            evidence_reference=f"ontology_revisions:{ontology.current_revision_id}:entity:{entity_id}",
+                            evaluated_at=revision.published_at if revision else None,
+                            provenance="locally_observed",
+                            action="Open Ontology and inspect the published mapping status.",
+                        )
+                    )
+        draft_mappings = list(
             self.session.scalars(
                 select(EntityDatasetMappingRecord).where(EntityDatasetMappingRecord.workspace_id == workspace.id)
             )
         )
-        for mapping in mappings:
-            if mapping.mapping_status in {"needs_review", "invalid"}:
-                entity = self.session.get(EntityTypeRecord, mapping.entity_type_id)
-                derived.append(
-                    self._alert(
-                        workspace.id,
-                        category="mapping_review",
-                        title=f"Published mapping requires review: {entity.name if entity else mapping.entity_type_id}",
-                        severity="warning",
-                        resource_kind="entity_mapping",
-                        resource_id=mapping.id,
-                        resource_label=entity.name if entity else mapping.entity_type_id,
-                        evidence_reference=f"ontology_entity_dataset_mappings:{mapping.id}",
-                        evaluated_at=mapping.updated_at,
-                        provenance="locally_observed",
-                        action="Open Ontology and inspect mapping status.",
-                    )
+        for mapping in draft_mappings:
+            if mapping.mapping_status not in {"needs_review", "invalid", "draft", "unavailable_for_validation"}:
+                continue
+            if published_status.get(mapping.entity_type_id) == mapping.mapping_status and mapping.mapping_status != "draft":
+                continue
+            entity = self.session.get(EntityTypeRecord, mapping.entity_type_id)
+            derived.append(
+                self._alert(
+                    workspace.id,
+                    category="mapping_draft",
+                    title=f"Draft mapping observation: {entity.name if entity else mapping.entity_type_id}",
+                    severity="info",
+                    resource_kind="entity_mapping_draft",
+                    resource_id=mapping.id,
+                    resource_label=entity.name if entity else mapping.entity_type_id,
+                    evidence_reference=f"ontology_entity_dataset_mappings:{mapping.id}",
+                    evaluated_at=mapping.updated_at,
+                    provenance="locally_observed",
+                    action="Draft mapping edits are not published evidence. Publish a revision before treating them as current.",
                 )
+            )
         for run in self._runs(workspace.id):
             if run.status == "failed":
                 pipeline = self.session.get(PipelineDefinitionRecord, run.pipeline_id)
@@ -1227,9 +1361,13 @@ class OperationsService:
 
 def _source_provenance(source: DataSourceRecord) -> str:
     if source.provider_kind == "synthetic_fixture":
-        return "locally_observed"
+        return "synthetic_demonstration"
     if source.provider_kind == "external_reference":
-        return "historical_documented"
+        config = source.configuration_json or {}
+        documented = config.get("historical_source") or config.get("documented_reference")
+        if documented:
+            return "historical_documented"
+        return "unavailable"
     return "locally_observed"
 
 

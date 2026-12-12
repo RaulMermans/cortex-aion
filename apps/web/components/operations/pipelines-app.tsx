@@ -19,6 +19,7 @@ import {
 } from "@/lib/operations";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { AttachToInvestigation } from "@/components/investigations/attach-dialog";
 import { OpsGraph } from "@/components/operations/ops-graph";
 import type {
   OperationsOverview,
@@ -310,6 +311,7 @@ function RunInspector({ run }: { run: PipelineRunDetail }) {
       <div className="flex flex-wrap gap-2">
         <Badge tone={statusTone(run.status)}>{run.status}</Badge>
         <Badge tone={provenanceTone(run.provenance.provenance)}>{provenanceLabel(run.provenance.provenance)}</Badge>
+        <AttachToInvestigation payload={{ kind: "pipeline_run", run_id: run.id, title: run.run_key }} />
       </div>
       <p className="font-medium">{run.run_key}</p>
       <dl className="grid gap-2 sm:grid-cols-2">

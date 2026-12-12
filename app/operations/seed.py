@@ -56,21 +56,35 @@ HORIZON_SYNTH_RUN_ID = "a1e0c0de-0007-4000-8000-000000000112"
 def seed_operations(session: Session, identity: LocalIdentity, settings: Settings) -> None:
     workspaces = WorkspaceService(session, identity)
     datasets = DatasetService(session, workspaces, settings)
-    _enable_modules(session, RETAILSUR_ID)
-    _enable_modules(session, HORIZON_ID)
+    _enable_modules_once(session, RETAILSUR_ID)
+    _enable_modules_once(session, HORIZON_ID)
     _seed_retailsur(session)
     _seed_horizon(session, datasets)
 
 
-def _enable_modules(session: Session, workspace_id: str) -> None:
+OPS_MODULES_FLAG = "ops_modules_initialized"
+
+
+def _enable_modules_once(session: Session, workspace_id: str) -> None:
+    """Enable pipeline/quality modules only on first initialization.
+
+    Existing workspaces keep explicit user configuration. Repeated seeding never
+    reactivates modules the user disabled.
+    """
     row = session.get(WorkspaceRecord, workspace_id)
     if row is None:
         return
     configuration = WorkspaceConfiguration.model_validate(row.configuration_json)
-    missing = [item for item in OPS_MODULES if item not in configuration.enabled_modules]
-    if not missing:
+    if configuration.metadata.get(OPS_MODULES_FLAG) == "1":
         return
-    configuration.enabled_modules = validate_enabled_modules([*configuration.enabled_modules, *missing])
+    already_seeded = session.scalar(
+        select(PipelineDefinitionRecord.id).where(PipelineDefinitionRecord.workspace_id == workspace_id).limit(1)
+    )
+    if already_seeded is None:
+        missing = [item for item in OPS_MODULES if item not in configuration.enabled_modules]
+        if missing:
+            configuration.enabled_modules = validate_enabled_modules([*configuration.enabled_modules, *missing])
+    configuration.metadata[OPS_MODULES_FLAG] = "1"
     row.configuration_json = configuration.model_dump()
     row.updated_at = utcnow()
 

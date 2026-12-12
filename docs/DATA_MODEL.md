@@ -1,8 +1,8 @@
 # Data model
 
-## Application models (Sprint 02–07)
+## Application models (Sprint 02–08)
 
-Pydantic HTTP models live in `app/schemas.py`, `app/workspaces/schemas.py`, `app/datasets/schemas.py`, `app/ontology/schemas.py`, `app/intelligence/schemas.py`, `app/entities/schemas.py` and `app/operations/schemas.py`. SQLAlchemy records live in `app/db/models.py`.
+Pydantic HTTP models live in `app/schemas.py`, `app/workspaces/schemas.py`, `app/datasets/schemas.py`, `app/ontology/schemas.py`, `app/intelligence/schemas.py`, `app/entities/schemas.py`, `app/operations/schemas.py` and `app/investigations/schemas.py`. SQLAlchemy records live in `app/db/models.py`.
 
 Workspace fields: `id`, `slug`, `name`, `description`, `industry`, `kind`, `status`, timestamps, `configuration_version`, visual settings, versioned `WorkspaceConfiguration`.
 
@@ -66,3 +66,17 @@ Published consumers use a selected revision, not the working draft. Analytics an
 | `OperationalAlertAck` | Acknowledgement of a derived alert; does not clear the condition |
 
 Profiles, contract validations and ontology revisions are referenced, not duplicated. Evidence provenance: `locally_observed`, `historical_documented`, `synthetic_demonstration`, `verified_live`, `unavailable`.
+
+## Investigation models (Sprint 08)
+
+| Record | Role |
+|---|---|
+| `Investigation` | Workspace case with lifecycle, business question, outcome and limitations |
+| `EvidenceItem` | Immutable bounded snapshot; server-resolved; user notes labelled untrusted |
+| `Hypothesis` | Unverified explanation with supporting/contradicting evidence ids |
+| `Finding` | Attributed statement with assessment and limitations |
+| `Decision` | Application record; superseding preserves earlier rationale; does not execute |
+| `FollowUp` | Lightweight open/complete list |
+| `InvestigationActivity` | Append-only application events, not a compliance audit |
+
+Published consumers pin ontology revision and dataset version on evidence. Snapshots are size-bounded and do not copy enterprise datasets.

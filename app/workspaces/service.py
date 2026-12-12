@@ -244,8 +244,6 @@ class WorkspaceService:
         data = resolve_data_provider(configuration)
         agent = resolve_agent_provider(configuration)
         missing: set[str] = set()
-        if data.kind in {"not_configured", "unavailable"}:
-            missing.add("investigations.center")
         missing.add("agent.foundry")
         return WorkspaceDetail(
             **self._summary(row, role).model_dump(),

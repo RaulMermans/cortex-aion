@@ -46,12 +46,11 @@ MODULES: tuple[ModuleDefinition, ...] = (
     ModuleDefinition(
         id="investigations",
         display_name="Investigations",
-        description="Workspace investigations. Generalized decision center is Sprint 08.",
+        description="Workspace investigations, evidence, hypotheses and decision records.",
         navigation_group="workspace",
         route="investigations",
         icon="folder-search",
-        implementation_status="planned",
-        required_capabilities=["investigations.center"],
+        implementation_status="implemented",
     ),
     ModuleDefinition(
         id="data.hub",

@@ -12,13 +12,11 @@ import { IntelligenceApp } from "@/components/intelligence/intelligence-app";
 import { EntityExplorer } from "@/components/entities/entity-explorer";
 import { PipelinesApp } from "@/components/operations/pipelines-app";
 import { QualityApp } from "@/components/operations/quality-app";
+import { InvestigationsApp } from "@/components/investigations/investigations-app";
 import { findModuleByRoute, workspaceHref } from "@/lib/modules";
 
 const SPRINT_HINT: Record<string, string> = {
   commerce: "05",
-  investigations: "08",
-  "data.pipelines": "07",
-  "data.quality": "07",
   agent: "09",
   automations: "10",
   approvals: "10",
@@ -116,6 +114,9 @@ export function ModuleScreen({ route }: { route: string }) {
   }
   if (entry.id === "data.quality" && entry.availability === "enabled") {
     return <QualityApp route={route} />;
+  }
+  if (entry.id === "investigations" && entry.availability === "enabled") {
+    return <InvestigationsApp route={route} />;
   }
   return (
     <EmptyState

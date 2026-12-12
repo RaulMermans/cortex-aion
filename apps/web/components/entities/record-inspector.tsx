@@ -13,6 +13,7 @@ import { ApiError } from "@/lib/api";
 import { workspaceHref } from "@/lib/modules";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { AttachToInvestigation } from "@/components/investigations/attach-dialog";
 import { RecordTable } from "@/components/entities/record-table";
 import { currencyFromRecord, formatProperty, readinessLabel } from "@/lib/format-semantic";
 import type { RecordDetail, RelatedQueryResponse, RelationshipSummary } from "@/lib/types";
@@ -90,7 +91,17 @@ export function RecordInspector({
                 {detail.entity.name} · {identity}
               </p>
             </div>
-            <Badge tone="neutral">{readinessLabel(detail.entity.readiness)}</Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="neutral">{readinessLabel(detail.entity.readiness)}</Badge>
+              <AttachToInvestigation
+                payload={{
+                  kind: "entity_record",
+                  entity_type_id: detail.entity.id,
+                  record_identity: identity,
+                  title: detail.record.display_label ?? identity,
+                }}
+              />
+            </div>
           </div>
         </header>
 

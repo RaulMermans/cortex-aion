@@ -18,6 +18,7 @@ import {
 } from "@/lib/operations";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { AttachToInvestigation } from "@/components/investigations/attach-dialog";
 import { OpsGraph } from "@/components/operations/ops-graph";
 import type {
   FreshnessStatus,
@@ -156,7 +157,19 @@ export function QualityApp({ route }: { route: string }) {
                 <td>{rule.violation_count ?? "—"}</td>
                 <td>{rule.evaluated_record_count ?? "—"}</td>
                 <td>
-                  <Badge tone={provenanceTone(rule.provenance)}>{provenanceLabel(rule.provenance)}</Badge>
+                  <div className="flex flex-col items-start gap-1">
+                    <Badge tone={provenanceTone(rule.provenance)}>{provenanceLabel(rule.provenance)}</Badge>
+                    {rule.status === "fail" ? (
+                      <AttachToInvestigation
+                        payload={{
+                          kind: "contract_result",
+                          dataset_id: rule.dataset_id,
+                          contract_id: rule.contract_id,
+                          title: rule.contract_name,
+                        }}
+                      />
+                    ) : null}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -239,20 +252,22 @@ export function QualityApp({ route }: { route: string }) {
               ) : (
                 <p className="mt-1 text-xs text-[var(--muted)]">No invented timestamp for this observation.</p>
               )}
-              {canEdit && !alert.acknowledged ? (
-                <Button
-                  className="mt-2"
-                  onClick={() =>
-                    void acknowledgeAlert(workspace.id, alert.id)
-                      .then((updated) =>
-                        setAlerts((current) => current.map((item) => (item.id === updated.id ? updated : item))),
-                      )
-                      .catch((err: unknown) => setError(err instanceof ApiError ? err.message : "Acknowledge failed."))
-                  }
-                >
-                  Acknowledge
-                </Button>
-              ) : null}
+              <div className="mt-2 flex flex-wrap gap-2">
+                {canEdit && !alert.acknowledged ? (
+                  <Button
+                    onClick={() =>
+                      void acknowledgeAlert(workspace.id, alert.id)
+                        .then((updated) =>
+                          setAlerts((current) => current.map((item) => (item.id === updated.id ? updated : item))),
+                        )
+                        .catch((err: unknown) => setError(err instanceof ApiError ? err.message : "Acknowledge failed."))
+                    }
+                  >
+                    Acknowledge
+                  </Button>
+                ) : null}
+                <AttachToInvestigation payload={{ kind: "operational_alert", alert_id: alert.id, title: alert.title }} />
+              </div>
             </article>
           ))}
         </section>
@@ -304,6 +319,9 @@ export function QualityApp({ route }: { route: string }) {
                     Open resource
                   </Link>
                 ) : null}
+                <AttachToInvestigation
+                  payload={{ kind: "lineage_dependency", asset_id: selectedNode.id, title: selectedNode.label }}
+                />
                 <p className="text-xs uppercase tracking-wide text-[var(--muted)]">Downstream</p>
                 <ul>
                   {(selected ? lineage.downstream : []).length === 0 ? (
