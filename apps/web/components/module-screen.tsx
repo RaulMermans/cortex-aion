@@ -8,10 +8,10 @@ import { WorkspaceManager } from "@/components/workspaces/workspace-manager";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import { DataHubApp } from "@/components/data-hub/data-hub-app";
 import { OntologyApp } from "@/components/ontology/ontology-app";
+import { IntelligenceApp } from "@/components/intelligence/intelligence-app";
 import { findModuleByRoute, workspaceHref } from "@/lib/modules";
 
 const SPRINT_HINT: Record<string, string> = {
-  intelligence: "05",
   customers: "06",
   commerce: "05",
   investigations: "08",
@@ -102,6 +102,9 @@ export function ModuleScreen({ route }: { route: string }) {
   }
   if (entry.id === "data.ontology" && entry.availability === "enabled") {
     return <OntologyApp />;
+  }
+  if (entry.id === "intelligence" && entry.availability === "enabled") {
+    return <IntelligenceApp />;
   }
   return (
     <EmptyState

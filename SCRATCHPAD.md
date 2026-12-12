@@ -4,33 +4,33 @@ Compact operational handoff. Overwrite in place; do not append a transcript.
 
 ## Current sprint
 
-Sprint 04 — Business Ontology Engine (local DoD met; PR not merged)
+Sprint 05 — Business Intelligence Engine (local DoD met; PR not merged)
 
 ## Current task
 
-Handoff. Next implementation sprint is 05 (Business Intelligence), not started.
+Handoff. Next implementation sprint is 06 (CRM explorer), not started.
 
 ## Decisions
 
-- Application-level ontology in SQLite (ADR-009). No graph database.
-- Mappings pin dataset version and column IDs.
-- Published revisions are immutable snapshots; consumers should not use the draft.
-- Horizon seeded as a validated local ontology; RetailSur is a grounded draft.
-- Lean testing policy: critical behaviours only.
+- Published snapshots only for analytics and semantic context (ADR-010).
+- `definition_only` metrics never execute.
+- Local bounded provider; Azure/Databricks stubs unavailable.
+- Saved views pin ontology revision + query JSON.
+- SVG charts; no extra visualization dependency.
+- ISO weeks (Monday); source calendar dates.
 
 ## Completed
 
-- Ontology persistence, validation, revisions, semantic context API, graph UI.
-- Parquet metadata/row-limit hardening before materializing records.
-- Local verification: pytest 58 passed; lint/typecheck/build; Playwright ontology + existing smoke.
-- Evidence: `evidence/sprint-04/` and `docs/sprints/SPRINT_04_COMPLETION_REPORT.md`.
-- Sprint 03 merge `25f402b` / CI `48948885920` recorded as baseline.
+- Semantic corrections, metric engine, Overview KPIs, Intelligence workspace, saved views, export.
+- Local verification: pytest 63 passed; lint/typecheck/build; Playwright including two Intelligence journeys.
+- Evidence: `evidence/sprint-05/` and `docs/sprints/SPRINT_05_COMPLETION_REPORT.md`.
+- Baseline: `origin/main` `bfb8df9` / Sprint 04 CI `48954162298`.
 
 ## Remaining
 
 - Review / merge this branch (do not merge without authorization).
 - Inspect remote GitHub Actions before claiming CI success.
-- Sprint 05 implementation (do not start here).
+- Sprint 06 implementation (do not start here).
 
 ## Blockers
 
@@ -38,4 +38,4 @@ None local.
 
 ## Next action
 
-Review this branch / PR. Then execute Sprint 05 per `docs/sprints/SPRINT_05_BI_ENGINE.md`.
+Review this branch / PR. Then execute Sprint 06 per `docs/sprints/SPRINT_06_CRM_EXPLORER.md`.

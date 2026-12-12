@@ -61,7 +61,7 @@ export function MetricEditor({
         <div>
           <h2 className="text-lg font-semibold">Define metric</h2>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Definitions only. Results are not calculated in this sprint.
+            Definitions are stored here. Intelligence executes published revisions when data is available.
           </p>
         </div>
         <Button type="button" onClick={onClose}>

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from app.compare import apply_typed_filter
 from app.config import Settings
 from app.datasets.errors import InvalidFilterError
 from app.datasets.inspection import _parse_date, _parse_decimal, _parse_int, _parse_timestamp, type_supports_operator
@@ -80,61 +81,10 @@ def _matches(row: dict[str, Any], rule: dict[str, Any], columns: dict[str, dict[
     if not type_supports_operator(inferred, operator):
         raise InvalidFilterError(f"Operator '{operator}' is not valid for type '{inferred}'.")
     value = row.get(column)
-    missing = value is None or (isinstance(value, str) and value.strip() == "")
-    if operator == "is_null":
-        return missing
-    if operator == "is_not_null":
-        return not missing
-    if missing:
-        return False
     expected = rule.get("value")
-    if operator in {"eq", "neq", "contains", "gt", "gte", "lt", "lte"} and expected is None and operator not in {"is_null", "is_not_null"}:
-        if operator != "contains" and operator != "eq":
-            raise InvalidFilterError(f"Operator '{operator}' requires a value.")
-    text = str(value)
-    if operator == "eq":
-        return _canonical(value, inferred) == _canonical(expected, inferred)
-    if operator == "neq":
-        return _canonical(value, inferred) != _canonical(expected, inferred)
-    if operator == "contains":
-        if expected is None:
-            raise InvalidFilterError("contains requires a value.")
-        return str(expected).lower() in text.lower()
-    left = _numeric_or_temporal(value, inferred)
-    right = _numeric_or_temporal(expected, inferred)
-    if left is None or right is None:
-        return False
-    if operator == "gt":
-        return left > right
-    if operator == "gte":
-        return left >= right
-    if operator == "lt":
-        return left < right
-    if operator == "lte":
-        return left <= right
-    raise InvalidFilterError(f"Unsupported operator: {operator}.")
-
-
-def _canonical(value: Any, inferred: str) -> str:
-    if inferred == "integer":
-        parsed = _parse_int(value)
-        return str(parsed) if parsed is not None else str(value).strip()
-    if inferred == "decimal":
-        parsed = _parse_decimal(value)
-        return str(parsed) if parsed is not None else str(value).strip()
-    return str(value).strip()
-
-
-def _numeric_or_temporal(value: Any, inferred: str) -> Any:
-    if inferred == "integer":
-        return _parse_int(value)
-    if inferred == "decimal":
-        return _parse_decimal(value)
-    if inferred == "date":
-        return _parse_date(value)
-    if inferred == "timestamp":
-        return _parse_timestamp(value)
-    return None
+    if operator in {"contains", "gt", "gte", "lt", "lte"} and expected is None:
+        raise InvalidFilterError(f"Operator '{operator}' requires a value.")
+    return apply_typed_filter(value, operator, expected, inferred_type=inferred)
 
 
 def _sort_value(value: Any, inferred: str) -> Any:

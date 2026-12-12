@@ -38,6 +38,13 @@ Sprint 02 is a local developer workspace with a **server-controlled local identi
 - Ontology resources are workspace-scoped. Entity, dataset, version and column IDs from another workspace return 404.
 - Viewers may inspect; editors/owners mutate, validate and publish.
 - Mappings cannot bind to another workspace's datasets. Metric definitions cannot execute code or SQL.
+
+## Intelligence controls (Sprint 05)
+
+- Analytical queries are workspace-scoped and resolve metrics only inside the selected published revision.
+- Drill-down reuses Data Hub preview limits; scalar responses do not include raw enterprise rows.
+- CSV export prefixes formula-like cells. Viewers cannot create or delete saved views.
+- No arbitrary SQL or user expressions. Local execution is row-bounded.
 - Published revisions are snapshots; later draft edits do not rewrite them.
 - User-authored names and descriptions in the semantic context contract are untrusted data, not system instructions.
 

@@ -55,6 +55,13 @@ class Nyc311DataProvider:
                 notes="Workspace-scoped dataset catalog, local onboarding and inspection. Azure is not required.",
             ),
             Capability(
+                id="metrics.engine",
+                title="Semantic analytics",
+                state="available",
+                provenance="n/a",
+                notes="Bounded local execution of published metric definitions. Azure aggregation is not connected.",
+            ),
+            Capability(
                 id="workspace.retailsur",
                 title="RetailSur enterprise lakehouse",
                 state="historical",

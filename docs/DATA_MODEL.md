@@ -1,8 +1,8 @@
 # Data model
 
-## Application models (Sprint 02–04)
+## Application models (Sprint 02–05)
 
-Pydantic HTTP models live in `app/schemas.py`, `app/workspaces/schemas.py`, `app/datasets/schemas.py` and `app/ontology/schemas.py`. SQLAlchemy records live in `app/db/models.py`.
+Pydantic HTTP models live in `app/schemas.py`, `app/workspaces/schemas.py`, `app/datasets/schemas.py`, `app/ontology/schemas.py` and `app/intelligence/schemas.py`. SQLAlchemy records live in `app/db/models.py`.
 
 Workspace fields: `id`, `slug`, `name`, `description`, `industry`, `kind`, `status`, timestamps, `configuration_version`, visual settings, versioned `WorkspaceConfiguration`.
 
@@ -47,7 +47,8 @@ Workspace-scoped metadata (ADR-009). One ontology per workspace. Definitions do 
 | `EntityDatasetMapping` | One primary mapping pinned to dataset + version |
 | `PropertyMapping` | Property → `dataset_columns.id` on that version |
 | `RelationshipType` | Typed link with cardinality `one_to_one` / `one_to_many` / `many_to_one` |
-| `MetricDefinition` | Closed aggregation vocabulary; not executed here |
-| `OntologyRevision` | Immutable JSON snapshot for future BI and agent consumers |
+| `MetricDefinition` | Closed aggregation vocabulary; `definition_status` may be `executable` or `definition_only` |
+| `OntologyRevision` | Immutable JSON snapshot consumed by analytics |
+| `AnalyticalView` | Workspace-scoped saved query configuration and chart type; pins an ontology revision |
 
-Future consumers should use a published revision, not the working draft.
+Published consumers use a selected revision, not the working draft. Analytics results include provenance (revision, dataset version, content hash, provider).

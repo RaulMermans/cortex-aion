@@ -352,6 +352,7 @@ class MetricDefinitionRecord(Base):
     unit: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
     currency_property_id: Mapped[Optional[str]] = mapped_column(ForeignKey("ontology_entity_properties.id"), nullable=True)
     null_treatment: Mapped[str] = mapped_column(String(24), nullable=False, default="skip")
+    definition_status: Mapped[str] = mapped_column(String(24), nullable=False, default="executable")
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="draft")
     validation_status: Mapped[str] = mapped_column(String(40), nullable=False, default="draft")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
@@ -373,3 +374,22 @@ class OntologyRevisionRecord(Base):
     published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
     ontology: Mapped[OntologyRecord] = relationship(back_populates="revisions")
+
+
+class AnalyticalViewRecord(Base):
+    __tablename__ = "analytical_views"
+    __table_args__ = (UniqueConstraint("workspace_id", "slug", name="uq_analytical_view_slug"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    owner_identity_id: Mapped[str] = mapped_column(ForeignKey("identities.id"), nullable=False, index=True)
+    slug: Mapped[str] = mapped_column(String(64), nullable=False)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    metric_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    ontology_revision_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    query_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    chart_type: Mapped[str] = mapped_column(String(32), nullable=False, default="kpi")
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="active")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)

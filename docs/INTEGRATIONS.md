@@ -19,7 +19,9 @@ Production agent is authored in Foundry. Sprint 01 exposes `AgentProvider` with 
 
 Contract fields reserved: conversation id, workspace context, user message, agent response, evidence refs, tool events, errors.
 
-Sprint 04 exposes `GET /api/v1/workspaces/{id}/ontology/context`: typed entity, relationship and metric metadata plus the published revision identifier. Names and descriptions are untrusted author text. Raw records are not included. No Foundry HTTP client is added.
+Sprint 04 exposes `GET /api/v1/workspaces/{id}/ontology/context`: typed entity, relationship and metric metadata from a **published revision snapshot**. Names and descriptions are untrusted author text. Raw records are not included.
+
+Sprint 05 adds the same-authoritative metric API (`/intelligence/metrics`, `/query`, `/drilldown`, `/overview`) for future Foundry tools (`list_business_metrics`, `query_metric`, …). No Foundry HTTP client is added.
 
 ## Local demo
 

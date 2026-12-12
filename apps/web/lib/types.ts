@@ -421,6 +421,7 @@ export type OntologyMetric = {
   null_treatment: string;
   status: string;
   validation_status: string;
+  definition_status: string;
   executable: boolean;
   execution_note: string;
 };
@@ -495,6 +496,142 @@ export type OntologyDocument = {
   metrics: OntologyMetric[];
   created_at: string;
   updated_at: string;
+};
+
+export type AnalyticalFilter = {
+  property_id: string;
+  operator: string;
+  value?: unknown;
+};
+
+export type AnalyticalQuery = {
+  metric_id: string;
+  ontology_revision_id?: string | null;
+  group_by_property_ids?: string[];
+  filters?: AnalyticalFilter[];
+  date_property_id?: string | null;
+  date_from?: string | null;
+  date_to?: string | null;
+  time_granularity?: "day" | "week" | "month" | null;
+  sort?: "value_asc" | "value_desc" | "key_asc" | "key_desc" | null;
+  limit?: number | null;
+};
+
+export type SeriesPoint = {
+  key: string;
+  label: string;
+  value: string | null;
+  matching_row_count: number;
+  null_count: number;
+  evaluated_row_count: number;
+  currency: string | null;
+};
+
+export type AnalyticalProvenance = {
+  provider: string;
+  ontology_revision_id: string | null;
+  ontology_revision_number: number | null;
+  entity_type_id: string | null;
+  dataset_id: string | null;
+  dataset_version_id: string | null;
+  content_hash: string | null;
+  provenance_kind: string | null;
+  availability: string | null;
+  workspace_kind: string | null;
+};
+
+export type AnalyticalResult = {
+  metric_id: string;
+  metric_name: string | null;
+  metric_slug: string | null;
+  status: string;
+  value: string | null;
+  series: SeriesPoint[];
+  unit: string | null;
+  currency: string | null;
+  aggregation: string | null;
+  entity_type_id: string | null;
+  ontology_revision_id: string | null;
+  dataset_id: string | null;
+  dataset_version_id: string | null;
+  content_hash: string | null;
+  applied_filters: Record<string, unknown>[];
+  source_row_count: number;
+  matching_row_count: number;
+  evaluated_row_count: number;
+  null_count: number;
+  provenance: AnalyticalProvenance;
+  computed_at: string;
+  warnings: string[];
+  message: string | null;
+  definition_status: string | null;
+};
+
+export type CompatibleProperty = {
+  id: string;
+  name: string;
+  slug: string;
+  semantic_type: string;
+};
+
+export type PublishedMetric = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  entity_type_id: string;
+  entity_name: string | null;
+  aggregation: string;
+  measure_property_id: string | null;
+  filters: Record<string, unknown>[];
+  unit: string | null;
+  currency_property_id: string | null;
+  null_treatment: string;
+  definition_status: string;
+  executable: boolean;
+  status: string;
+  availability_reason: string | null;
+  ontology_revision_id: string | null;
+  compatible_dimensions: CompatibleProperty[];
+  compatible_date_properties: CompatibleProperty[];
+};
+
+export type OverviewResponse = {
+  workspace_id: string;
+  ontology_status: "published" | "unpublished";
+  ontology_revision_id: string | null;
+  published_revision: number | null;
+  kpis: AnalyticalResult[];
+  featured: AnalyticalResult | null;
+  readiness: string[];
+  next_action: string | null;
+};
+
+export type AnalyticalView = {
+  id: string;
+  workspace_id: string;
+  owner_identity_id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  metric_id: string;
+  ontology_revision_id: string;
+  current_revision_id: string | null;
+  uses_current_revision: boolean;
+  query: AnalyticalQuery;
+  chart_type: "kpi" | "line" | "bar" | "bar_horizontal" | "table";
+  status: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DrilldownResponse = PreviewResponse & {
+  warnings?: string[];
+  matching_row_count?: number;
+  dataset_id?: string;
+  dataset_version_id?: string;
+  ontology_revision_id?: string;
+  metric_id?: string;
 };
 
 export type WorkspaceCreatePayload = {

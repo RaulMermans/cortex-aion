@@ -26,6 +26,7 @@ def seed_ontologies(session: Session, identity: LocalIdentity, settings: Setting
     service = OntologyService(session, workspaces, datasets)
     _seed_horizon(session, service, datasets)
     _seed_retailsur(session, service, datasets)
+    _repair_retailsur_placeholder_metrics(session, service)
 
 
 def _seed_horizon(session: Session, service: OntologyService, datasets: DatasetService) -> None:
@@ -509,6 +510,7 @@ def _seed_retailsur(session: Session, service: OntologyService, datasets: Datase
             ),
             entity_type_id=transaction.id,
             aggregation="count",
+            definition_status="definition_only",
         ),
     )
     service.create_metric(
@@ -519,6 +521,7 @@ def _seed_retailsur(session: Session, service: OntologyService, datasets: Datase
             description="Documented Gold indicator gold_tique_medio is not served here. Definition only.",
             entity_type_id=transaction.id,
             aggregation="count",
+            definition_status="definition_only",
         ),
     )
     service.validate(workspace_id)
@@ -569,3 +572,28 @@ def _prop(entity, slug: str):
     if match is None:
         raise RuntimeError(f"Expected property {slug} on {entity.slug}")
     return match
+
+
+PLACEHOLDER_METRIC_SLUGS = ("recorded-net-revenue", "average-ticket")
+
+
+def _repair_retailsur_placeholder_metrics(session: Session, service: OntologyService) -> None:
+    """Mark seeded RetailSur placeholders as definition-only without overwriting user edits."""
+    workspace_id = RETAILSUR_ID
+    if service.workspaces.repo.get_optional(workspace_id) is None:
+        return
+    ontology = service.repo.get_ontology(workspace_id)
+    if ontology is None:
+        return
+    changed = False
+    for slug in PLACEHOLDER_METRIC_SLUGS:
+        metric = service.repo.get_metric_by_slug(ontology.id, slug)
+        if metric is None:
+            continue
+        if metric.aggregation != "count" or metric.measure_property_id:
+            continue
+        if metric.definition_status != "definition_only":
+            metric.definition_status = "definition_only"
+            changed = True
+    if changed:
+        session.flush()
