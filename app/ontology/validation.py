@@ -3,12 +3,19 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Optional
 
+from app.compare import apply_typed_filter, cell_key as cell_key
 from app.db.models import utcnow
 from app.ontology.models import IDENTIFIER_COMPATIBLE, NUMERIC_SEMANTIC, SEMANTIC_TO_PHYSICAL
 from app.ontology.schemas import ValidationFinding
 
 NUMERIC_OPERATORS = {"gt", "gte", "lt", "lte"}
 TEXT_OPERATORS = {"contains"}
+
+# Cardinality direction:
+# - one_to_many: source is the identity (one) side; target holds foreign keys (many).
+# - many_to_one: source holds foreign keys (many); target is the identity (one) side.
+# - one_to_one: source is treated as the identity side and target as the referencing side
+#   (same unmatched direction as one_to_many). Both sides must be unique.
 
 
 def finding(
@@ -49,44 +56,21 @@ def identity_compatible(inferred_type: str) -> bool:
     return inferred_type in IDENTIFIER_COMPATIBLE
 
 
-def cell_key(value: Any) -> Optional[str]:
-    if value is None:
-        return None
-    if isinstance(value, str) and value.strip() == "":
-        return None
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    return str(value)
-
-
-def apply_filter(value: Any, operator: str, expected: Any) -> bool:
-    if operator == "is_null":
-        return cell_key(value) is None
-    if operator == "is_not_null":
-        return cell_key(value) is not None
-    left = cell_key(value)
-    if left is None:
-        return False
-    if operator == "eq":
-        return left == str(expected)
-    if operator == "neq":
-        return left != str(expected)
-    if operator == "contains":
-        return str(expected).lower() in left.lower()
-    try:
-        numeric_left = float(left)
-        numeric_right = float(expected)
-    except (TypeError, ValueError):
-        return False
-    if operator == "gt":
-        return numeric_left > numeric_right
-    if operator == "gte":
-        return numeric_left >= numeric_right
-    if operator == "lt":
-        return numeric_left < numeric_right
-    if operator == "lte":
-        return numeric_left <= numeric_right
-    return False
+def apply_filter(
+    value: Any,
+    operator: str,
+    expected: Any,
+    *,
+    semantic_type: str | None = None,
+    inferred_type: str | None = None,
+) -> bool:
+    return apply_typed_filter(
+        value,
+        operator,
+        expected,
+        semantic_type=semantic_type,
+        inferred_type=inferred_type,
+    )
 
 
 def filter_operator_compatible(semantic_type: str, operator: str) -> bool:
@@ -134,34 +118,48 @@ def relationship_integrity(
     target_values: list[Any],
     cardinality: str,
 ) -> tuple[str, dict[str, int], str]:
-    source_keys = [key for key in (cell_key(item) for item in source_values) if key is not None]
+    source_keys = [cell_key(item) for item in source_values]
     target_keys = [cell_key(item) for item in target_values]
+    source_present = [key for key in source_keys if key is not None]
     target_present = [key for key in target_keys if key is not None]
-    source_set = set(source_keys)
-    unmatched = [key for key in target_present if key not in source_set]
-    nulls = len(target_keys) - len(target_present)
+    source_set = set(source_present)
+    target_set = set(target_present)
+    if cardinality == "many_to_one":
+        identity_set = target_set
+        references = source_present
+        nulls = len(source_keys) - len(source_present)
+        unmatched = [key for key in references if key not in identity_set]
+        unique_ok = len(target_set) == len(target_present)
+        uniqueness_message = "Declared many-to-one cardinality requires unique target keys."
+        unmatched_side = "source"
+    else:
+        identity_set = source_set
+        references = target_present
+        nulls = len(target_keys) - len(target_present)
+        unmatched = [key for key in references if key not in identity_set]
+        unmatched_side = "target"
+        if cardinality == "one_to_one":
+            unique_ok = len(source_set) == len(source_present) and len(target_set) == len(target_present)
+            uniqueness_message = "Declared one-to-one cardinality is violated by duplicate keys."
+        else:
+            unique_ok = len(source_set) == len(source_present)
+            uniqueness_message = "Declared one-to-many cardinality requires unique source keys."
     counts = {
         "source_count": len(source_keys),
         "target_count": len(target_keys),
         "null_references": nulls,
         "unmatched_references": len(unmatched),
         "distinct_source": len(source_set),
-        "distinct_target": len(set(target_present)),
+        "distinct_target": len(target_set),
     }
     if unmatched:
         return (
             "fail",
             counts,
-            f"{len(unmatched)} target reference(s) do not match a source identity. Source records were not modified.",
+            f"{len(unmatched)} {unmatched_side} reference(s) do not match the identity side. Source records were not modified.",
         )
-    source_unique = len(source_set) == len(source_keys)
-    target_unique = len(set(target_present)) == len(target_present)
-    if cardinality == "one_to_one" and (not source_unique or not target_unique):
-        return "fail", counts, "Declared one-to-one cardinality is violated by duplicate keys."
-    if cardinality == "one_to_many" and not source_unique:
-        return "fail", counts, "Declared one-to-many cardinality requires unique source keys."
-    if cardinality == "many_to_one" and not target_unique:
-        return "fail", counts, "Declared many-to-one cardinality requires unique target keys."
+    if not unique_ok:
+        return "fail", counts, uniqueness_message
     message = "Relationship references match on accessible local records."
     if nulls:
         message += f" {nulls} optional null reference(s) were counted and not treated as matches."

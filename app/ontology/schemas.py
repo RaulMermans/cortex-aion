@@ -117,6 +117,7 @@ class MetricWriteRequest(BaseModel):
     unit: Optional[str] = Field(default=None, max_length=40)
     currency_property_id: Optional[str] = None
     null_treatment: Literal["skip", "treat_as_zero"] = "skip"
+    definition_status: Literal["executable", "definition_only"] = "executable"
 
     @field_validator("slug")
     @classmethod
@@ -138,6 +139,7 @@ class MetricPatchRequest(BaseModel):
     unit: Optional[str] = Field(default=None, max_length=40)
     currency_property_id: Optional[str] = None
     null_treatment: Optional[Literal["skip", "treat_as_zero"]] = None
+    definition_status: Optional[Literal["executable", "definition_only"]] = None
     status: Optional[Literal["draft", "active", "archived"]] = None
 
 
@@ -240,8 +242,9 @@ class MetricSchema(BaseModel):
     null_treatment: str
     status: str
     validation_status: str
+    definition_status: str = "executable"
     executable: bool = False
-    execution_note: str = "Metric execution belongs to Sprint 05. This registry stores definitions only."
+    execution_note: str = "Published revisions are executed by the Intelligence engine when data is available."
 
 
 class ValidationFinding(BaseModel):
@@ -306,7 +309,9 @@ class RevisionDetail(RevisionSummary):
 class SemanticContext(BaseModel):
     workspace_id: str
     ontology_id: str
+    status: Literal["published", "unpublished"]
     published_revision: Optional[int]
+    ontology_revision_id: Optional[str] = None
     consumption_note: str
     untrusted_author_fields: list[str]
     entities: list[dict[str, Any]]

@@ -1,0 +1,3 @@
+Playwright chromium, apps/web/e2e
+Full local run after Intelligence locator fix: 21 passed
+Intelligence journeys: Horizon overview/analysis/drill-down/save; persisted view + RetailSur unavailable

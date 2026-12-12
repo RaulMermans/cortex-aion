@@ -22,6 +22,7 @@ python scripts/migrate.py
 - SQLite: `data/cortex.sqlite` (gitignored)
 - Dataset files: `data/dataset-files/` (`CORTEX_DATA_STORAGE_PATH`, gitignored)
 - Ontology: `/w/{slug}/data/ontology` (React Flow graph; `@xyflow/react`)
+- Intelligence: `/w/{slug}/intelligence` (published metrics; SVG charts, no extra chart library)
 
 Separate processes:
 

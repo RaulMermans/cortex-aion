@@ -22,7 +22,9 @@
 | Ontology editor and graph | available | n/a / synthetic_demo / historical_documented | `/w/{slug}/data/ontology` |
 | Horizon ontology | available (validated locally) | synthetic_demo | seeded via generic ontology service |
 | RetailSur ontology | available (draft, unverified) | historical_documented | mappings registered, not connected |
-| Metric execution / BI | unavailable | planned | Sprint 05 |
+| Metric execution / BI | available (local, bounded) | synthetic_demo / historical_documented | `/w/{slug}/intelligence`, `/overview` |
+| Horizon published metrics | available | synthetic_demo | calculated from seeded fixtures |
+| RetailSur published metrics | unavailable / definition-only | historical_documented | awaiting authorized Azure data |
 | CRM editors | unavailable | planned | empty routes |
 | ADF / Databricks execution | external | Track A | not started by this app |
 

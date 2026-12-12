@@ -8,7 +8,7 @@ RetailSur is the first enterprise implementation and the primary product workspa
 
 Azure (Track A) is the data execution engine. Microsoft Foundry (Track B) is the agent execution engine. This repository is Track C — the application and integration layer.
 
-> **Status — v0.5.2 Ontology (Sprint 04):** workspace-scoped business ontology, version-pinned dataset mappings, validation and a visual editor. Data Hub (Sprint 03) and the workspace engine remain. **v0.3 Enterprise Lakehouse** remains documented; cloud re-execution is pending. Kafka, Airflow and Foundry agents are not deployed.
+> **Status — v0.6.0 Intelligence (Sprint 05):** published semantic metrics execute locally against pinned datasets. Horizon KPIs are calculated; RetailSur remains unconnected. Ontology, Data Hub and the workspace engine remain. **v0.3 Enterprise Lakehouse** remains documented; cloud re-execution is pending. Kafka, Airflow and Foundry agents are not deployed.
 
 Agent instructions: [`AGENTS.md`](AGENTS.md) · Roadmap: [`ROADMAP.md`](ROADMAP.md) · Capability honesty: [`docs/MOCKED_VS_LIVE.md`](docs/MOCKED_VS_LIVE.md)
 
@@ -24,6 +24,9 @@ Agent instructions: [`AGENTS.md`](AGENTS.md) · Roadmap: [`ROADMAP.md`](ROADMAP.
 | Ontology | Implemented — entity types, mappings, relationships, metric definitions, graph |
 | Horizon ontology | Implemented — validated synthetic configuration |
 | RetailSur ontology | Draft — documented columns only; Azure not connected |
+| Intelligence / semantic analytics | Implemented — bounded local execution of published metrics |
+| Horizon BI | Implemented — synthetic fixture calculations with provenance |
+| RetailSur BI | Unavailable — definitions and descriptors only; no live KPIs |
 | RetailSur Data Hub descriptors | Registered, not connected — original files are not stored |
 | Health, status, capabilities APIs | Implemented |
 | DataProvider / AgentProvider contracts | Implemented (Foundry: unavailable) |

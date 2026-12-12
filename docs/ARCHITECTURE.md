@@ -13,12 +13,13 @@
    ADF · ADLS · Databricks          native Aion Agent
 ```
 
-## Sprint 02–04 components
+## Sprint 02–05 components
 
 - **`apps/web`**: workspace-scoped OS shell (`/w/{slug}/…`). Talks only to the local API.
 - **`app`**: FastAPI. Domain logic in `app/domain.py`. Application state in SQLite via `app/db/`, `app/workspaces/`, `app/datasets/` and `app/ontology/`. Platform routers under `/api/v1/*`.
 - **Data Hub**: metadata in SQLite; bounded files under `CORTEX_DATA_STORAGE_PATH`; providers in `app/providers/local.py`. Azure is not queried.
 - **Ontology**: workspace-scoped entity types, version-pinned mappings, relationships, metric definitions, validation and published revisions (ADR-009). Graph UI uses React Flow.
+- **Intelligence**: bounded local execution of published metrics (`app/intelligence/`), Overview KPIs and saved analytical views (ADR-010). Azure/Databricks providers are explicit stubs.
 - **Providers**: `app/providers/` — process-level NYC 311 adapter (legacy) plus workspace-scoped resolver. Agent remains Foundry `not_configured`.
 - **`azure/`**: Track A definitions. The product does not execute them.
 
@@ -33,6 +34,7 @@
 | Web | `GET /api/v1/modules` | Platform module registry |
 | Web | `/api/v1/workspaces/{id}/sources|datasets…` | Data Hub |
 | Web | `/api/v1/workspaces/{id}/ontology…` | Business ontology |
+| Web | `/api/v1/workspaces/{id}/intelligence…` | Metric query, drill-down, saved views |
 | Web / tests | `GET /api/v1/investigations/nyc311` | Investigation report |
 | Legacy | `GET /api/investigation` | Same report as nyc311 |
 | Legacy | `GET /legacy` | Original `index.html` |

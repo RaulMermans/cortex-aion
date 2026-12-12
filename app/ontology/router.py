@@ -178,5 +178,9 @@ def ontology_graph(workspace_id: str, service: OntologyService = Depends(get_ser
 
 
 @router.get("/workspaces/{workspace_id}/ontology/context")
-def ontology_context(workspace_id: str, service: OntologyService = Depends(get_service)):
-    return _run(lambda: service.context(workspace_id).model_dump(mode="json"))
+def ontology_context(
+    workspace_id: str,
+    revision_id: str | None = None,
+    service: OntologyService = Depends(get_service),
+):
+    return _run(lambda: service.context(workspace_id, revision_id).model_dump(mode="json"))

@@ -15,6 +15,7 @@ from app.config import APP_VERSION, load_settings
 from app.db.session import reset_engine
 from app.routers import router as v1_router, run_legacy_investigation
 from app.datasets.router import router as dataset_router
+from app.intelligence.router import router as intelligence_router
 from app.ontology.router import router as ontology_router
 from app.workspaces.router import router as workspace_router
 
@@ -47,13 +48,14 @@ app.add_middleware(
         "http://127.0.0.1:3000",
         "http://localhost:3000",
     ],
-    allow_methods=["GET", "POST", "PATCH", "OPTIONS", "HEAD"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS", "HEAD"],
     allow_headers=["*"],
 )
 app.include_router(v1_router)
 app.include_router(workspace_router)
 app.include_router(dataset_router)
 app.include_router(ontology_router)
+app.include_router(intelligence_router)
 
 
 @app.get("/", include_in_schema=False)

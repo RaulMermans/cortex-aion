@@ -8,7 +8,7 @@ MODULES: tuple[ModuleDefinition, ...] = (
     ModuleDefinition(
         id="overview",
         display_name="Overview",
-        description="Workspace identity, readiness and next setup action.",
+        description="Workspace identity, published KPIs and data readiness.",
         navigation_group="workspace",
         route="overview",
         icon="layout-dashboard",
@@ -19,12 +19,11 @@ MODULES: tuple[ModuleDefinition, ...] = (
     ModuleDefinition(
         id="intelligence",
         display_name="Intelligence",
-        description="Governed semantic metrics. Not operational until Sprint 05.",
+        description="Published metrics, analytical exploration and saved views.",
         navigation_group="workspace",
         route="intelligence",
         icon="line-chart",
-        implementation_status="planned",
-        required_capabilities=["metrics.engine"],
+        implementation_status="implemented",
     ),
     ModuleDefinition(
         id="customers",

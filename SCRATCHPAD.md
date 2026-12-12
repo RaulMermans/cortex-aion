@@ -4,32 +4,32 @@ Compact operational handoff. Overwrite in place; do not append a transcript.
 
 ## Current sprint
 
-Sprint 04 — Business Ontology Engine (complete and merged)
+Sprint 05 — Business Intelligence Engine (complete; merging into `main`)
 
 ## Current task
 
-Handoff. Next implementation sprint is 05 (Business Intelligence), not started.
+Handoff. Next implementation sprint is 06 (CRM explorer), not started.
 
 ## Decisions
 
-- Application-level ontology in SQLite (ADR-009). No graph database.
-- Mappings pin dataset version and column IDs.
-- Published revisions are immutable snapshots; consumers should not use the draft.
-- Horizon seeded as a validated local ontology; RetailSur is a grounded draft.
-- Lean testing policy: critical behaviours only.
+- Published snapshots only for analytics and semantic context (ADR-010).
+- `definition_only` metrics never execute.
+- Local bounded provider; Azure/Databricks stubs unavailable.
+- Saved views pin ontology revision + query JSON.
+- SVG charts; no extra visualization dependency.
+- ISO weeks (Monday); source calendar dates.
 
 ## Completed
 
-- Ontology persistence, validation, revisions, semantic context API, graph UI.
-- Parquet metadata/row-limit hardening before materializing records.
-- Local verification: pytest 58 passed; lint/typecheck/build; Playwright ontology + existing smoke.
-- Evidence: `evidence/sprint-04/` and `docs/sprints/SPRINT_04_COMPLETION_REPORT.md`.
-- PR #5 merged as `bfb8df9`. Implementation head `fee8aa3`.
-- Inspected remote CI on `fee8aa3`: PR run `48954162298` success; push run `48954150789` success (`backend`, `frontend`, `smoke`).
+- Semantic corrections, metric engine, Overview KPIs, Intelligence workspace, saved views, export.
+- Local verification: pytest 63 passed; lint/typecheck/build; Playwright including two Intelligence journeys.
+- Evidence: `evidence/sprint-05/` and `docs/sprints/SPRINT_05_COMPLETION_REPORT.md`.
+- Baseline: `origin/main` after Sprint 04 CI record (`e02fda8`).
+- Remote CI on `3b42a09`: push run `48956334994` and PR run `48956340900`, backend/frontend/smoke success.
 
 ## Remaining
 
-- Sprint 05 implementation (do not start here).
+- Sprint 06 implementation (do not start here).
 
 ## Blockers
 
@@ -37,4 +37,4 @@ None.
 
 ## Next action
 
-Start Sprint 05 only when that sprint is authorized. Consume published ontology revisions and metric definitions; do not rebuild the semantic layer.
+Execute Sprint 06 per `docs/sprints/SPRINT_06_CRM_EXPLORER.md` only when that sprint is authorized.
