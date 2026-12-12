@@ -37,6 +37,7 @@ Agent instructions: [`AGENTS.md`](AGENTS.md) · Roadmap: [`ROADMAP.md`](ROADMAP.
 | DataProvider / AgentProvider contracts | Implemented (Foundry: unavailable) |
 | RetailSur lakehouse | Historical — Databricks notebook + documented aggregates |
 | RetailSur serving in the app | Not connected |
+| RetailSur DocumentDB incident publishing | Implemented and tested in Azure — interactive notebook; app not connected |
 | Business Investigations & Decision Center | Implemented — workspace cases, evidence, hypotheses, findings, decisions |
 | RetailSur coverage investigation | Seeded demonstration from documented historical evidence |
 | Horizon quality investigation | Seeded from actual local contract evaluation of synthetic data |
@@ -106,6 +107,40 @@ To reproduce with authorized data:
 4. Execute the notebook and review the quality gate. Repeat against identical inputs to verify the persisted contents. The code includes snapshot-specific file names, dates and acceptance counts; new data requires adaptation.
 
 **Runtime boundary:** the public parameterized copy has not been rerun in Azure after publication. The existing executed academic notebook is the source of the observed results above. The current FastAPI application serves NYC 311 only; RetailSur is not connected to it yet.
+
+## Track A — Document Intelligence (Unit 4)
+
+The RetailSur lakehouse now publishes structured data-quality incidents into Azure DocumentDB (MongoDB-compatible) through a second Databricks notebook. This is a working cloud integration, separate from the local product sprints and from the planned Foundry agent runtime.
+
+```mermaid
+flowchart LR
+    B["Bronze sales and stores"] --> P["PySpark evidence construction"]
+    S["Silver daily completeness"] --> P
+    P --> D["DocumentDB incident collection"]
+    D -.-> A["Future application / agent tools"]
+```
+
+[Document publishing notebook](azure/databricks/retailsur/02_document_publishing.ipynb) — published directly from Databricks Git folders. Reads the Bronze store and sales tables and Silver daily completeness, identifies missing store IDs with a left anti join, and converts incomplete dates into structured incident documents. The document contains evidence, business impact, source table references and an operational status.
+
+| Observed validation (December 2026) | Result |
+|---|---|
+| Historical incident: 31 October 2026 | 30/40 stores reporting (75%); 10 absent |
+| Databricks to DocumentDB authenticated connection | PASS |
+| Existing incident update and repeated publication | PASS; second run reported zero modifications |
+| Persisted content and unique incident ID | PASS |
+| New-document upsert in isolated test collection | PASS |
+| Repeated upsert preserves simulated resolved status | PASS |
+
+A deterministic incident ID and MongoDB-compatible upserts prevent duplicate records for the tested snapshot. `$setOnInsert` preserves an existing operational status; the test uses a simulated status change, not a live agent. Missing sales records do not establish the underlying cause or a confirmed stockout.
+
+### Reproduce
+
+1. Reproduce the RetailSur Delta tables in an authorized Unity Catalog environment.
+2. Provision Azure DocumentDB with MongoDB compatibility, and configure permitted network access for Databricks.
+3. Create a Databricks secret scope and key holding the connection URI. Configure the notebook widgets for catalog, schema, secret scope, secret key and target database. Replace development defaults as appropriate; never commit the URI or credentials.
+4. Ensure PyMongo is available in the notebook environment, then execute the notebook in order. Review the content checks and the isolated creation/idempotency test.
+
+**Runtime boundary:** tested through interactive notebook executions; no scheduled or event-triggered job, permanent restricted serverless network route, live application connection, or agent integration is claimed. The notebook uses driver-side document collection for the small historical incident set; large-scale publishing needs a different batching strategy. The committed copy contains no saved cell outputs; validation is based on observed Databricks runs.
 
 ## Application — Closure Integrity Review (v0.2 MVP)
 
@@ -188,6 +223,7 @@ Two separately triggered pipelines decouple extraction from transformation. Bron
 | FastAPI application | [app](app/) |
 | Provider contracts | [app/providers](app/providers/) |
 | RetailSur lakehouse notebook | [retailsur_pipeline.ipynb](azure/databricks/retailsur/retailsur_pipeline.ipynb) |
+| RetailSur document publishing | [02_document_publishing.ipynb](azure/databricks/retailsur/02_document_publishing.ipynb) |
 | Ingestion pipeline | [pl_nyc311_ingestion](azure/adf/pipeline/pl_nyc311_ingestion.json) |
 | Transformation pipeline | [pl_nyc311_transformation](azure/adf/pipeline/pl_nyc311_transformation.json) |
 | Mapping Data Flow | [df_nyc311_quality](azure/adf/dataflow/df_nyc311_quality.json) |
@@ -222,12 +258,13 @@ Canonical product-engineering map: [`ROADMAP.md`](ROADMAP.md). Twelve local spri
 | v0.3 · Enterprise Lakehouse | RetailSur, Spark, Delta Lake, quality checks, snapshot idempotency | Historical run validated; source versioned; parameterized rerun pending |
 | v0.4 · Platform foundation | OS shell, platform API, providers, CI | Sprint 01 |
 | v0.5 · Business data core (start) | Persistent workspaces | Sprint 02 (this tree) |
-| Track A next | NoSQL, incremental platform, serving APIs | Planned outside product sprints |
+| Track A — Document Intelligence | NoSQL incident publishing from Delta Lake | Interactive cloud validation completed; automated orchestration and serving pending |
+| Track A next | Incremental platform, serving APIs | Planned outside product sprints |
 | v1.0 · Azure + Foundry integration | Evaluated live cloud handshake | Outside local sprints |
 
 ## Academic context
 
-Developed for the UAX Master's in Big Data for Business. This milestone implements two Unit 2 practical exercises: **Copy Activity in a pipeline** and **Code-free data transformation at scale**. Unit 3 implements the RetailSur historical lakehouse and documents conceptual Kafka and Airflow designs. The individual academic reports, original datasets and private execution outputs are separate deliverables.
+Developed for the UAX Master's in Big Data for Business. This milestone implements two Unit 2 practical exercises: **Copy Activity in a pipeline** and **Code-free data transformation at scale**. Unit 3 implements the RetailSur historical lakehouse and documents conceptual Kafka and Airflow designs. Unit 4 extends Track A with a cloud document-publishing prototype; the separate local MongoDB academic exercise is not part of this repository. The individual academic reports, original datasets and private execution outputs are separate deliverables.
 
 No raw records, access keys or personal account identifiers are intentionally added by this documentation update. The repository is currently public; review existing Azure exports and Git history for environment identifiers before further promotion.
 
