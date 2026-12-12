@@ -4,7 +4,7 @@ Compact operational handoff. Overwrite in place; do not append a transcript.
 
 ## Current sprint
 
-Sprint 03 — Data Hub (**local DoD met**; remote CI not inspected)
+Sprint 03 — Data Hub (**complete**; remote CI inspected, success)
 
 ## Current task
 
@@ -20,16 +20,17 @@ Handoff. Next implementation sprint is 04 (Business Ontology), not started.
 
 - Data Hub API, storage, UI, seeds, tests, docs, evidence.
 - Local verification: pytest 53 passed; lint/typecheck/build; Playwright 16 passed.
+- Remote CI on `99edb59`: GitHub Actions `ci` **success** — PR run [48948581991](https://github.com/RaulMermans/cortex-aion/actions/runs/48948581991) and push run [48948573533](https://github.com/RaulMermans/cortex-aion/actions/runs/48948573533). Jobs: backend, frontend, smoke.
 
 ## Remaining
 
-- Inspect GitHub Actions after push.
+- Human review / merge of PR #4.
 - Sprint 04 implementation (do not start here).
 
 ## Blockers
 
-None local.
+None. PR awaits review (not merged).
 
 ## Next action
 
-Review this branch / PR. Then execute Sprint 04 per `docs/sprints/SPRINT_04_ONTOLOGY.md`.
+Review and merge PR #4. Then execute Sprint 04 per `docs/sprints/SPRINT_04_ONTOLOGY.md`.

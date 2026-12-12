@@ -1,6 +1,6 @@
 # Sprint 03 completion report
 
-Status: **complete locally**. Remote GitHub Actions was not inspected at the time of this report.
+Status: **complete**. Remote GitHub Actions inspected on head `99edb59`: **success**.
 
 ## 1. Executive summary
 
@@ -12,6 +12,7 @@ Sprint 03 replaces the planned Data Hub empty state with a workspace-scoped data
 - Final Sprint 02 head: `34aefa3`. Inspected remote CI run cited in the brief: `48893090678`.
 - Working tree at audit: clean.
 - Branch: `cursor/sprint-03-data-hub-97a1`.
+- Pull request: [#4](https://github.com/RaulMermans/cortex-aion/pull/4) (open, mergeable).
 
 ## 3. Implemented capabilities
 
@@ -136,7 +137,7 @@ See `docs/MOCKED_VS_LIVE.md`. Local Data Hub is available. Azure dataset access 
 | Foundry out of sprint | Yes |
 | Backend, frontend, Playwright | Yes |
 | Docs match implementation | Yes |
-| Remote CI | Not inspected in this report |
+| Remote CI | **success** on `99edb59`: PR run [48948581991](https://github.com/RaulMermans/cortex-aion/actions/runs/48948581991) and push run [48948573533](https://github.com/RaulMermans/cortex-aion/actions/runs/48948573533). Jobs backend, frontend, smoke (Alembic, pytest, lint, typecheck, build, Playwright). Inspected 12 Dec 2026, 08:47 Europe/Madrid. |
 
 ## 23. Sprint 04 readiness
 
