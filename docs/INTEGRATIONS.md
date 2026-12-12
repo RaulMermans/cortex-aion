@@ -23,6 +23,8 @@ Sprint 04 exposes `GET /api/v1/workspaces/{id}/ontology/context`: typed entity, 
 
 Sprint 05 adds the same-authoritative metric API (`/intelligence/metrics`, `/query`, `/drilldown`, `/overview`) for future Foundry tools (`list_business_metrics`, `query_metric`, …). No Foundry HTTP client is added.
 
+Sprint 06 adds `GET .../entities/{id}/records/{identity}/context`: workspace, published revision, entity, record identity, relationship and metric references, provenance pointers and limitations. Raw source properties are omitted from the default context. The agent remains `not_configured`.
+
 ## Local demo
 
 `CORTEX_MODE=demo` uses synthetic NYC 311-shaped rows in `app/source.py:demo_batch`. Not municipal data.

@@ -1,6 +1,6 @@
 # Data model
 
-## Application models (Sprint 02–05)
+## Application models (Sprint 02–06)
 
 Pydantic HTTP models live in `app/schemas.py`, `app/workspaces/schemas.py`, `app/datasets/schemas.py`, `app/ontology/schemas.py` and `app/intelligence/schemas.py`. SQLAlchemy records live in `app/db/models.py`.
 
@@ -50,5 +50,7 @@ Workspace-scoped metadata (ADR-009). One ontology per workspace. Definitions do 
 | `MetricDefinition` | Closed aggregation vocabulary; `definition_status` may be `executable` or `definition_only` |
 | `OntologyRevision` | Immutable JSON snapshot consumed by analytics |
 | `AnalyticalView` | Workspace-scoped saved query configuration and chart type; pins an ontology revision |
+| `EntityPresentation` | Optional display and activity-date property per entity; not semantic meaning |
+| `EntitySegment` | Saved entity query configuration pinned to a published revision; no copied source rows |
 
-Published consumers use a selected revision, not the working draft. Analytics results include provenance (revision, dataset version, content hash, provider).
+Published consumers use a selected revision, not the working draft. Analytics and entity exploration include provenance (revision, dataset version, content hash, provider).

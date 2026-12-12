@@ -67,7 +67,9 @@ export function findModuleByRoute<T extends { route: string }>(
   modules: T[],
   route: string,
 ): T | undefined {
-  return modules.find((item) => item.route === route);
+  const exact = modules.find((item) => item.route === route);
+  if (exact) return exact;
+  return modules.find((item) => route === item.route || route.startsWith(`${item.route}/`));
 }
 
 export function slugify(value: string): string {

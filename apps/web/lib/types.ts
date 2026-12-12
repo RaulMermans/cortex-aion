@@ -634,6 +634,228 @@ export type DrilldownResponse = PreviewResponse & {
   metric_id?: string;
 };
 
+export type EntityReadiness =
+  | "available"
+  | "unmapped"
+  | "unverified"
+  | "invalid_identity"
+  | "invalid_mapping"
+  | "registered_not_connected"
+  | "missing_local_data"
+  | "unavailable"
+  | "unpublished"
+  | "archived";
+
+export type EntityPropertyDescriptor = {
+  id: string;
+  slug: string;
+  name: string;
+  semantic_type: string;
+  required: boolean;
+  is_identifier: boolean;
+  display_order: number;
+  mapped: boolean;
+  column_name: string | null;
+  column_id: string | null;
+};
+
+export type EntityProvenance = {
+  provider: string;
+  dataset_id: string | null;
+  dataset_name: string | null;
+  dataset_version_id: string | null;
+  content_hash: string | null;
+  availability: string | null;
+  provenance_kind: string | null;
+  mapping_status: string | null;
+  ontology_revision_id: string | null;
+  ontology_revision_number: number | null;
+};
+
+export type PublishedEntity = {
+  id: string;
+  slug: string;
+  name: string;
+  plural_name: string;
+  description: string | null;
+  icon: string;
+  identity_property_id: string | null;
+  identity_confirmed: boolean;
+  display_property_id: string | null;
+  activity_date_property_id: string | null;
+  readiness: EntityReadiness;
+  readiness_reason: string | null;
+  record_count: number | null;
+  ontology_revision_id: string | null;
+  properties: EntityPropertyDescriptor[];
+  provenance: EntityProvenance;
+  default_visible_property_ids: string[];
+  warnings: string[];
+};
+
+export type EntityCatalog = {
+  workspace_id: string;
+  status: string;
+  ontology_revision_id: string | null;
+  published_revision: number | null;
+  entities: PublishedEntity[];
+  message: string | null;
+};
+
+export type SemanticPropertyValue = {
+  property_id: string;
+  slug: string;
+  name: string;
+  semantic_type: string;
+  value: unknown;
+  formatted: string | null;
+  status: "ok" | "null" | "unmapped" | "unavailable";
+  column_name: string | null;
+};
+
+export type SemanticRecord = {
+  workspace_id: string;
+  ontology_revision_id: string;
+  entity_type_id: string;
+  entity_slug: string;
+  record_identity: string | null;
+  display_label: string | null;
+  properties: SemanticPropertyValue[];
+  dataset_id: string | null;
+  dataset_version_id: string | null;
+  provenance: EntityProvenance;
+  availability: string;
+  navigable: boolean;
+  warnings: string[];
+};
+
+export type RecordQueryResponse = {
+  entity: PublishedEntity;
+  records: SemanticRecord[];
+  page: number;
+  page_size: number;
+  total: number;
+  source_row_count: number;
+  skipped_identity_count: number;
+  duplicate_identity_count: number;
+  availability: string;
+  warnings: string[];
+};
+
+export type RelationshipSummary = {
+  relationship_id: string;
+  name: string;
+  inverse_name: string | null;
+  direction: "forward" | "inverse";
+  cardinality: string;
+  source_entity_type_id: string;
+  target_entity_type_id: string;
+  other_entity_type_id: string;
+  other_entity_slug: string;
+  other_entity_name: string;
+  related_count: number | null;
+  status: string;
+  provenance: EntityProvenance;
+  warnings: string[];
+};
+
+export type TimelineEntry = {
+  occurred_on: string | null;
+  date_unknown: boolean;
+  date_property_id: string;
+  date_property_name: string;
+  entity_type_id: string;
+  entity_slug: string;
+  entity_name: string;
+  record_identity: string | null;
+  display_label: string | null;
+  summary: string | null;
+  dataset_id: string | null;
+  dataset_version_id: string | null;
+  provenance: EntityProvenance;
+};
+
+export type ContextualMetric = {
+  metric_id: string;
+  name: string;
+  slug: string;
+  status: string;
+  value: string | null;
+  currency: string | null;
+  unit: string | null;
+  message: string | null;
+  entity_type_id: string | null;
+  scope: string;
+};
+
+export type RecordDetail = {
+  record: SemanticRecord;
+  entity: PublishedEntity;
+  relationships: RelationshipSummary[];
+  contextual_metrics: ContextualMetric[];
+  timeline: TimelineEntry[];
+  limitations: string[];
+};
+
+export type RelatedQueryResponse = {
+  relationship: RelationshipSummary;
+  records: SemanticRecord[];
+  page: number;
+  page_size: number;
+  total: number;
+  warnings: string[];
+};
+
+export type ObjectSearchHit = {
+  entity_type_id: string;
+  entity_slug: string;
+  entity_name: string;
+  record_identity: string;
+  display_label: string;
+  secondary_label: string | null;
+  workspace_id: string;
+  ontology_revision_id: string;
+  href: string;
+};
+
+export type EntitySegment = {
+  id: string;
+  workspace_id: string;
+  owner_identity_id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  entity_type_id: string;
+  ontology_revision_id: string;
+  current_revision_id: string | null;
+  uses_current_revision: boolean;
+  compatible: boolean;
+  compatibility_notes: string[];
+  filters: AnalyticalFilter[];
+  search: string | null;
+  sort_property_id: string | null;
+  sort_dir: "asc" | "desc";
+  visible_property_ids: string[];
+  status: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AgentEntityContext = {
+  workspace_id: string;
+  ontology_revision_id: string;
+  active_module: string;
+  entity_type_id: string;
+  entity_slug: string;
+  record_identity: string;
+  display_label: string | null;
+  available_relationships: Record<string, unknown>[];
+  available_contextual_metrics: Record<string, unknown>[];
+  provenance_references: Record<string, unknown>[];
+  limitations: string[];
+  agent_status: string;
+};
+
 export type WorkspaceCreatePayload = {
   name: string;
   slug: string;

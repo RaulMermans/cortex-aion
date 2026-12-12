@@ -13,8 +13,8 @@ Sprint specifications: `docs/sprints/`. This file is the overview; sprint docs a
 | v0.3 | RetailSur enterprise lakehouse (historical run validated; parameterized cloud rerun pending) |
 | v0.4 | Platform foundation (Sprint 01) |
 | v0.5 | Business data core (Sprints 02–04) |
-| v0.6 | Enterprise intelligence (Sprint 05 implemented locally; Sprint 06 next) |
-| v0.7 | Operations and investigations (Sprints 07–08) |
+| v0.6 | Enterprise intelligence (Sprint 05) |
+| v0.7 | Entity explorer (Sprint 06 implemented locally; Sprints 07–08 next) |
 | v0.8 | Agent-ready OS (Sprints 09–10) |
 | v0.9 | Integration-ready product (Sprints 11–12) |
 | v1.0 | Validated Azure + Microsoft Foundry integration (**outside** these twelve local sprints) |

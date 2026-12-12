@@ -5,6 +5,7 @@ text. No workspace timezone is invented. Ordered numeric comparisons use Decimal
 """
 from __future__ import annotations
 
+import math
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any, Optional
@@ -59,18 +60,22 @@ def parse_decimal(value: Any) -> Optional[Decimal]:
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, Decimal):
-        return value
+        return value if value.is_finite() else None
     if isinstance(value, int):
         return Decimal(value)
     if isinstance(value, float):
-        return Decimal(str(value))
+        if not math.isfinite(value):
+            return None
+        parsed = Decimal(str(value))
+        return parsed if parsed.is_finite() else None
     text = str(value).strip().replace(" ", "").replace(",", ".")
     if not text:
         return None
     try:
-        return Decimal(text)
+        parsed = Decimal(text)
     except (InvalidOperation, ValueError):
         return None
+    return parsed if parsed.is_finite() else None
 
 
 def apply_typed_filter(
@@ -94,7 +99,7 @@ def apply_typed_filter(
             return False
         return str(expected).lower() in str(value).lower()
     if operator in {"eq", "neq"}:
-        equal = _canonical(value, kind) == _canonical(expected, kind)
+        equal = values_equal(value, expected, kind)
         return equal if operator == "eq" else not equal
     left = _ordered(value, kind)
     right = _ordered(expected, kind)
@@ -111,13 +116,35 @@ def apply_typed_filter(
     return False
 
 
+def values_equal(left: Any, right: Any, kind: str) -> bool:
+    """Equality for filters and grouping. Decimals compare numerically; identifiers stay textual."""
+    if kind in {"decimal", "integer"}:
+        ordered_left = _ordered(left, kind)
+        ordered_right = _ordered(right, kind)
+        if ordered_left is not None and ordered_right is not None:
+            return ordered_left == ordered_right
+    return _canonical(left, kind) == _canonical(right, kind)
+
+
+def sort_tuple(value: Any, *, semantic_type: str | None = None, inferred_type: str | None = None) -> tuple[int, Any]:
+    kind = value_kind(semantic_type=semantic_type, inferred_type=inferred_type)
+    if cell_key(value) is None:
+        return (1, "")
+    ordered = _ordered(value, kind)
+    if ordered is not None:
+        return (0, ordered)
+    return (0, _canonical(value, kind))
+
+
 def _canonical(value: Any, kind: str) -> str:
     if kind == "integer":
         parsed = _parse_int(value)
         return str(parsed) if parsed is not None else str(value).strip()
     if kind == "decimal":
         parsed = parse_decimal(value)
-        return format(parsed, "f") if parsed is not None else str(value).strip()
+        if parsed is None:
+            return str(value).strip()
+        return format(parsed.normalize(), "f")
     if kind == "boolean":
         parsed = _parse_bool(value)
         if parsed is None:

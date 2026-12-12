@@ -22,6 +22,7 @@ AnalyticalStatus = Literal[
     "unverified_mapping",
     "filter_incompatible",
     "mixed_currency",
+    "unresolved_currency",
     "limit_exceeded",
 ]
 

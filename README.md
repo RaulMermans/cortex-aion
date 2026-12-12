@@ -8,7 +8,7 @@ RetailSur is the first enterprise implementation and the primary product workspa
 
 Azure (Track A) is the data execution engine. Microsoft Foundry (Track B) is the agent execution engine. This repository is Track C — the application and integration layer.
 
-> **Status — v0.6.0 Intelligence (Sprint 05):** published semantic metrics execute locally against pinned datasets. Horizon KPIs are calculated; RetailSur remains unconnected. Ontology, Data Hub and the workspace engine remain. **v0.3 Enterprise Lakehouse** remains documented; cloud re-execution is pending. Kafka, Airflow and Foundry agents are not deployed.
+> **Status — v0.7.0 Entity Explorer (Sprint 06):** published business objects can be listed, opened and related through the generic explorer. Intelligence from Sprint 05 remains. RetailSur stays unconnected. **v0.3 Enterprise Lakehouse** remains documented; cloud re-execution is pending. Kafka, Airflow and Foundry agents are not deployed.
 
 Agent instructions: [`AGENTS.md`](AGENTS.md) · Roadmap: [`ROADMAP.md`](ROADMAP.md) · Capability honesty: [`docs/MOCKED_VS_LIVE.md`](docs/MOCKED_VS_LIVE.md)
 
@@ -27,6 +27,9 @@ Agent instructions: [`AGENTS.md`](AGENTS.md) · Roadmap: [`ROADMAP.md`](ROADMAP.
 | Intelligence / semantic analytics | Implemented — bounded local execution of published metrics |
 | Horizon BI | Implemented — synthetic fixture calculations with provenance |
 | RetailSur BI | Unavailable — definitions and descriptors only; no live KPIs |
+| Entity Explorer | Implemented — published objects, relationships, segments, object search |
+| Horizon CRM-style exploration | Implemented — generic components over Guest, Property, Booking, Service, Service transaction |
+| RetailSur entity browsing | Unavailable — published definitions; datasets registered, not connected |
 | RetailSur Data Hub descriptors | Registered, not connected — original files are not stored |
 | Health, status, capabilities APIs | Implemented |
 | DataProvider / AgentProvider contracts | Implemented (Foundry: unavailable) |

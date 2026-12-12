@@ -25,7 +25,10 @@
 | Metric execution / BI | available (local, bounded) | synthetic_demo / historical_documented | `/w/{slug}/intelligence`, `/overview` |
 | Horizon published metrics | available | synthetic_demo | calculated from seeded fixtures |
 | RetailSur published metrics | unavailable / definition-only | historical_documented | awaiting authorized Azure data |
-| CRM editors | unavailable | planned | empty routes |
+| Entity Explorer | available (local, published revisions) | synthetic_demo / historical_documented | `/w/{slug}/customers` |
+| Horizon entity records | available | synthetic_demo | generic explorer over seeded fixtures |
+| RetailSur entity records | unavailable | historical_documented | definitions listed; Azure not queried |
+| CRM write-back | unavailable | planned | out of scope |
 | ADF / Databricks execution | external | Track A | not started by this app |
 
 Silent fallback from Azure to demo is a **defect**. Failed workspace requests must not substitute another workspace.

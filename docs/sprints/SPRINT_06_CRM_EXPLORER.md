@@ -1,29 +1,33 @@
-# Sprint 06 — CRM & Enterprise Entity Explorer
+# Sprint 06 — CRM Intelligence & Universal Enterprise Entity Explorer
 
 ## Objective
 
-Flexible entity exploration (read-first) over ontology objects.
+Build a persistent, workspace-aware, read-first enterprise object explorer over published ontology revisions. A customer is one business object, not a hardcoded platform assumption.
 
 ## Scope
 
-Customers (and generic entity) explorer, search, record pane using the context panel.
+- Entity discovery, semantic record tables, stable record URLs.
+- Direct and inverse one-hop relationship navigation.
+- Contextual metrics reused from Intelligence (Sprint 05).
+- Evidence-based activity timelines from mapped date properties.
+- Saved entity segments and bounded workspace object search.
+- Future Aion Agent entity-context contract (no Foundry runtime).
+- Horizon demonstration; RetailSur honest unavailable/unconnected states.
+
+NYC 311 remains legacy academic functionality and is **not** part of this explorer. There is no agency-as-entity demonstration.
 
 ## Dependencies
 
-Sprints 04–05.
-
-## Tasks
-
-List/detail API; NYC 311 agency-as-entity demo; RetailSur customers only if a licensed local fixture exists.
+Sprints 04–05 (ontology, published revisions, Intelligence).
 
 ## Deliverables
 
-Explorer UI, tests.
+`app/entities/` API, Entity Explorer UI at `/w/{slug}/customers`, Alembic `0005_entities`, ADR-011, tests and evidence.
 
 ## Acceptance
 
-Navigate entities without edit-write to Azure; empty when no objects.
+Operators can browse published entities, open records, follow declared relationships, inspect scoped metrics and save segments locally, without Azure credentials or CRM write-back.
 
 ## Exclusions
 
-Full CRM write-back, email sync, Attio clone.
+Azure connectors, CRM write-back, record create/edit/delete, email/marketing, multi-hop graphs, Elasticsearch, agent conversations, production authentication.

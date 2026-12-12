@@ -4,32 +4,32 @@ Compact operational handoff. Overwrite in place; do not append a transcript.
 
 ## Current sprint
 
-Sprint 05 — Business Intelligence Engine (complete; merging into `main`)
+Sprint 06 — CRM Intelligence & Enterprise Entity Explorer (complete locally; PR next)
 
 ## Current task
 
-Handoff. Next implementation sprint is 06 (CRM explorer), not started.
+Handoff after PR. Next implementation sprint is 07 (Data Operations), not started.
 
 ## Decisions
 
-- Published snapshots only for analytics and semantic context (ADR-010).
-- `definition_only` metrics never execute.
-- Local bounded provider; Azure/Databricks stubs unavailable.
-- Saved views pin ontology revision + query JSON.
-- SVG charts; no extra visualization dependency.
-- ISO weeks (Monday); source calendar dates.
+- Read-first explorer over published revisions only (ADR-011).
+- Module id `customers` retained; display name **Entities**.
+- SQLite stores segments and presentation prefs, not source records.
+- One-hop declared relationships; Intelligence reused for contextual metrics.
+- Historical RetailSur placeholders stay non-executable by workspace + slug, without reading draft metric rows.
 
 ## Completed
 
-- Semantic corrections, metric engine, Overview KPIs, Intelligence workspace, saved views, export.
-- Local verification: pytest 63 passed; lint/typecheck/build; Playwright including two Intelligence journeys.
-- Evidence: `evidence/sprint-05/` and `docs/sprints/SPRINT_05_COMPLETION_REPORT.md`.
-- Baseline: `origin/main` after Sprint 04 CI record (`e02fda8`).
-- Remote CI on `3b42a09`: push run `48956334994` and PR run `48956340900`, backend/frontend/smoke success.
+- Sprint 05 baseline `8668cb0`; merge CI `48962621770` success.
+- Pre-flight semantic/analytical corrections.
+- Entity API, explorer UI, segments, search, agent context.
+- Local verification: pytest 67 passed; lint/typecheck/build; Playwright 23 passed including two Entity Explorer journeys.
+- Evidence: `evidence/sprint-06/` and `docs/sprints/SPRINT_06_COMPLETION_REPORT.md`.
 
 ## Remaining
 
-- Sprint 06 implementation (do not start here).
+- Inspect remote CI after the PR is opened.
+- Sprint 07 implementation (do not start here).
 
 ## Blockers
 
@@ -37,4 +37,4 @@ None.
 
 ## Next action
 
-Execute Sprint 06 per `docs/sprints/SPRINT_06_CRM_EXPLORER.md` only when that sprint is authorized.
+Start Sprint 07 only when that sprint is authorized. Consume published entity records; do not rebuild the explorer.

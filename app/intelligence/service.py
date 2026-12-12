@@ -205,7 +205,7 @@ class IntelligenceService:
             base.ontology_revision_id = context.ontology_revision_id
             base.message = "Metric is not present in the selected published revision."
             return base
-        metric = self.ontology._overlay_incomplete_metric(metric)
+        metric = self.ontology._published_metric_view(metric, workspace.id)
         entity = next((item for item in context.entities if item.get("id") == metric.get("entity_type_id")), None)
         base.metric_name = metric.get("name")
         base.metric_slug = metric.get("slug")
@@ -313,13 +313,31 @@ class IntelligenceService:
         currency_prop = metric.get("currency_property_id")
         if currency_prop:
             col = column_by_prop.get(currency_prop)
-            codes = {cell_key(row.get(col)) for row in filtered if col and cell_key(row.get(col))}
-            if len(codes) > 1:
-                base.status = "mixed_currency"
-                base.message = f"Qualifying rows mix currencies {sorted(codes)}. Mixed currencies are not aggregated."
+            present: set[str] = set()
+            missing = 0
+            for row in filtered:
+                code = cell_key(row.get(col)) if col else None
+                if code is None:
+                    missing += 1
+                else:
+                    present.add(code)
+            if missing and present:
+                base.status = "unresolved_currency"
+                base.message = (
+                    "Qualifying rows mix known currency codes with missing or unknown currencies. "
+                    "They are not aggregated as a single monetary amount."
+                )
                 return base
-            if len(codes) == 1:
-                currency = next(iter(codes))
+            if missing and not present:
+                base.status = "unresolved_currency"
+                base.message = "Monetary rows have no currency code. A currency is not invented."
+                return base
+            if len(present) > 1:
+                base.status = "mixed_currency"
+                base.message = f"Qualifying rows mix currencies {sorted(present)}. Mixed currencies are not aggregated."
+                return base
+            if len(present) == 1:
+                currency = next(iter(present))
                 base.currency = currency
         measure_id = metric.get("measure_property_id")
         measure_name = column_by_prop.get(measure_id) if measure_id else None
@@ -483,7 +501,7 @@ class IntelligenceService:
         metric = next((item for item in context.metrics if item.get("id") == query.metric_id), None)
         if metric is None:
             raise InvalidAnalyticalQuery("Metric is not present in the selected published revision.")
-        metric = self.ontology._overlay_incomplete_metric(metric)
+        metric = self.ontology._published_metric_view(metric, workspace.id)
         if metric.get("definition_status") == "definition_only":
             raise InvalidAnalyticalQuery("Definition-only metrics have no qualifying source records.")
         entity = next((item for item in context.entities if item.get("id") == metric.get("entity_type_id")), None)
@@ -503,6 +521,12 @@ class IntelligenceService:
         if error:
             raise InvalidAnalyticalQuery(error[1])
         columns, _missing = self._property_columns(properties, records)
+        required_ids = [item.property_id for item in resolved]
+        if query.date_property_id:
+            required_ids.append(query.date_property_id)
+        required_ids.extend(query.group_by_property_ids)
+        if any(prop_id not in columns for prop_id in required_ids):
+            raise InvalidAnalyticalQuery("A required property is not mapped on the published entity.")
         qualifying = []
         for row in records:
             if not self._row_matches(row, resolved, properties, columns):

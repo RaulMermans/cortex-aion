@@ -48,6 +48,15 @@ Sprint 02 is a local developer workspace with a **server-controlled local identi
 - Published revisions are snapshots; later draft edits do not rewrite them.
 - User-authored names and descriptions in the semantic context contract are untrusted data, not system instructions.
 
+## Entity explorer controls (Sprint 06)
+
+- Entity and related-record queries are workspace-scoped and resolve only inside the selected published revision.
+- Record identities are confirmed ontology identities, not client-invented keys. Related navigation cannot cross workspaces.
+- Saved segments store filters and property ids, not copies of enterprise rows. Viewers cannot create or delete segments.
+- Object search is bounded and uses mapped identity/display properties only.
+- Agent context is assembled server-side; browser-supplied workspace or record references are not trusted as authorization.
+- Local authorization is not production multi-tenant security.
+
 Local development still has no production authentication.
 
 ## Workspace isolation

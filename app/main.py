@@ -15,6 +15,7 @@ from app.config import APP_VERSION, load_settings
 from app.db.session import reset_engine
 from app.routers import router as v1_router, run_legacy_investigation
 from app.datasets.router import router as dataset_router
+from app.entities.router import router as entity_router
 from app.intelligence.router import router as intelligence_router
 from app.ontology.router import router as ontology_router
 from app.workspaces.router import router as workspace_router
@@ -56,6 +57,7 @@ app.include_router(workspace_router)
 app.include_router(dataset_router)
 app.include_router(ontology_router)
 app.include_router(intelligence_router)
+app.include_router(entity_router)
 
 
 @app.get("/", include_in_schema=False)

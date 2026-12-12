@@ -18,8 +18,9 @@ Prefer a small, meaningful suite over repetitive tests. Cover critical behaviour
 | Migrations | `tests/test_migration_data_hub.py` | Upgrade from Sprint 02 schema through ontology |
 | Ontology | `tests/test_ontology.py` | Persistence, Horizon identity, invalid defs, version remap, isolation |
 | Intelligence | `tests/test_intelligence.py` | Published context, Horizon reference metrics, grouping, unavailable states, saved views |
+| Entities | `tests/test_entities.py` | Record resolution, relationships, scoped metrics, segments, pre-flight semantics |
 | Frontend static | `apps/web` npm scripts | lint, typecheck, production build |
-| Smoke / e2e | `apps/web/e2e` | Workspaces, Data Hub, Ontology, Intelligence journeys |
+| Smoke / e2e | `apps/web/e2e` | Workspaces, Data Hub, Ontology, Intelligence, Entity Explorer journeys |
 
 Tests use isolated temporary SQLite files. CI verifies Alembic upgrade/downgrade/upgrade.
 
