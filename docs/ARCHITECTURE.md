@@ -13,7 +13,7 @@
    ADF · ADLS · Databricks          native Aion Agent
 ```
 
-## Sprint 02–06 components
+## Sprint 02–07 components
 
 - **`apps/web`**: workspace-scoped OS shell (`/w/{slug}/…`). Talks only to the local API.
 - **`app`**: FastAPI. Domain logic in `app/domain.py`. Application state in SQLite via `app/db/`, `app/workspaces/`, `app/datasets/` and `app/ontology/`. Platform routers under `/api/v1/*`.
@@ -21,6 +21,7 @@
 - **Ontology**: workspace-scoped entity types, version-pinned mappings, relationships, metric definitions, validation and published revisions (ADR-009). Graph UI uses React Flow.
 - **Intelligence**: bounded local execution of published metrics (`app/intelligence/`), Overview KPIs and saved analytical views (ADR-010). Azure/Databricks providers are explicit stubs.
 - **Entities**: read-first explorer (`app/entities/`) over published identity, mappings and one-hop relationships (ADR-011). Saved segments are query configuration only.
+- **Operations**: read-only pipeline catalog, run evidence, lineage, quality aggregation, freshness and alerts (`app/operations/`, ADR-012). Azure Monitor stub does not call Azure.
 - **Providers**: `app/providers/` — process-level NYC 311 adapter (legacy) plus workspace-scoped resolver. Agent remains Foundry `not_configured`.
 - **`azure/`**: Track A definitions. The product does not execute them.
 
@@ -37,10 +38,11 @@
 | Web | `/api/v1/workspaces/{id}/ontology…` | Business ontology |
 | Web | `/api/v1/workspaces/{id}/intelligence…` | Metric query, drill-down, saved views |
 | Web | `/api/v1/workspaces/{id}/entities…` | Published entity records, relationships, segments, search |
+| Web | `/api/v1/workspaces/{id}/operations…` | Pipelines, runs, lineage, quality, freshness, alerts, context |
 | Web / tests | `GET /api/v1/investigations/nyc311` | Investigation report |
 | Legacy | `GET /api/investigation` | Same report as nyc311 |
 | Legacy | `GET /legacy` | Original `index.html` |
 
 ## What is not in the process
 
-No PostgreSQL, Redis, Kafka, Kubernetes, vector DB, graph database, or LLM client in the default runtime. SQLite holds application state only (ADR-006, ADR-007, ADR-008, ADR-009).
+No PostgreSQL, Redis, Kafka, Kubernetes, vector DB, graph database, or LLM client in the default runtime. SQLite holds application state only (ADR-006, ADR-007, ADR-008, ADR-009, ADR-012).

@@ -429,3 +429,100 @@ class EntitySegmentRecord(Base):
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="active")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class PipelineDefinitionRecord(Base):
+    """Application catalog of known operational processes. Does not grant execution rights."""
+
+    __tablename__ = "pipeline_definitions"
+    __table_args__ = (UniqueConstraint("workspace_id", "seed_key", name="uq_pipeline_seed"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    provider_kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    category: Mapped[str] = mapped_column(String(40), nullable=False)
+    external_reference: Mapped[Optional[str]] = mapped_column(String(240), nullable=True)
+    source_assets_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    output_assets_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    topology_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    provenance_kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    provenance_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="active", index=True)
+    seed_key: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    archived_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class PipelineRunRecord(Base):
+    __tablename__ = "pipeline_runs"
+    __table_args__ = (UniqueConstraint("workspace_id", "run_key", name="uq_pipeline_run_key"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    pipeline_id: Mapped[str] = mapped_column(ForeignKey("pipeline_definitions.id"), nullable=False, index=True)
+    run_key: Mapped[str] = mapped_column(String(80), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    duration_ms: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    stages_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    input_stats_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    output_stats_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    quality_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    limitations_json: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    provenance_kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    provenance_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    source_reference: Mapped[Optional[str]] = mapped_column(String(240), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class OperationalObservationRecord(Base):
+    __tablename__ = "operational_observations"
+    __table_args__ = (UniqueConstraint("workspace_id", "seed_key", name="uq_observation_seed"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    category: Mapped[str] = mapped_column(String(40), nullable=False)
+    resource_kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    resource_id: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    severity: Mapped[str] = mapped_column(String(16), nullable=False, default="info")
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    observed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    value_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    provenance_kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    evidence_reference: Mapped[Optional[str]] = mapped_column(String(240), nullable=True)
+    seed_key: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class FreshnessPolicyRecord(Base):
+    __tablename__ = "freshness_policies"
+    __table_args__ = (UniqueConstraint("workspace_id", "dataset_id", name="uq_freshness_dataset"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    dataset_id: Mapped[str] = mapped_column(ForeignKey("datasets.id"), nullable=False, index=True)
+    basis: Mapped[str] = mapped_column(String(40), nullable=False)
+    expected_interval_seconds: Mapped[int] = mapped_column(Integer, nullable=False)
+    warning_threshold_seconds: Mapped[int] = mapped_column(Integer, nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class OperationalAlertAckRecord(Base):
+    """Acknowledgement of a derived operational alert. Does not resolve the condition."""
+
+    __tablename__ = "operational_alert_acks"
+    __table_args__ = (UniqueConstraint("workspace_id", "alert_id", name="uq_alert_ack"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    alert_id: Mapped[str] = mapped_column(String(80), nullable=False)
+    acknowledged_by: Mapped[str] = mapped_column(String(64), nullable=False)
+    acknowledged_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)

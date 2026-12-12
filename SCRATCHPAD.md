@@ -4,32 +4,31 @@ Compact operational handoff. Overwrite in place; do not append a transcript.
 
 ## Current sprint
 
-Sprint 06 — CRM Intelligence & Enterprise Entity Explorer (complete locally; PR next)
+Sprint 07 — Data Operations Center (complete locally; PR pending CI inspection)
 
 ## Current task
 
-Handoff after PR. Next implementation sprint is 07 (Data Operations), not started.
+Handoff. Next implementation sprint is 08 (Investigations), not started.
 
 ## Decisions
 
-- Read-first explorer over published revisions only (ADR-011).
-- Module id `customers` retained; display name **Entities**.
-- SQLite stores segments and presentation prefs, not source records.
-- One-hop declared relationships; Intelligence reused for contextual metrics.
-- Historical RetailSur placeholders stay non-executable by workspace + slug, without reading draft metric rows.
+- Read-only operational catalog (ADR-012). No pipeline execution.
+- Evidence provenance is separate from run status.
+- Quality Center reuses Data Hub contracts and profiles.
+- `data.operations` no longer gates Pipelines/Quality on Azure connectivity.
 
 ## Completed
 
-- Sprint 05 baseline `8668cb0`; merge CI `48962621770` success.
-- Pre-flight semantic/analytical corrections.
-- Entity API, explorer UI, segments, search, agent context.
-- Local verification: pytest 67 passed; lint/typecheck/build; Playwright 23 passed including two Entity Explorer journeys.
-- Evidence: `evidence/sprint-06/` and `docs/sprints/SPRINT_06_COMPLETION_REPORT.md`.
+- Related-record unavailable/direction/cardinality corrections.
+- Operational models, migration `0006_operations`, seed of RetailSur historical and Horizon local/synthetic evidence.
+- Pipelines, Quality, Lineage UIs.
+- Lean tests: 5 operations scenarios; two Playwright journeys.
+- Docs and ADR-012.
 
 ## Remaining
 
-- Inspect remote CI after the PR is opened.
-- Sprint 07 implementation (do not start here).
+- Sprint 08 implementation (do not start here).
+- Remote CI inspection after push.
 
 ## Blockers
 
@@ -37,4 +36,4 @@ None.
 
 ## Next action
 
-Start Sprint 07 only when that sprint is authorized. Consume published entity records; do not rebuild the explorer.
+Start Sprint 08 only when authorized. Consume `GET .../operations/context`; do not rebuild operational services.

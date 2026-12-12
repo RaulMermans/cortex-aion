@@ -78,6 +78,12 @@ export function DatasetDetailView({ datasetId }: { datasetId: string }) {
           <Badge tone={connected ? "accent" : "warn"}>{availabilityLabel(dataset.availability)}</Badge>
           <Badge>{dataset.provenance_kind.replaceAll("_", " ")}</Badge>
           <Badge>{dataset.status}</Badge>
+          <Link
+            href={workspaceHref(workspace.slug, "data/quality")}
+            className="text-sm text-[var(--accent)] hover:underline"
+          >
+            Lineage and quality
+          </Link>
         </div>
       </header>
       {dataset.warnings.map((warning) => (

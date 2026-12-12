@@ -21,6 +21,12 @@
 
 Python `logging` at `LOG_LEVEL`. Investigation failures log `type(exc).__name__` only.
 
+## Data Operations
+
+- `GET /api/v1/workspaces/{id}/operations/overview|pipelines|quality|lineage|freshness|alerts|providers|context`
+- Evidence is evaluated on request. There is no background monitor, mailer or Slack notifier.
+- Pipeline execution, retry and cancel are out of scope.
+
 ## Non-goals
 
 No production runbooks, no AKS, no deployment.

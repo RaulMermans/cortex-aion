@@ -14,7 +14,7 @@ Sprint specifications: `docs/sprints/`. This file is the overview; sprint docs a
 | v0.4 | Platform foundation (Sprint 01) |
 | v0.5 | Business data core (Sprints 02–04) |
 | v0.6 | Enterprise intelligence (Sprint 05) |
-| v0.7 | Entity explorer (Sprint 06 implemented locally; Sprints 07–08 next) |
+| v0.7 | Entity explorer (Sprint 06) and Data Operations (Sprint 07 implemented locally; Sprint 08 next) |
 | v0.8 | Agent-ready OS (Sprints 09–10) |
 | v0.9 | Integration-ready product (Sprints 11–12) |
 | v1.0 | Validated Azure + Microsoft Foundry integration (**outside** these twelve local sprints) |
@@ -29,7 +29,7 @@ Sprint specifications: `docs/sprints/`. This file is the overview; sprint docs a
 | 04 | Business Ontology Engine | Object types, links, semantic properties — dataset-agnostic (implemented) |
 | 05 | Business Intelligence Engine | Semantic metrics, governed views, no hardcoded RetailSur KPIs |
 | 06 | CRM & Enterprise Entity Explorer | Flexible entity exploration (Attio-like), read-first |
-| 07 | Data Operations Center | Pipeline status surfaces, quality, freshness — consuming Track A outputs |
+| 07 | Data Operations Center | Pipeline status surfaces, quality, freshness — consuming Track A outputs (implemented locally) |
 | 08 | Business Investigations & Decision Center | Generalize NYC 311 investigation pattern |
 | 09 | Aion Agent Experience | Conversation UX + simulated provider; Foundry contract unchanged |
 | 10 | Agent Actions & Governance | Proposed actions, approvals, audit — no local tool runtime |

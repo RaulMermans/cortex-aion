@@ -292,6 +292,12 @@ def test_module_registry_marks_data_hub_implemented():
         assert hub_h["availability"] == "enabled"
         ont_h = next(item for item in horizon["modules"] if item["id"] == "data.ontology")
         assert ont_h["availability"] == "enabled"
+        pipelines = next(item for item in retail["modules"] if item["id"] == "data.pipelines")
+        quality = next(item for item in retail["modules"] if item["id"] == "data.quality")
+        assert pipelines["implementation_status"] == "implemented"
+        assert quality["availability"] == "enabled"
+        h_pipe = next(item for item in horizon["modules"] if item["id"] == "data.pipelines")
+        assert h_pipe["availability"] == "enabled"
 
 
 def test_openapi_includes_dataset_routes():

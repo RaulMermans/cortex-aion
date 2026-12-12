@@ -10,6 +10,8 @@ import { DataHubApp } from "@/components/data-hub/data-hub-app";
 import { OntologyApp } from "@/components/ontology/ontology-app";
 import { IntelligenceApp } from "@/components/intelligence/intelligence-app";
 import { EntityExplorer } from "@/components/entities/entity-explorer";
+import { PipelinesApp } from "@/components/operations/pipelines-app";
+import { QualityApp } from "@/components/operations/quality-app";
 import { findModuleByRoute, workspaceHref } from "@/lib/modules";
 
 const SPRINT_HINT: Record<string, string> = {
@@ -108,6 +110,12 @@ export function ModuleScreen({ route }: { route: string }) {
   }
   if (entry.id === "customers" && entry.availability === "enabled") {
     return <EntityExplorer route={route} />;
+  }
+  if (entry.id === "data.pipelines" && entry.availability === "enabled") {
+    return <PipelinesApp route={route} />;
+  }
+  if (entry.id === "data.quality" && entry.availability === "enabled") {
+    return <QualityApp route={route} />;
   }
   return (
     <EmptyState

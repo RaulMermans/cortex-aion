@@ -24,6 +24,8 @@ python scripts/migrate.py
 - Ontology: `/w/{slug}/data/ontology` (React Flow graph; `@xyflow/react`)
 - Intelligence: `/w/{slug}/intelligence` (published metrics; SVG charts, no extra chart library)
 - Entities: `/w/{slug}/customers` (published business objects; record URLs under `{entitySlug}/{identity}`)
+- Pipelines: `/w/{slug}/data/pipelines`
+- Data Quality: `/w/{slug}/data/quality`
 
 Separate processes:
 

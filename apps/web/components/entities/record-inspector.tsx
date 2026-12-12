@@ -120,7 +120,7 @@ export function RecordInspector({
                     </p>
                     <p className="text-[11px] text-[var(--muted)]">
                       {item.cardinality.replaceAll("_", " ")}
-                      {item.related_count != null ? ` · ${item.related_count}` : ""}
+                      {item.related_count != null ? ` · ${item.related_count}` : item.status === "ok" ? "" : " · count unknown"}
                     </p>
                   </div>
                   <Button

@@ -19,8 +19,9 @@ Prefer a small, meaningful suite over repetitive tests. Cover critical behaviour
 | Ontology | `tests/test_ontology.py` | Persistence, Horizon identity, invalid defs, version remap, isolation |
 | Intelligence | `tests/test_intelligence.py` | Published context, Horizon reference metrics, grouping, unavailable states, saved views |
 | Entities | `tests/test_entities.py` | Record resolution, relationships, scoped metrics, segments, pre-flight semantics |
+| Operations | `tests/test_operations.py` | Historical evidence, quality aggregation, lineage isolation, freshness/alerts, related-record regressions |
 | Frontend static | `apps/web` npm scripts | lint, typecheck, production build |
-| Smoke / e2e | `apps/web/e2e` | Workspaces, Data Hub, Ontology, Intelligence, Entity Explorer journeys |
+| Smoke / e2e | `apps/web/e2e` | Workspaces, Data Hub, Ontology, Intelligence, Entity Explorer, Data Operations journeys |
 
 Tests use isolated temporary SQLite files. CI verifies Alembic upgrade/downgrade/upgrade.
 
