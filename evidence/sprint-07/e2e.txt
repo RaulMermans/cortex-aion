@@ -1,0 +1,2 @@
+cd apps/web && CI=1 npm run test:e2e
+25 passed (including two Sprint 07 Data Operations journeys)

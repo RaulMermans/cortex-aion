@@ -62,6 +62,15 @@ class Nyc311DataProvider:
                 notes="Bounded local execution of published metric definitions. Azure aggregation is not connected.",
             ),
             Capability(
+                id="data.operations",
+                title="Data operations visibility",
+                state="available",
+                provenance="n/a",
+                notes=(
+                    "Local, historical and synthetic operational evidence. Live Azure telemetry is not connected."
+                ),
+            ),
+            Capability(
                 id="workspace.retailsur",
                 title="RetailSur enterprise lakehouse",
                 state="historical",

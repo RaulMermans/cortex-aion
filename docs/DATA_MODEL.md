@@ -1,8 +1,8 @@
 # Data model
 
-## Application models (Sprint 02–06)
+## Application models (Sprint 02–07)
 
-Pydantic HTTP models live in `app/schemas.py`, `app/workspaces/schemas.py`, `app/datasets/schemas.py`, `app/ontology/schemas.py` and `app/intelligence/schemas.py`. SQLAlchemy records live in `app/db/models.py`.
+Pydantic HTTP models live in `app/schemas.py`, `app/workspaces/schemas.py`, `app/datasets/schemas.py`, `app/ontology/schemas.py`, `app/intelligence/schemas.py`, `app/entities/schemas.py` and `app/operations/schemas.py`. SQLAlchemy records live in `app/db/models.py`.
 
 Workspace fields: `id`, `slug`, `name`, `description`, `industry`, `kind`, `status`, timestamps, `configuration_version`, visual settings, versioned `WorkspaceConfiguration`.
 
@@ -54,3 +54,15 @@ Workspace-scoped metadata (ADR-009). One ontology per workspace. Definitions do 
 | `EntitySegment` | Saved entity query configuration pinned to a published revision; no copied source rows |
 
 Published consumers use a selected revision, not the working draft. Analytics and entity exploration include provenance (revision, dataset version, content hash, provider).
+
+## Operations models (Sprint 07)
+
+| Record | Role |
+|---|---|
+| `PipelineDefinition` | Known process catalog; not an execution grant |
+| `PipelineRun` | Read-only run evidence with explicit provenance; unknown fields stay null |
+| `OperationalObservation` | Documented or observed facts (e.g. RetailSur reconciliation) |
+| `FreshnessPolicy` | Explicit dataset interval and timestamp basis |
+| `OperationalAlertAck` | Acknowledgement of a derived alert; does not clear the condition |
+
+Profiles, contract validations and ontology revisions are referenced, not duplicated. Evidence provenance: `locally_observed`, `historical_documented`, `synthetic_demonstration`, `verified_live`, `unavailable`.

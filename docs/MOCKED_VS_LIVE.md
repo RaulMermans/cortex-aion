@@ -29,6 +29,11 @@
 | Horizon entity records | available | synthetic_demo | generic explorer over seeded fixtures |
 | RetailSur entity records | unavailable | historical_documented | definitions listed; Azure not queried |
 | CRM write-back | unavailable | planned | out of scope |
+| Data Operations (pipelines, quality, lineage) | available | locally_observed / historical_documented / synthetic_demonstration | `/w/{slug}/data/pipelines`, `/w/{slug}/data/quality` |
+| RetailSur historical lakehouse run | historical | historical_documented | Operations catalog; timestamps unknown |
+| Horizon local onboarding run | available | locally_observed | seeded dataset versions |
+| Horizon synthetic failed run | demo | synthetic_demonstration | labelled; not an incident |
+| Live Azure ADF/Databricks/Monitor telemetry | unavailable | unavailable | provider stub; no SDK calls |
 | ADF / Databricks execution | external | Track A | not started by this app |
 
 Silent fallback from Azure to demo is a **defect**. Failed workspace requests must not substitute another workspace.

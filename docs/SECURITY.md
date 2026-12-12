@@ -57,6 +57,15 @@ Sprint 02 is a local developer workspace with a **server-controlled local identi
 - Agent context is assembled server-side; browser-supplied workspace or record references are not trusted as authorization.
 - Local authorization is not production multi-tenant security.
 
+## Operations controls (Sprint 07)
+
+- Pipeline, run, observation, freshness and alert resources are workspace-scoped.
+- Lineage cannot include nodes from another workspace.
+- Viewers inspect; editors/owners register pipeline metadata, set freshness policies and acknowledge alerts.
+- External pipeline references reject URLs, tokens and secret-like keys. The app does not execute them.
+- Operational metadata does not copy raw enterprise rows. Historical quarantine counts keep source references.
+- Agent operations context omits raw records. Author and system descriptions are untrusted.
+
 Local development still has no production authentication.
 
 ## Workspace isolation

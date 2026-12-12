@@ -74,6 +74,9 @@ def test_upgrade_from_sprint_02_preserves_workspaces(tmp_path, monkeypatch):
         "data_contracts",
         "ontologies",
         "ontology_entity_types",
+        "pipeline_definitions",
+        "pipeline_runs",
+        "freshness_policies",
     } <= tables
     with engine.begin() as conn:
         name = conn.execute(text("SELECT name FROM workspaces WHERE slug='keep-me'")).scalar_one()

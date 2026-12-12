@@ -171,7 +171,18 @@ class EntityService:
         rows = self._rows_for_identity(resolved, record_identity)
         if len(rows) != 1:
             raise InvalidEntityQuery("Related records require a unique, confirmed identity.")
-        summary, related_rows, other = self._related_rows(workspace.id, context, entity, resolved, rows[0], request.relationship_id, request.direction)
+        summary, related_rows, other = self._related_rows(
+            workspace.id, context, entity, resolved, rows[0], request.relationship_id, request.direction
+        )
+        if summary.related_count is None or summary.status not in {"ok"}:
+            return RelatedQueryResponse(
+                relationship=summary,
+                records=[],
+                page=request.page,
+                page_size=request.page_size,
+                total=None,
+                warnings=summary.warnings,
+            )
         other_resolved = self._load_entity_rows(workspace.id, context, other)
         filtered = related_rows
         if request.search:
@@ -834,6 +845,8 @@ class EntityService:
         rel = next((item for item in context.relationships or [] if item.get("id") == relationship_id), None)
         if rel is None:
             raise InvalidEntityQuery("Relationship is not present in the published revision.")
+        if rel.get("status") == "archived":
+            raise InvalidEntityQuery("Archived relationships cannot be navigated.")
         inferred = direction
         if inferred is None:
             if rel["source_entity_type_id"] == entity["id"]:
@@ -842,6 +855,12 @@ class EntityService:
                 inferred = "inverse"
             else:
                 raise InvalidEntityQuery("Relationship does not involve this entity.")
+        elif inferred == "forward" and rel["source_entity_type_id"] != entity["id"]:
+            raise InvalidEntityQuery("Forward navigation is not valid for this entity on the published relationship.")
+        elif inferred == "inverse" and rel["target_entity_type_id"] != entity["id"]:
+            raise InvalidEntityQuery("Inverse navigation is not valid for this entity on the published relationship.")
+        elif inferred not in {"forward", "inverse"}:
+            raise InvalidEntityQuery("Relationship direction must be forward or inverse.")
         if inferred == "forward":
             other_id = rel["target_entity_type_id"]
             local_prop_id = rel["source_property_id"]
@@ -891,6 +910,8 @@ class EntityService:
             warnings.append("Declared one-to-one cardinality is violated by multiple related records.")
         if inferred == "forward" and cardinality == "many_to_one" and len(matches) > 1:
             warnings.append("Many-to-one navigation found multiple targets for one linking value.")
+        if inferred == "inverse" and cardinality == "one_to_many" and len(matches) > 1:
+            warnings.append("Inverse one-to-many navigation found multiple sources for one linking value.")
         summary = self._relationship_schema(rel, inferred, name, entity, other, other_published, len(matches), warnings)
         return summary, matches, other
 

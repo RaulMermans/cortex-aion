@@ -154,7 +154,7 @@ class RelatedQueryResponse(BaseModel):
     records: list[SemanticRecord]
     page: int
     page_size: int
-    total: int
+    total: Optional[int] = None
     warnings: list[str] = Field(default_factory=list)
 
 

@@ -13,6 +13,13 @@ export type ProvenanceKind =
   | "planned"
   | "n/a";
 
+export type EvidenceProvenance =
+  | "locally_observed"
+  | "historical_documented"
+  | "synthetic_demonstration"
+  | "verified_live"
+  | "unavailable";
+
 export type HealthResponse = {
   status: "ok";
   service: string;
@@ -802,7 +809,7 @@ export type RelatedQueryResponse = {
   records: SemanticRecord[];
   page: number;
   page_size: number;
-  total: number;
+  total: number | null;
   warnings: string[];
 };
 
@@ -869,4 +876,206 @@ export type WorkspaceCreatePayload = {
     short_label?: string;
   };
   enabled_modules?: string[];
+};
+
+export type EvidenceRef = {
+  provenance: EvidenceProvenance;
+  source: string | null;
+  notes: string | null;
+  details: Record<string, unknown>;
+};
+
+export type OpsAssetRef = {
+  kind: string;
+  id?: string | null;
+  name: string;
+  slug?: string | null;
+  notes?: string | null;
+};
+
+export type PipelineSummary = {
+  id: string;
+  workspace_id: string;
+  name: string;
+  description: string | null;
+  provider_kind: string;
+  category: string;
+  external_reference: string | null;
+  provenance: EvidenceRef;
+  status: string;
+  latest_run_status: string | null;
+  latest_run_id: string | null;
+  latest_run_completed_at: string | null;
+  provider_availability: string;
+  source_assets: OpsAssetRef[];
+  output_assets: OpsAssetRef[];
+};
+
+export type PipelineTopology = {
+  nodes: { id: string; label: string; kind: string; description?: string | null }[];
+  edges: { id: string; source: string; target: string; dependency_type: string }[];
+  notes: string[];
+};
+
+export type PipelineDetail = PipelineSummary & {
+  topology: PipelineTopology;
+  limitations: string[];
+};
+
+export type PipelineRunSummary = {
+  id: string;
+  workspace_id: string;
+  pipeline_id: string;
+  pipeline_name: string;
+  run_key: string;
+  status: string;
+  started_at: string | null;
+  completed_at: string | null;
+  duration_ms: number | null;
+  provenance: EvidenceRef;
+  source_reference: string | null;
+};
+
+export type PipelineRunDetail = PipelineRunSummary & {
+  stages: { node_id: string; label: string; status: string; notes?: string | null }[];
+  input_stats: Record<string, unknown>;
+  output_stats: Record<string, unknown>;
+  quality_observations: Record<string, unknown>[];
+  limitations: string[];
+};
+
+export type LineageGraph = {
+  nodes: {
+    id: string;
+    kind: string;
+    label: string;
+    href: string | null;
+    provenance: EvidenceProvenance;
+    status: string | null;
+    details: Record<string, unknown>;
+  }[];
+  edges: { id: string; source: string; target: string; edge_type: string; label: string }[];
+  selected_id: string | null;
+  upstream: string[];
+  downstream: string[];
+  limitations: string[];
+  truncated: boolean;
+};
+
+export type QualityRuleResult = {
+  contract_id: string;
+  contract_name: string;
+  dataset_id: string;
+  dataset_name: string;
+  dataset_slug: string;
+  version_id: string | null;
+  rule_id: string;
+  kind: string;
+  column: string | null;
+  status: string;
+  violation_count: number | null;
+  evaluated_record_count: number | null;
+  evaluated_at: string | null;
+  evaluation_scope: string | null;
+  provenance: EvidenceProvenance;
+  source_reference: string | null;
+  description: string | null;
+};
+
+export type QuarantineEvidence = {
+  kind: string;
+  title: string;
+  record_count: number | null;
+  accessible: boolean;
+  provenance: EvidenceProvenance;
+  source_reference: string | null;
+  notes: string;
+  dataset_id: string | null;
+  hub_href: string | null;
+};
+
+export type QualityOverview = {
+  datasets_total: number;
+  datasets_with_profiles: number;
+  datasets_without_profiles: number;
+  contracts_defined: number;
+  latest_validations: number;
+  rules_evaluated: number;
+  rules_passed: number;
+  rules_failed: number;
+  rules_not_evaluated: number;
+  mapping_observations: number;
+  denominators: Record<string, string>;
+  rules: QualityRuleResult[];
+  quarantine: QuarantineEvidence[];
+  schema_changes: Record<string, unknown>[];
+  limitations: string[];
+};
+
+export type FreshnessStatus = {
+  dataset_id: string;
+  dataset_name: string;
+  dataset_slug: string;
+  policy_id: string | null;
+  state: string;
+  basis: string | null;
+  evaluated_at: string;
+  observed_at: string | null;
+  age_seconds: number | null;
+  expected_interval_seconds: number | null;
+  warning_threshold_seconds: number | null;
+  provenance: EvidenceProvenance;
+  notes: string;
+};
+
+export type OperationalAlert = {
+  id: string;
+  title: string;
+  severity: string;
+  category: string;
+  resource_kind: string;
+  resource_id: string | null;
+  resource_label: string | null;
+  evidence_reference: string | null;
+  evaluated_at: string | null;
+  provenance: EvidenceProvenance;
+  recommended_action: string;
+  acknowledged: boolean;
+  acknowledged_at: string | null;
+  acknowledged_by: string | null;
+  active: boolean;
+};
+
+export type ProviderHealthItem = {
+  id: string;
+  title: string;
+  implementation_status: string;
+  configuration_status: string;
+  connectivity: string;
+  last_observed: string | null;
+  provenance: EvidenceProvenance;
+  notes: string;
+};
+
+export type OperationsOverview = {
+  pipelines: number;
+  runs_with_evidence: number;
+  latest_outcomes: PipelineRunSummary[];
+  quality_failed_rules: number;
+  active_alerts: number;
+  freshness_unknown: number;
+  azure_live: boolean;
+  provenance_notes: string[];
+};
+
+export type OpsObservation = {
+  id: string;
+  category: string;
+  title: string;
+  description: string;
+  severity: string;
+  observed_at: string | null;
+  value: Record<string, unknown>;
+  provenance: string;
+  evidence_reference: string | null;
 };

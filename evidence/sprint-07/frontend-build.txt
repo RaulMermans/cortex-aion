@@ -1,0 +1,4 @@
+cd apps/web && npm run lint && npm run typecheck && npm run build
+lint: ok
+typecheck: ok
+next build: compiled successfully
