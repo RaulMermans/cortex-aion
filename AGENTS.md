@@ -41,7 +41,7 @@ Update `SCRATCHPAD.md` after each meaningful milestone. Keep documentation align
 
 | Path | Authority |
 |---|---|
-| `app/` | FastAPI application (v0.2 compatibility layer; platform, workspaces, Data Hub) |
+| `app/` | FastAPI application (v0.2 compatibility layer; platform, workspaces, Data Hub, ontology) |
 | `fixtures/synthetic/` | Notes for generated Horizon fixtures (generator in `app/datasets/horizon.py`) |
 | `apps/web/` | Next.js OS frontend |
 | `azure/` | Track A artifacts (ADF JSON, Databricks notebooks) — do not rewrite for product UX |
@@ -86,7 +86,17 @@ Tests: `python -m pytest -q` · `cd apps/web && npm run lint && npm run typechec
 
 ## Testing
 
-Testing starts in Sprint 01. Every behaviour change needs an automated check at the cheapest level that can fail. CI must not require Azure credentials. Do not claim remote CI passed unless a real GitHub Actions run was inspected.
+Prefer a small, meaningful test suite over large numbers of repetitive tests.
+
+- Test critical behaviours, not implementation details.
+- Use the cheapest appropriate testing level.
+- Reuse existing fixtures and helpers; parameterize related cases.
+- Avoid redundant unit, integration and E2E coverage of the same path.
+- Do not use test count as a success metric.
+- Do not introduce arbitrary coverage percentage targets.
+- Preserve existing meaningful regression tests.
+
+Every behaviour change needs an automated check at the cheapest level that can fail. CI must not require Azure credentials. Do not claim remote CI passed unless a real GitHub Actions run was inspected.
 
 ## Security and data
 

@@ -7,6 +7,7 @@ import { SettingsPanel } from "@/components/settings-panel";
 import { WorkspaceManager } from "@/components/workspaces/workspace-manager";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import { DataHubApp } from "@/components/data-hub/data-hub-app";
+import { OntologyApp } from "@/components/ontology/ontology-app";
 import { findModuleByRoute, workspaceHref } from "@/lib/modules";
 
 const SPRINT_HINT: Record<string, string> = {
@@ -14,7 +15,6 @@ const SPRINT_HINT: Record<string, string> = {
   customers: "06",
   commerce: "05",
   investigations: "08",
-  "data.ontology": "04",
   "data.pipelines": "07",
   "data.quality": "07",
   agent: "09",
@@ -99,6 +99,9 @@ export function ModuleScreen({ route }: { route: string }) {
   }
   if (entry.id === "data.hub" && entry.availability === "enabled") {
     return <DataHubApp route={route} />;
+  }
+  if (entry.id === "data.ontology" && entry.availability === "enabled") {
+    return <OntologyApp />;
   }
   return (
     <EmptyState

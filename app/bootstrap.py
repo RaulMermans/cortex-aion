@@ -6,6 +6,7 @@ from app.db.migrate import upgrade_head
 from app.db.session import init_engine, session_scope
 from app.security.local_identity import ensure_identity, resolve_local_identity
 from app.datasets.seed import seed_data_hub
+from app.ontology.seed import seed_ontologies
 from app.workspaces.seed import seed_development_workspaces
 
 
@@ -18,3 +19,4 @@ def bootstrap_application(settings: Settings) -> None:
         with session_scope() as session:
             seed_development_workspaces(session, identity)
             seed_data_hub(session, identity, settings)
+            seed_ontologies(session, identity, settings)

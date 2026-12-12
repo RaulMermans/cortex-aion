@@ -51,6 +51,7 @@ class WorkspaceRecord(Base):
     memberships: Mapped[list[MembershipRecord]] = relationship(back_populates="workspace")
     data_sources: Mapped[list["DataSourceRecord"]] = relationship(back_populates="workspace")
     datasets: Mapped[list["DatasetRecord"]] = relationship(back_populates="workspace")
+    ontologies: Mapped[list["OntologyRecord"]] = relationship(back_populates="workspace")
 
 
 class MembershipRecord(Base):
@@ -218,3 +219,157 @@ class DataContractValidationRecord(Base):
     version_id: Mapped[str] = mapped_column(ForeignKey("dataset_versions.id"), nullable=False, index=True)
     evaluated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     results_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+
+
+class OntologyRecord(Base):
+    __tablename__ = "ontologies"
+    __table_args__ = (UniqueConstraint("workspace_id", name="uq_ontology_workspace"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    current_revision: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    current_revision_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    seed_key: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    workspace: Mapped[WorkspaceRecord] = relationship(back_populates="ontologies")
+    entity_types: Mapped[list["EntityTypeRecord"]] = relationship(back_populates="ontology")
+    revisions: Mapped[list["OntologyRevisionRecord"]] = relationship(back_populates="ontology")
+
+
+class EntityTypeRecord(Base):
+    __tablename__ = "ontology_entity_types"
+    __table_args__ = (UniqueConstraint("ontology_id", "slug", name="uq_entity_slug"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    ontology_id: Mapped[str] = mapped_column(ForeignKey("ontologies.id"), nullable=False, index=True)
+    slug: Mapped[str] = mapped_column(String(64), nullable=False)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    plural_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    icon: Mapped[str] = mapped_column(String(32), nullable=False, default="layers")
+    identity_property_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    identity_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="active")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    ontology: Mapped[OntologyRecord] = relationship(back_populates="entity_types")
+    properties: Mapped[list["EntityPropertyRecord"]] = relationship(back_populates="entity_type")
+    dataset_mapping: Mapped[Optional["EntityDatasetMappingRecord"]] = relationship(
+        back_populates="entity_type",
+        uselist=False,
+    )
+
+
+class EntityPropertyRecord(Base):
+    __tablename__ = "ontology_entity_properties"
+    __table_args__ = (UniqueConstraint("entity_type_id", "slug", name="uq_property_slug"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    entity_type_id: Mapped[str] = mapped_column(ForeignKey("ontology_entity_types.id"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    slug: Mapped[str] = mapped_column(String(64), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    semantic_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_identifier: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    display_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    entity_type: Mapped[EntityTypeRecord] = relationship(back_populates="properties")
+    mapping: Mapped[Optional["PropertyMappingRecord"]] = relationship(back_populates="entity_property", uselist=False)
+
+
+class EntityDatasetMappingRecord(Base):
+    __tablename__ = "ontology_entity_dataset_mappings"
+    __table_args__ = (UniqueConstraint("entity_type_id", name="uq_entity_dataset"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    entity_type_id: Mapped[str] = mapped_column(ForeignKey("ontology_entity_types.id"), nullable=False)
+    dataset_id: Mapped[str] = mapped_column(ForeignKey("datasets.id"), nullable=False)
+    dataset_version_id: Mapped[str] = mapped_column(ForeignKey("dataset_versions.id"), nullable=False)
+    mapping_status: Mapped[str] = mapped_column(String(40), nullable=False, default="draft")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    entity_type: Mapped[EntityTypeRecord] = relationship(back_populates="dataset_mapping")
+
+
+class PropertyMappingRecord(Base):
+    __tablename__ = "ontology_property_mappings"
+    __table_args__ = (UniqueConstraint("entity_property_id", name="uq_property_mapping"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    entity_property_id: Mapped[str] = mapped_column(ForeignKey("ontology_entity_properties.id"), nullable=False)
+    dataset_id: Mapped[str] = mapped_column(ForeignKey("datasets.id"), nullable=False)
+    dataset_version_id: Mapped[str] = mapped_column(ForeignKey("dataset_versions.id"), nullable=False)
+    column_id: Mapped[str] = mapped_column(ForeignKey("dataset_columns.id"), nullable=False)
+    mapping_status: Mapped[str] = mapped_column(String(40), nullable=False, default="draft")
+
+    entity_property: Mapped[EntityPropertyRecord] = relationship(back_populates="mapping")
+
+
+class RelationshipTypeRecord(Base):
+    __tablename__ = "ontology_relationship_types"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    ontology_id: Mapped[str] = mapped_column(ForeignKey("ontologies.id"), nullable=False, index=True)
+    source_entity_type_id: Mapped[str] = mapped_column(ForeignKey("ontology_entity_types.id"), nullable=False)
+    target_entity_type_id: Mapped[str] = mapped_column(ForeignKey("ontology_entity_types.id"), nullable=False)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    inverse_name: Mapped[Optional[str]] = mapped_column(String(160), nullable=True)
+    cardinality: Mapped[str] = mapped_column(String(24), nullable=False)
+    source_property_id: Mapped[str] = mapped_column(ForeignKey("ontology_entity_properties.id"), nullable=False)
+    target_property_id: Mapped[str] = mapped_column(ForeignKey("ontology_entity_properties.id"), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="active")
+    validation_status: Mapped[str] = mapped_column(String(40), nullable=False, default="draft")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class MetricDefinitionRecord(Base):
+    __tablename__ = "ontology_metric_definitions"
+    __table_args__ = (UniqueConstraint("ontology_id", "slug", name="uq_metric_slug"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    ontology_id: Mapped[str] = mapped_column(ForeignKey("ontologies.id"), nullable=False, index=True)
+    entity_type_id: Mapped[str] = mapped_column(ForeignKey("ontology_entity_types.id"), nullable=False)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    slug: Mapped[str] = mapped_column(String(64), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    aggregation: Mapped[str] = mapped_column(String(24), nullable=False)
+    measure_property_id: Mapped[Optional[str]] = mapped_column(ForeignKey("ontology_entity_properties.id"), nullable=True)
+    filters_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    unit: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    currency_property_id: Mapped[Optional[str]] = mapped_column(ForeignKey("ontology_entity_properties.id"), nullable=True)
+    null_treatment: Mapped[str] = mapped_column(String(24), nullable=False, default="skip")
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="draft")
+    validation_status: Mapped[str] = mapped_column(String(40), nullable=False, default="draft")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class OntologyRevisionRecord(Base):
+    __tablename__ = "ontology_revisions"
+    __table_args__ = (UniqueConstraint("ontology_id", "revision_number", name="uq_ontology_revision"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    ontology_id: Mapped[str] = mapped_column(ForeignKey("ontologies.id"), nullable=False, index=True)
+    revision_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    snapshot_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    validation_status: Mapped[str] = mapped_column(String(40), nullable=False)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    published_by: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    ontology: Mapped[OntologyRecord] = relationship(back_populates="revisions")

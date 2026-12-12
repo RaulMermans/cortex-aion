@@ -65,7 +65,16 @@ def test_upgrade_from_sprint_02_preserves_workspaces(tmp_path, monkeypatch):
     engine = create_engine(url)
     inspector = inspect(engine)
     tables = set(inspector.get_table_names())
-    assert {"data_sources", "datasets", "dataset_versions", "dataset_columns", "data_profiles", "data_contracts"} <= tables
+    assert {
+        "data_sources",
+        "datasets",
+        "dataset_versions",
+        "dataset_columns",
+        "data_profiles",
+        "data_contracts",
+        "ontologies",
+        "ontology_entity_types",
+    } <= tables
     with engine.begin() as conn:
         name = conn.execute(text("SELECT name FROM workspaces WHERE slug='keep-me'")).scalar_one()
         assert name == "Keep Me"

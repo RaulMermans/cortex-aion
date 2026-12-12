@@ -116,6 +116,12 @@ class DatasetRepository:
         self.session.flush()
         return record
 
+    def get_column(self, workspace_id: str, column_id: str) -> DatasetColumnRecord:
+        row = self.session.get(DatasetColumnRecord, column_id)
+        if row is None or row.workspace_id != workspace_id:
+            raise VersionNotFound("Dataset column not found in this workspace.")
+        return row
+
     def list_columns(self, version_id: str) -> list[DatasetColumnRecord]:
         stmt = (
             select(DatasetColumnRecord)

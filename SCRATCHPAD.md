@@ -4,33 +4,38 @@ Compact operational handoff. Overwrite in place; do not append a transcript.
 
 ## Current sprint
 
-Sprint 03 — Data Hub (**complete**; remote CI inspected, success)
+Sprint 04 — Business Ontology Engine (local DoD met; PR not merged)
 
 ## Current task
 
-Handoff. Next implementation sprint is 04 (Business Ontology), not started.
+Handoff. Next implementation sprint is 05 (Business Intelligence), not started.
 
 ## Decisions
 
-- SQLite metadata + bounded files (ADR-008).
-- Data Hub does not require Azure; NYC 311 is not a Data Hub source.
-- RetailSur descriptors historical; Horizon synthetic via generic ingestion.
+- Application-level ontology in SQLite (ADR-009). No graph database.
+- Mappings pin dataset version and column IDs.
+- Published revisions are immutable snapshots; consumers should not use the draft.
+- Horizon seeded as a validated local ontology; RetailSur is a grounded draft.
+- Lean testing policy: critical behaviours only.
 
 ## Completed
 
-- Data Hub API, storage, UI, seeds, tests, docs, evidence.
-- Local verification: pytest 53 passed; lint/typecheck/build; Playwright 16 passed.
-- Remote CI on `99edb59`: GitHub Actions `ci` **success** — PR run [48948581991](https://github.com/RaulMermans/cortex-aion/actions/runs/48948581991) and push run [48948573533](https://github.com/RaulMermans/cortex-aion/actions/runs/48948573533). Jobs: backend, frontend, smoke.
+- Ontology persistence, validation, revisions, semantic context API, graph UI.
+- Parquet metadata/row-limit hardening before materializing records.
+- Local verification: pytest 58 passed; lint/typecheck/build; Playwright ontology + existing smoke.
+- Evidence: `evidence/sprint-04/` and `docs/sprints/SPRINT_04_COMPLETION_REPORT.md`.
+- Sprint 03 merge `25f402b` / CI `48948885920` recorded as baseline.
 
 ## Remaining
 
-- Human review / merge of PR #4.
-- Sprint 04 implementation (do not start here).
+- Review / merge this branch (do not merge without authorization).
+- Inspect remote GitHub Actions before claiming CI success.
+- Sprint 05 implementation (do not start here).
 
 ## Blockers
 
-None. PR awaits review (not merged).
+None local.
 
 ## Next action
 
-Review and merge PR #4. Then execute Sprint 04 per `docs/sprints/SPRINT_04_ONTOLOGY.md`.
+Review this branch / PR. Then execute Sprint 05 per `docs/sprints/SPRINT_05_BI_ENGINE.md`.

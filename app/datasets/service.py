@@ -763,6 +763,23 @@ class DatasetService:
         _TABLE_CACHE[cache_key] = (version.content_hash or "", inspection.rows)
         return inspection.rows
 
+    def try_load_records(
+        self, workspace_id: str, dataset_id: str, version_id: str
+    ) -> tuple[str, list[dict[str, Any]] | None]:
+        """Bounded local records when available. Unconnected data returns None, never fabricated rows."""
+        self._member(workspace_id)
+        version = self.repo.get_version(workspace_id, dataset_id, version_id)
+        if version.workspace_id != workspace_id:
+            raise VersionNotFound("Dataset version not found for this dataset.")
+        if version.availability == "registered_not_connected" or version.storage_kind != "local_file":
+            return version.availability, None
+        try:
+            return "available", self._load_records(version)
+        except MissingLocalDataError:
+            return "missing_local_file", None
+        except ProviderUnavailableError:
+            return version.availability or "unavailable", None
+
     def _store_profile(self, workspace_id: str, dataset_id: str, version: DatasetVersionRecord, payload: dict[str, Any]) -> None:
         from datetime import datetime
 

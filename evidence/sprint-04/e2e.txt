@@ -1,0 +1,1 @@
+Playwright chromium: existing Sprint 02–03 smoke plus three Sprint 04 ontology journeys (Horizon inspect/validate, author/publish, RetailSur unverified isolation). All passed in local CI=true run.
