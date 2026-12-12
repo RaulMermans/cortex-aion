@@ -1079,3 +1079,178 @@ export type OpsObservation = {
   provenance: string;
   evidence_reference: string | null;
 };
+
+export type InvestigationStatus = "open" | "investigating" | "awaiting_evidence" | "resolved" | "archived";
+export type InvestigationPriority = "low" | "medium" | "high" | "critical";
+export type InvestigationCategory =
+  | "business_performance"
+  | "data_quality"
+  | "operational_issue"
+  | "customer_intelligence"
+  | "data_availability"
+  | "general";
+
+export type EvidenceAttachPayload = {
+  kind: string;
+  title?: string;
+  resource_id?: string;
+  query?: AnalyticalQuery;
+  dataset_id?: string;
+  version_id?: string;
+  contract_id?: string;
+  entity_type_id?: string;
+  record_identity?: string;
+  relationship_id?: string;
+  ontology_revision_id?: string;
+  pipeline_id?: string;
+  run_id?: string;
+  observation_id?: string;
+  alert_id?: string;
+  asset_id?: string;
+  note?: string;
+  source_reference?: string;
+  limitations?: string[];
+};
+
+export type EvidenceItem = {
+  id: string;
+  investigation_id: string;
+  kind: string;
+  title: string;
+  source_reference: string | null;
+  provenance: EvidenceProvenance;
+  captured_at: string;
+  observed_at: string | null;
+  evaluated_at: string | null;
+  ontology_revision_id: string | null;
+  dataset_version_id: string | null;
+  snapshot: Record<string, unknown>;
+  limitations: string[];
+  content_hash: string | null;
+  user_provided: boolean;
+  source_available: boolean;
+  created_by: string;
+  href: string | null;
+};
+
+export type Hypothesis = {
+  id: string;
+  investigation_id: string;
+  statement: string;
+  status: string;
+  supporting_evidence_ids: string[];
+  contradicting_evidence_ids: string[];
+  assessment_notes: string | null;
+  demonstration: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Finding = {
+  id: string;
+  investigation_id: string;
+  statement: string;
+  evidence_ids: string[];
+  limitations: string | null;
+  assessment: string;
+  created_by: string;
+  demonstration: boolean;
+  created_at: string;
+};
+
+export type Decision = {
+  id: string;
+  investigation_id: string;
+  statement: string;
+  rationale: string | null;
+  alternatives: string | null;
+  uncertainty: string | null;
+  evidence_ids: string[];
+  status: string;
+  supersedes_id: string | null;
+  recorded_by: string;
+  demonstration: boolean;
+  recorded_at: string;
+};
+
+export type FollowUp = {
+  id: string;
+  investigation_id: string;
+  description: string;
+  assigned_identity: string | null;
+  status: string;
+  due_date: string | null;
+  decision_id: string | null;
+  demonstration: boolean;
+  created_at: string;
+  completed_at: string | null;
+};
+
+export type ActivityEvent = {
+  id: string;
+  investigation_id: string;
+  event_type: string;
+  actor: string;
+  resource_kind: string | null;
+  resource_id: string | null;
+  summary: string;
+  created_at: string;
+};
+
+export type InvestigationSummary = {
+  id: string;
+  workspace_id: string;
+  reference: string;
+  title: string;
+  category: InvestigationCategory;
+  priority: InvestigationPriority;
+  status: InvestigationStatus;
+  owner_identity: string | null;
+  created_by: string;
+  demonstration: boolean;
+  evidence_count: number;
+  created_at: string;
+  updated_at: string;
+  closed_at: string | null;
+};
+
+export type InvestigationDetail = InvestigationSummary & {
+  description: string | null;
+  business_question: string | null;
+  outcome_statement: string | null;
+  limitations: string | null;
+  no_decision_reason: string | null;
+  evidence: EvidenceItem[];
+  hypotheses: Hypothesis[];
+  findings: Finding[];
+  decisions: Decision[];
+  follow_ups: FollowUp[];
+  activity: ActivityEvent[];
+};
+
+export type InvestigationListResponse = {
+  investigations: InvestigationSummary[];
+  total: number;
+  open_count: number;
+  resolved_count: number;
+};
+
+export type AgentInvestigationContext = {
+  workspace_id: string;
+  investigation_id: string;
+  investigation_reference: string;
+  business_question: string | null;
+  status: InvestigationStatus;
+  priority: InvestigationPriority;
+  ontology_revision_references: string[];
+  evidence_references: Record<string, unknown>[];
+  hypotheses: Record<string, unknown>[];
+  findings: Record<string, unknown>[];
+  limitations: string[];
+  decisions: Record<string, unknown>[];
+  follow_up_references: Record<string, unknown>[];
+  available_capabilities: string[];
+  agent_status: string;
+  untrusted_user_text: boolean;
+  notes: string;
+};

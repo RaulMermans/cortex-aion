@@ -10,7 +10,7 @@ Inspiration (not clones): Palantir Foundry (ontology and operational data), Atti
 
 | Role | Need |
 |---|---|
-| Operations analyst | Investigate quality exceptions with evidence (legacy NYC 311 route) |
+| Operations analyst | Investigate quality, coverage and operational issues with evidence |
 | Business operator | Navigate a workspace without learning Azure consoles |
 | Data engineer (Track A) | Keep lakehouse ownership; expose bounded serving contracts |
 | Product engineer (Track C) | Extend the OS without forking the core |
@@ -22,6 +22,13 @@ Inspiration (not clones): Palantir Foundry (ontology and operational data), Atti
 - Run the NYC 311 closure-integrity investigation on the **legacy** route only.
 - Inspect system status and OpenAPI.
 
+## Implemented workflows (Sprint 08)
+
+- Create and manage workspace-scoped business investigations with a documented lifecycle.
+- Attach server-resolved evidence from Intelligence, Entities, Data Hub and Operations.
+- Record hypotheses, findings, decisions and follow-ups without executing external actions.
+- Export Markdown/JSON reports. Inspect future Foundry context while the agent remains not_configured.
+
 ## Demonstrated elsewhere (not this app)
 
 - RetailSur historical lakehouse execution in Databricks (documented aggregates only).
@@ -29,7 +36,7 @@ Inspiration (not clones): Palantir Foundry (ontology and operational data), Atti
 
 ## Planned (later sprints)
 
-Dataset onboarding, ontology editor, BI, CRM explorer, data ops center, generalized investigations, Foundry-backed agent chat, action governance, extensibility, release hardening.
+Foundry-backed agent chat, action governance, extensibility, release hardening, Azure public demo (Sprint 12 planning).
 
 ## Out of product scope (Track A/B or never in core)
 

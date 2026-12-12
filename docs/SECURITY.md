@@ -68,6 +68,15 @@ Sprint 02 is a local developer workspace with a **server-controlled local identi
 
 Local development still has no production authentication.
 
+## Investigation controls (Sprint 08)
+
+- Investigations, evidence, hypotheses, findings, decisions and follow-ups are workspace-scoped.
+- Evidence IDs cannot be borrowed from another investigation or workspace.
+- System evidence is resolved server-side; client-supplied metric values are ignored.
+- Historical snapshots do not bypass current membership checks when opening source resources.
+- Manual notes are untrusted user text. There is no arbitrary URL fetch.
+- Viewers inspect; editors/owners mutate. Snapshots are size-bounded and omit raw enterprise exports.
+
 ## Workspace isolation
 
 Implemented for local development only. Isolation tests prove configuration and authorization boundaries in-process. They do **not** establish production-grade multi-tenant security.

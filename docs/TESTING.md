@@ -20,8 +20,9 @@ Prefer a small, meaningful suite over repetitive tests. Cover critical behaviour
 | Intelligence | `tests/test_intelligence.py` | Published context, Horizon reference metrics, grouping, unavailable states, saved views |
 | Entities | `tests/test_entities.py` | Record resolution, relationships, scoped metrics, segments, pre-flight semantics |
 | Operations | `tests/test_operations.py` | Historical evidence, quality aggregation, lineage isolation, freshness/alerts, related-record regressions |
+| Investigations | `tests/test_investigations.py` | Lifecycle, immutable evidence, reasoning/report, isolation, Sprint 07 lineage/seed regressions |
 | Frontend static | `apps/web` npm scripts | lint, typecheck, production build |
-| Smoke / e2e | `apps/web/e2e` | Workspaces, Data Hub, Ontology, Intelligence, Entity Explorer, Data Operations journeys |
+| Smoke / e2e | `apps/web/e2e` | Workspaces, Data Hub, Ontology, Intelligence, Entity Explorer, Data Operations, Investigations journeys |
 
 Tests use isolated temporary SQLite files. CI verifies Alembic upgrade/downgrade/upgrade.
 

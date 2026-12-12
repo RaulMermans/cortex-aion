@@ -35,5 +35,10 @@
 | Horizon synthetic failed run | demo | synthetic_demonstration | labelled; not an incident |
 | Live Azure ADF/Databricks/Monitor telemetry | unavailable | unavailable | provider stub; no SDK calls |
 | ADF / Databricks execution | external | Track A | not started by this app |
+| Workspace investigations | available | locally_observed / historical_documented / synthetic_demonstration | `/w/{slug}/investigations` |
+| RetailSur coverage investigation | historical | historical_documented | seeded demonstration; not a RetailSur business decision |
+| Horizon contract investigation | available | locally_observed | actual local validation of synthetic Quality Issues data |
+| Investigation reports | available | n/a | Markdown/JSON from stored records; no LLM |
+| Aion investigation tools | unavailable | not_configured | context contract only |
 
 Silent fallback from Azure to demo is a **defect**. Failed workspace requests must not substitute another workspace.

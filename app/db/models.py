@@ -526,3 +526,143 @@ class OperationalAlertAckRecord(Base):
     acknowledged_by: Mapped[str] = mapped_column(String(64), nullable=False)
     acknowledged_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+
+class InvestigationRecord(Base):
+    """Workspace-scoped investigation. Resolution is a documented outcome, not an operational fix."""
+
+    __tablename__ = "investigations"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "reference", name="uq_investigation_reference"),
+        UniqueConstraint("workspace_id", "seed_key", name="uq_investigation_seed"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    reference: Mapped[str] = mapped_column(String(24), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    business_question: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    category: Mapped[str] = mapped_column(String(40), nullable=False, default="general")
+    priority: Mapped[str] = mapped_column(String(16), nullable=False, default="medium")
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="open", index=True)
+    owner_identity: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    created_by: Mapped[str] = mapped_column(String(64), nullable=False)
+    outcome_statement: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    limitations: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    no_decision_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    seed_key: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    demonstration: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    closed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class EvidenceItemRecord(Base):
+    """Immutable evidence snapshot. Capture contents are not recalculated."""
+
+    __tablename__ = "investigation_evidence"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    investigation_id: Mapped[str] = mapped_column(ForeignKey("investigations.id"), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    source_reference: Mapped[Optional[str]] = mapped_column(String(240), nullable=True)
+    provenance: Mapped[str] = mapped_column(String(40), nullable=False)
+    captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    observed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    evaluated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    ontology_revision_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    dataset_version_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    snapshot_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    limitations_json: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    content_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    user_provided: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    source_available: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_by: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class HypothesisRecord(Base):
+    __tablename__ = "investigation_hypotheses"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    investigation_id: Mapped[str] = mapped_column(ForeignKey("investigations.id"), nullable=False, index=True)
+    statement: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="proposed")
+    supporting_evidence_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    contradicting_evidence_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    assessment_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    demonstration: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class FindingRecord(Base):
+    __tablename__ = "investigation_findings"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    investigation_id: Mapped[str] = mapped_column(ForeignKey("investigations.id"), nullable=False, index=True)
+    statement: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    limitations: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    assessment: Mapped[str] = mapped_column(String(32), nullable=False, default="interpretation")
+    created_by: Mapped[str] = mapped_column(String(64), nullable=False)
+    demonstration: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class DecisionRecord(Base):
+    """Application-level decision record. Does not authorize or execute an action."""
+
+    __tablename__ = "investigation_decisions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    investigation_id: Mapped[str] = mapped_column(ForeignKey("investigations.id"), nullable=False, index=True)
+    statement: Mapped[str] = mapped_column(Text, nullable=False)
+    rationale: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    alternatives: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    uncertainty: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    evidence_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="proposed")
+    supersedes_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    recorded_by: Mapped[str] = mapped_column(String(64), nullable=False)
+    demonstration: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class FollowUpRecord(Base):
+    """Lightweight follow-up. Completing it does not prove an external action occurred."""
+
+    __tablename__ = "investigation_follow_ups"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    investigation_id: Mapped[str] = mapped_column(ForeignKey("investigations.id"), nullable=False, index=True)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    assigned_identity: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="open")
+    due_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    decision_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    demonstration: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class InvestigationActivityRecord(Base):
+    """Append-only application activity. Not a compliance audit log."""
+
+    __tablename__ = "investigation_activity"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    investigation_id: Mapped[str] = mapped_column(ForeignKey("investigations.id"), nullable=False, index=True)
+    event_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    actor: Mapped[str] = mapped_column(String(64), nullable=False)
+    resource_kind: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    resource_id: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    summary: Mapped[str] = mapped_column(String(400), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)

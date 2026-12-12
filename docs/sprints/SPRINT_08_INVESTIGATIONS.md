@@ -2,28 +2,28 @@
 
 ## Objective
 
-Generalize the NYC 311 investigation pattern to workspace-scoped cases.
+Build a workspace-scoped, evidence-driven investigation and decision environment. NYC 311 remains a legacy academic route and is not migrated into the product.
 
 ## Scope
 
-Investigation entities, queues, evidence export, decision notes (app state).
+Investigation lifecycle, immutable evidence snapshots, hypotheses, findings, decisions, follow-ups, activity, structured reports, cross-module attachment, and a typed future-agent context contract.
 
 ## Dependencies
 
-Sprints 02, 04, 07.
+Sprints 02–07.
 
 ## Tasks
 
-Abstract case model; migrate NYC 311 module; notes persistence in app store.
+S08-T01 baseline and Sprint 07 lineage/provenance/seeding corrections · T02 persistence · T03 evidence engine · T04 reasoning records · T05 RetailSur/Horizon demonstrations · T06 product UI · T07 reports and agent context · T08 verification.
 
 ## Deliverables
 
-Investigations hub, APIs, tests.
+Investigations hub and workspace, FastAPI contracts under `/api/v1/workspaces/{id}/investigations`, Alembic `0007_investigations`, ADR-013.
 
 ## Acceptance
 
-NYC 311 still passes regression; a second investigation type can be registered without rewriting the shell.
+Users can create investigations, attach server-resolved evidence, record hypotheses/findings/decisions, export reports, and reopen archived cases. Workspace isolation holds. NYC 311 legacy routes still pass. No Azure credentials or local LLM runtime.
 
 ## Exclusions
 
-Automated root-cause ML, citywide inference.
+Foundry agent chat, autonomous investigation, automated root-cause, action execution, public deployment.

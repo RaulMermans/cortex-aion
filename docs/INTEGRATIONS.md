@@ -27,6 +27,8 @@ Sprint 06 adds `GET .../entities/{id}/records/{identity}/context`: workspace, pu
 
 Sprint 07 adds `GET .../operations/context`: pipelines, recent observations, quality results, freshness limitations, provider availability, lineage references and alerts. Descriptions are untrusted. No LLM is invoked.
 
+Sprint 08 adds `GET .../investigations/{id}/context`: investigation identity, bounded evidence references, hypothesis/finding/decision ids, limitations and available future tools (`get_investigation_context`, `list_investigation_evidence`, `propose_hypothesis`, …). User-authored text is untrusted. Tools are not configured in Foundry.
+
 ## Local demo
 
 `CORTEX_MODE=demo` uses synthetic NYC 311-shaped rows in `app/source.py:demo_batch`. Not municipal data.

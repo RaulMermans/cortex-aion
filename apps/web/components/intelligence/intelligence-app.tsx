@@ -19,6 +19,7 @@ import { ApiError } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BarChart, LineChart, ResultTable } from "@/components/intelligence/charts";
+import { AttachToInvestigation } from "@/components/investigations/attach-dialog";
 import type {
   AnalyticalQuery,
   AnalyticalResult,
@@ -374,6 +375,15 @@ export function IntelligenceApp() {
                     <Button onClick={() => setProvenanceOpen((open) => !open)}>Provenance</Button>
                     <Button onClick={() => void download("csv")}>Export CSV</Button>
                     <Button onClick={() => void download("json")}>Export JSON</Button>
+                    {queryBody() ? (
+                      <AttachToInvestigation
+                        payload={{
+                          kind: granularity ? "analytical_timeseries" : groupBy ? "analytical_grouped" : "analytical_metric",
+                          query: queryBody() ?? undefined,
+                          title: selected.name,
+                        }}
+                      />
+                    ) : null}
                   </div>
                 </div>
                 {result.message ? <p className="text-sm text-[var(--muted)]">{result.message}</p> : null}

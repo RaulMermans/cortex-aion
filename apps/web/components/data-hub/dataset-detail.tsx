@@ -20,6 +20,7 @@ import { workspaceHref } from "@/lib/modules";
 import { ApiError } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { AttachToInvestigation } from "@/components/investigations/attach-dialog";
 import type {
   ColumnSchema,
   ContractSummary,
@@ -84,6 +85,14 @@ export function DatasetDetailView({ datasetId }: { datasetId: string }) {
           >
             Lineage and quality
           </Link>
+          <AttachToInvestigation
+            payload={{
+              kind: "dataset_version",
+              dataset_id: dataset.id,
+              version_id: dataset.current_version_id ?? undefined,
+              title: dataset.name,
+            }}
+          />
         </div>
       </header>
       {dataset.warnings.map((warning) => (
