@@ -9,6 +9,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.bootstrap import bootstrap_application
 from app.config import APP_VERSION, load_settings
@@ -40,6 +41,8 @@ async def lifespan(_app: FastAPI):
     reset_engine()
 
 
+_STATIC_DIR = Path(__file__).parent / "static"
+
 app = FastAPI(
     title="CORTEX AION",
     version=APP_VERSION,
@@ -66,6 +69,11 @@ app.include_router(investigation_router)
 app.include_router(agent_router)
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return FileResponse(_STATIC_DIR / "favicon.ico")
+
+
 @app.get("/", include_in_schema=False)
 def home():
     """Legacy HTML workspace (v0.2). The OS shell is the Next.js app on port 3000."""
@@ -80,3 +88,6 @@ def legacy_workspace():
 @app.get("/api/investigation")
 def investigation():
     return run_legacy_investigation()
+
+
+app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")

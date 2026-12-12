@@ -19,6 +19,7 @@ import { useWorkspaceContext } from "@/lib/workspace-context";
 import { WorkspaceSwitcher } from "@/components/shell/workspace-switcher";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { AgentPanel } from "@/components/agent/agent-panel";
+import { ProductMark } from "@/components/shell/product-mark";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { WorkspaceModuleState } from "@/lib/types";
@@ -72,9 +73,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       >
         <div className="flex items-center gap-2 border-b border-[var(--border)] px-3 py-3">
-          <span className="text-[11px] font-semibold tracking-[0.18em]">
-            {collapsed ? "CA" : "CORTEX AION"}
-          </span>
+          <Link href="/" className="flex min-w-0 items-center gap-2" aria-label="Cortex Aion">
+            <ProductMark size={collapsed ? 32 : 28} />
+            {!collapsed ? (
+              <span className="truncate text-[11px] font-semibold tracking-[0.18em]">CORTEX AION</span>
+            ) : null}
+          </Link>
         </div>
         <div className="p-3">
           <WorkspaceSwitcher collapsed={collapsed} />

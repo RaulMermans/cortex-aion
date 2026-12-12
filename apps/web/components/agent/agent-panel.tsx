@@ -16,6 +16,7 @@ import { useWorkspaceContext } from "@/lib/workspace-context";
 import { workspaceHref } from "@/lib/modules";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ProductMark } from "@/components/shell/product-mark";
 import type { AgentResourceAttachment, AgentStatusResponse, ConversationDetail } from "@/lib/types";
 
 export function AgentPanel() {
@@ -101,7 +102,10 @@ export function AgentPanel() {
 
   return (
     <div className="flex h-full flex-col">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Aion</p>
+      <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+        <ProductMark size={18} />
+        Aion
+      </p>
       <div className="mt-2 flex items-center gap-2">
         <Badge tone="warn">Foundry not connected</Badge>
       </div>
