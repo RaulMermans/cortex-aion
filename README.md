@@ -1,48 +1,58 @@
+<div align="center">
+
 # CORTEX AION
 
-**Your entire business. One intelligent operating system.**
+**From fragmented business data to evidence-backed decisions.**
 
-Azure-native Agentic Business Operating System: enterprise data, semantic understanding, intelligence, CRM exploration, data operations, investigations and governed agents in one configurable workspace.
+An Azure-native business operating system prototype for data engineering, semantic analytics, data operations and business investigations.
 
-RetailSur is the first enterprise implementation and the primary product workspace. NYC 311 is preserved as historical academic work and is not a default workspace. Horizon Hospitality is a synthetic demonstration workspace.
+![Azure](https://img.shields.io/badge/Azure-0078D4?logo=microsoftazure&logoColor=white) ![Databricks](https://img.shields.io/badge/Databricks-FF3621?logo=databricks&logoColor=white) ![PySpark](https://img.shields.io/badge/PySpark-E25A1C?logo=apachespark&logoColor=white) ![Delta Lake](https://img.shields.io/badge/Delta%20Lake-334155) ![Next.js](https://img.shields.io/badge/Next.js-000000?logo=nextdotjs) ![Status](https://img.shields.io/badge/status-active%20prototype-64748b)
 
-Azure (Track A) is the data execution engine. Microsoft Foundry (Track B) is the agent execution engine. This repository is Track C — the application and integration layer.
+[Lakehouse evidence](#enterprise-lakehouse--retailsur-v03) · [Document publishing](#track-a--document-intelligence-unit-4) · [Capability matrix](#what-is-implemented-vs-planned) · [Roadmap](ROADMAP.md)
 
-> **Status — Sprint 09A Agent foundation:** Conversations, context assembly and read-only business tools are operational locally. Microsoft Foundry is not configured. Sprint 09 is partially complete until 09B. Azure telemetry is not live. **v0.3 Enterprise Lakehouse** remains documented; cloud re-execution is pending.
+</div>
 
-Agent instructions: [`AGENTS.md`](AGENTS.md) · Roadmap: [`ROADMAP.md`](ROADMAP.md) · Capability honesty: [`docs/MOCKED_VS_LIVE.md`](docs/MOCKED_VS_LIVE.md)
+---
 
-## What is implemented vs planned
+## The problem
 
-| Capability | State |
-|---|---|
-| NYC 311 closure investigation (legacy) | Implemented — synthetic fixture on `/investigations/nyc311` |
-| NYC 311 Azure blob read | Implemented — explicit `CORTEX_MODE=azure`; live smoke pending |
-| OS shell (Next.js) | Implemented — workspace-scoped navigation |
-| Workspace engine | Implemented — SQLite persistence, create/archive/restore |
-| Data Hub | Implemented — local catalog, CSV/JSON/Parquet onboarding, profiles, contracts |
-| Ontology | Implemented — entity types, mappings, relationships, metric definitions, graph |
-| Horizon ontology | Implemented — validated synthetic configuration |
-| RetailSur ontology | Draft — documented columns only; Azure not connected |
-| Intelligence / semantic analytics | Implemented — bounded local execution of published metrics |
-| Horizon BI | Implemented — synthetic fixture calculations with provenance |
-| RetailSur BI | Unavailable — definitions and descriptors only; no live KPIs |
-| Entity Explorer | Implemented — published objects, relationships, segments, object search |
-| Horizon CRM-style exploration | Implemented — generic components over Guest, Property, Booking, Service, Service transaction |
-| RetailSur entity browsing | Unavailable — published definitions; datasets registered, not connected |
-| Data Operations Center | Implemented — pipelines, quality, lineage, freshness, alerts (local/historical/synthetic) |
-| Live Azure pipeline monitoring | Unavailable — typed provider stub; no SDK calls |
-| RetailSur Data Hub descriptors | Registered, not connected — original files are not stored |
-| Health, status, capabilities APIs | Implemented |
-| DataProvider / AgentProvider contracts | Implemented (Foundry: unavailable) |
-| RetailSur lakehouse | Historical — Databricks notebook + documented aggregates |
-| RetailSur serving in the app | Not connected |
-| RetailSur DocumentDB incident publishing | Implemented and tested in Azure — interactive notebook; app not connected |
-| Business Investigations & Decision Center | Implemented — workspace cases, evidence, hypotheses, findings, decisions |
-| RetailSur coverage investigation | Seeded demonstration from documented historical evidence |
-| Horizon quality investigation | Seeded from actual local contract evaluation of synthetic data |
-| Aion Agent application foundation | Implemented — conversations, context, read-only tools; Foundry not connected |
-| Aion Agent live execution | Unavailable — Microsoft Foundry (Sprint 09B) |
+Operational data lives across transactional systems, CRM, ERP and analytical stores. Dashboards alone cannot explain whether a missing record is a business event or a data-quality failure. CORTEX AION explores how governed data pipelines, explicit semantic definitions and evidence-linked investigations can turn those fragmented records into reviewable decisions.
+
+## Engineering at a glance
+
+| Data engineering | Semantic & operational intelligence | Application engineering |
+|---|---|---|
+| Azure Databricks, ADLS Gen2, Unity Catalog, Spark SQL, Bronze/Silver/Gold Delta tables, quarantine and reconciliation | Entity definitions, relationship mappings, quality contracts, lineage, freshness, evidence snapshots and decision records | Next.js workspace, SQLite persistence, bounded local analytics, conversations and provider contracts |
+
+| Documented historical execution | Result |
+|---|---:|
+| Source transaction lines | 105,275 |
+| Valid Silver transaction lines | 103,093 |
+| Persisted Delta tables | 13 |
+| Core quality assertions | 5/5 PASS |
+| Persisted content comparisons | 13/13 PASS |
+
+These are developer-documented results of a fixed historical academic dataset, not throughput, customer adoption or production-scale benchmarks. The original source data is not distributed.
+
+## Architecture and delivery status
+
+```mermaid
+flowchart LR
+    A["Retail CSV / JSON sources"] --> B["Azure Databricks / ADLS"]
+    B --> C["Delta Bronze / Silver / Gold"]
+    C --> D["DocumentDB quality incidents"]
+    C -. "serving not connected" .-> E["Local application workspace"]
+    D -. "serving not connected" .-> E
+    F["Local / synthetic fixtures"] --> E
+    E --> G["Semantic analytics / investigations"]
+    H["Microsoft Foundry: 09A foundation / 09B live"] -.-> E
+```
+
+**Status (12 December 2026, Sprint 09A):** historical RetailSur lakehouse execution is documented; DocumentDB incident publishing has been exercised in Azure. The parameterized public lakehouse copy has not been rerun. Workspace investigations, evidence snapshots, decision records, data operations and the Aion application foundation (conversations, context assembly, read-only business tools) run locally. RetailSur is not connected to the application, live Azure telemetry is unavailable, Microsoft Foundry is not configured, and Kafka and Airflow are not deployed. Sprint 09 is partially complete until 09B.
+
+RetailSur is the historical retail implementation and primary product workspace. NYC 311 is preserved as earlier academic work; Horizon Hospitality is a synthetic demonstration. Azure is the data execution track, Microsoft Foundry is the agent execution track, and this repository provides the application and integration layer.
+
+[Agent instructions](AGENTS.md) · [Roadmap](ROADMAP.md) · [Capability evidence and boundaries](docs/MOCKED_VS_LIVE.md)
 
 ## Enterprise Lakehouse — RetailSur (v0.3)
 
@@ -142,6 +152,38 @@ A deterministic incident ID and MongoDB-compatible upserts prevent duplicate rec
 4. Ensure PyMongo is available in the notebook environment, then execute the notebook in order. Review the content checks and the isolated creation/idempotency test.
 
 **Runtime boundary:** tested through interactive notebook executions; no scheduled or event-triggered job, permanent restricted serverless network route, live application connection, or agent integration is claimed. The notebook uses driver-side document collection for the small historical incident set; large-scale publishing needs a different batching strategy. The committed copy contains no saved cell outputs; validation is based on observed Databricks runs.
+
+## What is implemented vs planned
+
+| Capability | State |
+|---|---|
+| NYC 311 closure investigation (legacy) | Implemented — synthetic fixture on `/investigations/nyc311` |
+| NYC 311 Azure blob read | Implemented — explicit `CORTEX_MODE=azure`; live smoke pending |
+| OS shell (Next.js) | Implemented — workspace-scoped navigation |
+| Workspace engine | Implemented — SQLite persistence, create/archive/restore |
+| Data Hub | Implemented — local catalog, CSV/JSON/Parquet onboarding, profiles, contracts |
+| Ontology | Implemented — entity types, mappings, relationships, metric definitions, graph |
+| Horizon ontology | Implemented — validated synthetic configuration |
+| RetailSur ontology | Draft — documented columns only; Azure not connected |
+| Intelligence / semantic analytics | Implemented — bounded local execution of published metrics |
+| Horizon BI | Implemented — synthetic fixture calculations with provenance |
+| RetailSur BI | Unavailable — definitions and descriptors only; no live KPIs |
+| Entity Explorer | Implemented — published objects, relationships, segments, object search |
+| Horizon CRM-style exploration | Implemented — generic components over Guest, Property, Booking, Service, Service transaction |
+| RetailSur entity browsing | Unavailable — published definitions; datasets registered, not connected |
+| Data Operations Center | Implemented — pipelines, quality, lineage, freshness, alerts (local/historical/synthetic) |
+| Live Azure pipeline monitoring | Unavailable — typed provider stub; no SDK calls |
+| RetailSur Data Hub descriptors | Registered, not connected — original files are not stored |
+| Health, status, capabilities APIs | Implemented |
+| DataProvider / AgentProvider contracts | Implemented (Foundry: unavailable) |
+| RetailSur lakehouse | Historical — Databricks notebook + documented aggregates |
+| RetailSur serving in the app | Not connected |
+| RetailSur DocumentDB incident publishing | Implemented and tested in Azure — interactive notebook; app not connected |
+| Business Investigations & Decision Center | Implemented — workspace cases, evidence, hypotheses, findings, decisions |
+| RetailSur coverage investigation | Seeded demonstration from documented historical evidence |
+| Horizon quality investigation | Seeded from actual local contract evaluation of synthetic data |
+| Aion Agent application foundation | Implemented — conversations, context, read-only tools; Foundry not connected |
+| Aion Agent live execution | Unavailable — Microsoft Foundry (Sprint 09B) |
 
 ## Application — Closure Integrity Review (v0.2 MVP)
 
