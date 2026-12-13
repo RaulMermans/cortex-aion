@@ -165,7 +165,7 @@ export function AgentWorkspace() {
         <header className="border-b border-[var(--border)] px-4 py-3">
           <p className="text-sm font-medium">{active?.title ?? "No conversation selected"}</p>
           <p className="text-xs text-[var(--muted)]">
-            Provider: {status?.provider.reason ?? "not_configured"}. Live execution is unavailable.
+            Provider: {status?.provider.reason ?? "not_configured"}. {status?.provider.detail ?? "Checking provider status."}
           </p>
         </header>
         <div className="flex-1 space-y-3 overflow-auto px-4 py-4">

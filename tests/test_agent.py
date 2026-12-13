@@ -310,3 +310,34 @@ def test_sprint08_evidence_identity_revision_and_truncation():
         if series_snapshot.get("truncated"):
             assert "truncation_explanation" in series_snapshot
             assert series_snapshot.get("original_count") is not None
+
+
+def test_configured_foundry_turn_persists_response(monkeypatch):
+    from app.providers.agent import AgentTurnOutcome
+    from app.providers.foundry import FoundryAgentProvider
+
+    monkeypatch.setenv("CORTEX_FOUNDRY_ENABLED", "1")
+    monkeypatch.setenv("FOUNDRY_PROJECT_ENDPOINT", "https://example.services.ai.azure.com/api/projects/demo")
+    monkeypatch.setenv("FOUNDRY_AGENT_NAME", "example-agent")
+    calls = []
+
+    def fake_turn(self, request):
+        calls.append(request)
+        return AgentTurnOutcome(status="completed", assistant_content="Provider response", external_conversation_ref="conv_demo")
+
+    monkeypatch.setattr(FoundryAgentProvider, "execute_turn", fake_turn)
+    with TestClient(app) as client:
+        workspace = _ws(client, HORIZON_SLUG)
+        path = f"/api/v1/workspaces/{workspace['id']}/agent"
+        conversation = client.post(f"{path}/conversations", json={"title": "Live bridge"}).json()
+        turn_path = f"{path}/conversations/{conversation['id']}/turns"
+        first = client.post(turn_path, json={"content": "Hello"}).json()
+        assert first["status"] == "completed"
+        assert first["provider_mode"] == "foundry"
+        assert not first["demonstration"]
+        second = client.post(turn_path, json={"content": "Again"}).json()
+        assert second["status"] == "completed"
+        assert calls[1].external_conversation_ref == "conv_demo"
+        detail = client.get(f"{path}/conversations/{conversation['id']}").json()
+        assert detail["messages"][-1]["content"] == "Provider response"
+        assert client.get(f"{path}/status").json()["foundry_connected"] is True

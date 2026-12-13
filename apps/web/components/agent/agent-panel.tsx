@@ -107,7 +107,7 @@ export function AgentPanel() {
         Aion
       </p>
       <div className="mt-2 flex items-center gap-2">
-        <Badge tone="warn">Foundry not connected</Badge>
+        <Badge tone="warn">{status?.foundry_connected ? "Foundry: verified turn" : status?.provider.reason === "configured_unverified" ? "Foundry: verification pending" : "Foundry not connected"}</Badge>
       </div>
       <p className="mt-2 text-xs text-[var(--muted)]">{status?.provider.detail}</p>
       <dl className="mt-3 space-y-2 text-sm">

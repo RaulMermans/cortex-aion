@@ -1,39 +1,19 @@
 # Scratchpad
 
-Compact operational handoff. Overwrite in place; do not append a transcript.
-
 ## Current sprint
-
-Sprint 09A — Aion Agent Experience & Foundry integration foundation (complete locally; PR pending CI inspection).
-
-## Current task
-
-Handoff. Next implementation is Sprint 09B (real Microsoft Foundry connection), not Sprint 10.
+Sprint 09B — first Foundry runtime bridge; partial, live application acceptance pending.
 
 ## Decisions
-
-- Foundry owns reasoning (ADR-014). No local LLM or silent simulation fallback.
-- Conversations are owner-private application state.
-- Read-only tools dispatch to existing services. Mutations are Sprint 10.
-- `CORTEX_AGENT_HARNESS` is explicit and labelled.
-
-## Completed
-
-- Sprint 08 evidence corrections.
-- Migration `0008_agent_conversations`.
-- Agent APIs, tool registry, unavailable Foundry provider, optional harness.
-- Global Agent workspace, contextual panel, settings inspector.
-- Lean tests: 5 backend scenarios; two Playwright journeys. 82 pytest / 29 e2e locally.
+- Existing prompt agent is authored in Foundry. No parallel runtime or silent fallback.
+- Explicit process configuration; default local development is offline.
+- Native conversation reference is persisted per owner-private conversation.
+- Initial handshake sends user text only; do not send sensitive data. Business context and read-only function transport are next.
 
 ## Remaining
-
-- Remote CI inspection after push.
-- Sprint 09B live Foundry connection.
+- Verify CI and run a real application turn with authorized Azure credentials.
+- Register read-only tools and connect bounded workspace context, evidence, and function-call lifecycle.
+- Reconcile provider readiness surfaces, version synchronization, production identity, consumption controls, streaming and evaluations.
+- Cloud hosting and GitHub deployment automation remain separate.
 
 ## Blockers
-
-None.
-
-## Next action
-
-Start Sprint 09B only when the real Foundry agent exists. Consume `docs/integrations/FOUNDRY_AGENT_HANDOFF.md`.
+Azure identity/endpoint configuration and live application acceptance require the operator environment.

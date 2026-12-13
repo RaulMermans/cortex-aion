@@ -46,6 +46,9 @@ class Settings:
     max_storage_bytes: int
     agent_harness_enabled: bool = False
     version: str = APP_VERSION
+    foundry_project_endpoint: Optional[str] = None
+    foundry_agent_name: Optional[str] = None
+    foundry_enabled: bool = False
 
     @property
     def azure_configured(self) -> bool:
@@ -126,4 +129,7 @@ def load_settings() -> Settings:
         max_json_depth=_int_env("CORTEX_MAX_JSON_DEPTH", DEFAULT_MAX_JSON_DEPTH),
         max_storage_bytes=_int_env("CORTEX_MAX_STORAGE_BYTES", DEFAULT_MAX_STORAGE_BYTES),
         agent_harness_enabled=os.getenv("CORTEX_AGENT_HARNESS", "").strip().lower() in {"1", "true", "yes"},
+        foundry_project_endpoint=os.getenv("FOUNDRY_PROJECT_ENDPOINT") or None,
+        foundry_agent_name=os.getenv("FOUNDRY_AGENT_NAME") or None,
+        foundry_enabled=os.getenv("CORTEX_FOUNDRY_ENABLED", "").strip().lower() in {"1", "true", "yes"},
     )

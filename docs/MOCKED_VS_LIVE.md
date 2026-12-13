@@ -13,9 +13,9 @@
 | Health / status / capabilities | available | n/a | `/api/v1/*` |
 | RetailSur lakehouse | historical | historical_documented | docs + Databricks notebook |
 | RetailSur in the app | unavailable | historical_evidence | Overview empty-state |
-| Aion Agent chat | unavailable | planned | AgentProvider stub |
+| Aion Agent chat | offline by default | opt-in Foundry bridge | live application acceptance pending |
 | Aion application foundation | available | n/a | Conversations, context, read-only tools; Foundry not invoked |
-| Foundry connectivity | unavailable | not_configured | no HTTP client |
+| Foundry connectivity | opt-in, unverified until real turn | configured_unverified | existing named agent via SDK; tools/context pending |
 | Data Hub (local catalog, upload, profile, contracts) | available | n/a / synthetic_demo / authorized_local_upload | `/w/{slug}/data/hub` |
 | RetailSur source descriptors | available (metadata) | historical_documented | registered, not connected |
 | Horizon synthetic datasets | available | synthetic_demo | seeded via generic onboarding |
