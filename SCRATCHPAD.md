@@ -9,6 +9,10 @@ Sprint 09B — first Foundry runtime bridge; partial, live application acceptanc
 - Native conversation reference is persisted per owner-private conversation.
 - Initial handshake sends user text only; do not send sensitive data. Business context and read-only function transport are next.
 
+## Portal agent snapshot
+- Active v2 definition captured under `azure/foundry/`, sanitized. Portal remains authoritative; no automatic synchronization yet.
+- Optional operator-run provider smoke check: `python -m scripts.smoke_foundry`.
+
 ## Remaining
 - Verify CI and run a real application turn with authorized Azure credentials.
 - Register read-only tools and connect bounded workspace context, evidence, and function-call lifecycle.
