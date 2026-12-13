@@ -13,6 +13,11 @@ Sprint 09B — first Foundry runtime bridge; partial, live application acceptanc
 - Active v2 definition captured under `azure/foundry/`, sanitized. Portal remains authoritative; no automatic synchronization yet.
 - Optional operator-run provider smoke check: `python -m scripts.smoke_foundry`.
 
+## Cloud preparation (parallel operator task)
+- Operator confirmed SDK smoke success in Azure Cloud Shell and provisioned a Consumption environment plus Microsoft quickstart app (0–1 replicas). Full API remains undeployed.
+- API Docker build and offline smoke/publish workflow prepared; no Azure CD yet. See `docs/integrations/AZURE_API_CONTAINER.md`.
+- Public deployment blocked on inbound authorization, outbound managed identity, persistence and cost checks.
+
 ## Remaining
 - Verify CI and run a real application turn with authorized Azure credentials.
 - Register read-only tools and connect bounded workspace context, evidence, and function-call lifecycle.
