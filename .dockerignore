@@ -1,0 +1,18 @@
+# Allow only the runtime source and dependency manifest into the build context.
+**
+!Dockerfile.api
+!requirements-app.txt
+!alembic.ini
+!app/
+!app/**
+!migrations/
+!migrations/**
+**/__pycache__/
+**/*.py[cod]
+**/.env*
+**/*.sqlite*
+**/*.db*
+**/*.parquet
+**/*.pem
+**/*.key
+**/*.log
