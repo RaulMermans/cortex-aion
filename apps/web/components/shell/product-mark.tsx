@@ -13,7 +13,7 @@ export function ProductMark({
       alt={alt}
       width={size}
       height={size}
-      className="shrink-0 rounded-full bg-black"
+      className="shrink-0"
     />
   );
 }
