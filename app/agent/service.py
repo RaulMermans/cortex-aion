@@ -37,7 +37,8 @@ from app.db.models import (
     ConversationRecord,
     utcnow,
 )
-from app.providers.agent import UnavailableFoundryProvider
+from app.providers.agent import AgentTurnRequest, UnavailableFoundryProvider
+from app.providers.foundry import resolve_foundry_runtime
 from app.workspaces.errors import WorkspaceForbidden
 
 OPEN_TURN_STATUSES = {"created", "awaiting_provider", "processing"}
@@ -71,6 +72,7 @@ class AgentService:
         self.settings = settings
         self.context = ContextAssembler(self)
         self.tools = ToolDispatcher(self)
+        self.provider = resolve_foundry_runtime(settings)
 
     def require_module(self, workspace_id: str, module_id: str) -> None:
         detail = self.workspaces.get(workspace_id)
@@ -82,22 +84,32 @@ class AgentService:
 
     def status(self, workspace_id: str) -> AgentStatusResponse:
         detail = self.workspaces.get(workspace_id)
-        availability = UnavailableFoundryProvider().availability()
+        availability = self.provider.availability()
+        configured = not isinstance(self.provider, UnavailableFoundryProvider)
+        # Last observed successful/failed live turn, not an active network probe.
+        last = self.session.scalar(
+            select(AgentTurnRecord).join(ConversationRecord, AgentTurnRecord.conversation_id == ConversationRecord.id)
+            .where(AgentTurnRecord.workspace_id == detail.id, ConversationRecord.owner_identity == self.workspaces.identity.id,
+                   AgentTurnRecord.provider_mode == "foundry")
+            .order_by(AgentTurnRecord.started_at.desc()).limit(1)
+        ) if configured else None
+        connected = bool(last and last.status == "completed")
+        if connected:
+            availability = availability.model_copy(update={"available": True, "reason": "verified_turn", "detail": "Last observed live turn completed. Business tools are not connected."})
         return AgentStatusResponse(
             application_available=any(item.id == "agent" and item.enabled for item in detail.modules),
-            foundry_connected=False,
+            foundry_connected=connected,
             harness_enabled=self.settings.agent_harness_enabled,
             provider=availability.model_dump(),
             tools=catalog(),
             limitations=[
-                "Microsoft Foundry is not configured.",
+                "Foundry is opt-in. The initial bridge sends user messages only; do not enter sensitive data." if configured else "Microsoft Foundry is not configured.",
                 "Read-only business tools execute existing application services.",
                 "The development harness is not a fallback for Foundry.",
                 "Conversations are private to the creating identity.",
             ],
             pending_integration=[
-                "Foundry project endpoint",
-                "Agent identity and invocation",
+                *([] if configured else ["Foundry project endpoint", "Agent identity and invocation"]),
                 "Native tool-call transport",
                 "Streaming protocol",
                 "Citation mapping",
@@ -230,6 +242,8 @@ class AgentService:
         self._event(turn, 1, "context_prepared", status="ok", metadata={"module": payload.active_module})
         if payload.harness_scenario:
             self._run_harness(turn, payload.harness_scenario, context)
+        elif not isinstance(self.provider, UnavailableFoundryProvider):
+            self._run_foundry(turn, row, payload.content)
         else:
             self._event(turn, 2, "provider_request_initiated", status="unavailable", metadata={"provider": "microsoft-foundry"})
             self._event(turn, 3, "provider_unavailable", status="unavailable", metadata={"reason": "not_configured"})
@@ -276,6 +290,31 @@ class AgentService:
 
     def list_events(self, workspace_id: str, turn_id: str) -> list[ExecutionEvent]:
         return self.get_turn(workspace_id, turn_id).events
+
+    def _run_foundry(self, turn: AgentTurnRecord, row: ConversationRecord, content: str) -> None:
+        turn.status = "processing"
+        turn.provider_mode = "foundry"
+        self._event(turn, 2, "provider_request_initiated", status="ok", metadata={"provider": "microsoft-foundry"})
+        outcome = self.provider.execute_turn(AgentTurnRequest(
+            conversation_id=row.id,
+            user_message=content,
+            external_conversation_ref=row.external_conversation_ref,
+        ))
+        if outcome.external_conversation_ref:
+            row.external_conversation_ref = outcome.external_conversation_ref
+        if outcome.status == "completed" and outcome.assistant_content:
+            self.session.add(ConversationMessageRecord(
+                id=str(uuid4()), workspace_id=turn.workspace_id, conversation_id=row.id,
+                role="assistant", content=outcome.assistant_content, delivery_status="stored", turn_id=turn.id,
+            ))
+            turn.status = "completed"
+            self._event(turn, 3, "assistant_response_received", status="ok", metadata={"demonstration": False})
+        else:
+            turn.status = "failed"
+            turn.error_code = outcome.error_code or "foundry_invocation_failed"
+            turn.error_detail = outcome.error_detail or "No completed Foundry response was received."
+            self._event(turn, 3, "execution_failed", status="failed", metadata={"error_code": turn.error_code})
+        turn.completed_at = utcnow()
 
     def _run_harness(self, turn: AgentTurnRecord, scenario: str, context: AssembledContext) -> None:
         sequence = 2

@@ -286,6 +286,10 @@ Two separately triggered pipelines decouple extraction from transformation. Bron
 
 Source: [NYC 311 Service Requests](https://data.cityofnewyork.us/resource/erm2-nwe9.json). The query filters January 2024, sorts by creation time and identifier, and limits the extract to 5,000 rows. The observed extract covers only part of 1 January 2024, not a representative month. The live source may change historical records, so exact reproduction requires the original snapshot.
 
+## Optional Foundry runtime handshake (Sprint 09B)
+
+The repository includes an opt-in SDK bridge to an existing named Foundry prompt agent. Default operation remains offline. See [configuration and acceptance](docs/integrations/FOUNDRY_AGENT_HANDOFF.md). Live application invocation is not yet verified; business context, tool registration, and cloud hosting remain pending.
+
 ## Engineering boundaries
 
 This is a working academic cloud prototype, not a production data platform. NYC 311 ADF still lacks duplicate prevention and run-isolated output paths; repeated transformations may create additional files. RetailSur implements historical-snapshot deduplication and content comparison, not incremental ingestion or production recovery. Automated orchestration, real-time streaming, production monitoring, a RetailSur serving API and agent integration remain unimplemented. Quality rules are bounded to the observed cases; a flagged record is not proof of a source-system error. The Git repository versions code, not the Azure data itself.
