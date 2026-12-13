@@ -46,9 +46,14 @@ class FoundryAgentProvider(AgentProvider):
         with credential, AIProjectClient(
             endpoint=self.settings.foundry_project_endpoint,
             credential=credential,
+            allow_preview=True,
         ) as project:
-            with project.get_openai_client(agent_name=self.settings.foundry_agent_name) as client:
-                yield client.with_options(timeout=30.0, max_retries=0)
+            # Agent-scoped client uses the named agent endpoint. SDK documents
+            # preview opt-in for this client constructor, even for prompt agents.
+            with project.get_openai_client(
+                agent_name=self.settings.foundry_agent_name, timeout=30.0, max_retries=0,
+            ) as client:
+                yield client
 
     def send(self, message: AgentMessage) -> None:
         raise NotImplementedError("Use the conversation-scoped execute_turn contract.")
