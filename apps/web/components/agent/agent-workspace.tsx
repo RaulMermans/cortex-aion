@@ -17,6 +17,7 @@ import { useWorkspaceContext } from "@/lib/workspace-context";
 import { workspaceHref } from "@/lib/modules";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ProductMark } from "@/components/shell/product-mark";
 import { ExecutionTimeline } from "@/components/agent/execution-timeline";
 import type {
   AgentResourceAttachment,
@@ -137,7 +138,10 @@ export function AgentWorkspace() {
       <AgentScreenSync module="agent" attachment={attachment} />
       <aside className="space-y-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Aion Agent</h1>
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+            <ProductMark size={28} />
+            Aion Agent
+          </h1>
           <p className="mt-1 text-sm text-[var(--muted)]">Application foundation for the Microsoft Foundry agent.</p>
         </div>
         <Badge tone="warn">Microsoft Foundry agent not connected</Badge>

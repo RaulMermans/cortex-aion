@@ -16,6 +16,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Cortex Aion",
   description: "Your entire business. One intelligent operating system.",
+  applicationName: "Cortex Aion",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CORTEX AION | Closure integrity</title>
+<link rel="icon" href="/static/favicon.ico">
+<link rel="apple-touch-icon" href="/static/cortex-aion-mark.png">
 <style>
 :root{color-scheme:dark;--bg:#0b1017;--panel:#131b25;--border:#283748;--muted:#a2b3c7;--accent:#77b7ac}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eaf1f7;font:15px/1.6 system-ui,sans-serif}header,main{max-width:1120px;margin:auto;padding:28px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)}h1{font-size:clamp(28px,5vw,46px);line-height:1.15;letter-spacing:-.04em;margin:12px 0}h2{font-size:21px;margin:0 0 12px}h3{margin:12px 0 4px}p{margin:8px 0;color:var(--muted)}small,.eyebrow{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.13em}.brand{font-weight:750;letter-spacing:.18em}.accent{color:var(--accent)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:24px 0}.panel{padding:22px;border:1px solid var(--border);border-radius:14px;background:var(--panel);margin-bottom:14px}.metric{font-size:32px;font-weight:650;font-variant-numeric:tabular-nums}.actions{display:flex;gap:10px;flex-wrap:wrap}button{background:#203c42;color:#e4fffa;border:1px solid #416b70;border-radius:8px;padding:10px 15px;cursor:pointer;font:inherit}button:disabled{opacity:.5;cursor:wait}details{margin-top:14px;border-top:1px solid var(--border);padding-top:12px}summary{cursor:pointer;color:var(--accent)}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);white-space:nowrap}th{color:var(--muted)}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);font-size:12px}.warn{color:#f2c683}#notice{min-height:28px}
 </style></head><body>
-<header><div class="brand">CORTEX <span class="accent">AION</span></div><small>Operations intelligence / 02</small></header>
+<header><div class="brand" style="display:flex;align-items:center;gap:10px"><img src="/static/cortex-aion-mark.png" alt="" width="36" height="36">CORTEX <span class="accent">AION</span></div><small>Operations intelligence / 02</small></header>
 <main><div class="eyebrow">Operational assurance · Case review</div><h1>Closure integrity review</h1><p>Identify incomplete closure records, inspect evidence and prepare a review for operations teams.</p>
 <div class="actions"><button id="refresh">Run investigation</button><button id="export" disabled>Export evidence JSON</button></div><p id="notice" role="status" aria-live="polite"></p><div id="output"></div></main>
 <script>

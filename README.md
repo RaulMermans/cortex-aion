@@ -1,6 +1,6 @@
 <div align="center">
 
-# CORTEX AION
+<img src="docs/brand/cortex-aion-lockup.png" alt="Cortex Aion" width="480" />
 
 **From fragmented business data to evidence-backed decisions.**
 
