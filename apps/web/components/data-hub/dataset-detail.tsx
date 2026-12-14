@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AgentScreenSync } from "@/lib/agent-screen";
 import { useWorkspaceContext } from "@/lib/workspace-context";
@@ -188,8 +188,10 @@ function PreviewTab({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const previewRequest = useRef(0);
   const run = useCallback(async () => {
     if (!connected) return;
+    const requestId = ++previewRequest.current;
     setLoading(true);
     setError(null);
     try {
@@ -212,16 +214,17 @@ function PreviewTab({
         sort_dir: "asc",
         filters,
       });
-      setResult(body);
+      if (requestId === previewRequest.current) setResult(body);
     } catch (err: unknown) {
-      setError(err instanceof ApiError ? err.message : "Preview failed.");
+      if (requestId === previewRequest.current) setError(err instanceof ApiError ? err.message : "Preview failed.");
     } finally {
-      setLoading(false);
+      if (requestId === previewRequest.current) setLoading(false);
     }
   }, [connected, dataset.id, filterColumn, filterOp, filterValue, page, search, sortBy, versionId, workspaceId]);
 
   useEffect(() => {
     void run();
+    return () => { previewRequest.current += 1; };
   }, [run]);
 
   if (!connected) {
@@ -330,11 +333,11 @@ function PreviewTab({
             </table>
           </div>
           <div className="flex gap-2">
-            <Button disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>
+            <Button disabled={loading || page <= 1} onClick={() => setPage((value) => value - 1)}>
               Previous
             </Button>
             <Button
-              disabled={page * result.page_size >= result.total_rows}
+              disabled={loading || page * result.page_size >= result.total_rows}
               onClick={() => setPage((value) => value + 1)}
             >
               Next page
@@ -476,10 +479,20 @@ function ContractsTab({
   const [kind, setKind] = useState("required_column");
   const [message, setMessage] = useState<string | null>(null);
   const [schema, setSchema] = useState<ColumnSchema[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const reload = useCallback(() => {
-    fetchContracts(workspaceId, dataset.id).then((response) => setContracts(response.contracts));
-    fetchSchema(workspaceId, dataset.id).then((response) => setSchema(response.columns));
+  const reload = useCallback(async () => {
+    try {
+      const [contractResponse, schemaResponse] = await Promise.all([
+        fetchContracts(workspaceId, dataset.id),
+        fetchSchema(workspaceId, dataset.id),
+      ]);
+      setContracts(contractResponse.contracts);
+      setSchema(schemaResponse.columns);
+    } catch (err: unknown) {
+      setError(err instanceof ApiError ? err.message : "Unable to load contracts.");
+    }
   }, [dataset.id, workspaceId]);
 
   useEffect(() => {
@@ -492,12 +505,22 @@ function ContractsTab({
 
   async function create(event: FormEvent) {
     event.preventDefault();
-    await sendJson(`/api/v1/workspaces/${workspaceId}/datasets/${dataset.id}/contracts`, "POST", {
-      name,
-      rules: [{ kind, column: column || schema[0]?.name }],
-    });
-    setMessage("Contract saved.");
-    reload();
+    if (!column || !schema.some((item) => item.name === column) || saving) return;
+    setSaving(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await sendJson(`/api/v1/workspaces/${workspaceId}/datasets/${dataset.id}/contracts`, "POST", {
+        name,
+        rules: [{ kind, column }],
+      });
+      await reload();
+      setMessage("Contract saved.");
+    } catch (err: unknown) {
+      setError(err instanceof ApiError ? err.message : "Unable to save contract.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function validate(contractId: string) {
@@ -551,11 +574,12 @@ function ContractsTab({
               ))}
             </select>
           </label>
-          <Button variant="primary" type="submit">
+          <Button variant="primary" type="submit" disabled={saving || !column || !schema.length}>
             Create contract
           </Button>
         </form>
       ) : null}
+      {error ? <p role="alert" className="text-sm text-[var(--warn)]">{error}</p> : null}
       {message ? <p className="text-sm">{message}</p> : null}
       <ul className="space-y-2">
         {contracts.map((contract) => (

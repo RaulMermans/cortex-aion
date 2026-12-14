@@ -36,17 +36,20 @@ test("Horizon synthetic dataset schema, profile, search, filter and pagination",
   await expect(page.getByText("G-0001")).toBeVisible();
   await expect(page.getByText("G-0002")).toHaveCount(0);
   await page.getByPlaceholder("Search").fill("");
+  await expect(page.getByText("G-0002")).toBeVisible();
   await page.getByRole("button", { name: "Next page" }).click();
   await expect(page.getByText("G-0011")).toBeVisible();
   await page.screenshot({ path: evidencePath("ui-horizon-dataset.png"), fullPage: true });
 });
 
 test("upload CSV, survive refresh, new version, contract, reject malformed, archive/restore", async ({ page }) => {
+  const slug = `e2e-uploads-${Date.now()}`;
+  const name = `E2E Uploads ${slug}`;
   await page.goto("/w/horizon-hospitality/data/hub/new");
   await page.getByRole("button", { name: "Upload local file" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByLabel("Name").fill("E2E Uploads");
-  await page.getByLabel("Slug").fill("e2e-uploads");
+  await page.getByLabel("Name").fill(name);
+  await page.getByLabel("Slug").fill(slug);
   await page.getByText("I confirm this file or reference is authorized").click();
   await page.getByRole("button", { name: "Continue" }).click();
   const csv = "id,city\n1,Madrid\n2,Barcelona\n3,Valencia\n";
@@ -57,9 +60,9 @@ test("upload CSV, survive refresh, new version, contract, reject malformed, arch
   });
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Register dataset" }).click();
-  await expect(page.getByRole("heading", { name: "E2E Uploads" })).toBeVisible();
+  await expect(page.getByRole("heading", { name })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "E2E Uploads" })).toBeVisible();
+  await expect(page.getByRole("heading", { name })).toBeVisible();
   await page.getByRole("button", { name: "Versions" }).click();
   await page.locator('input[type="file"]').setInputFiles({
     name: "e2e-v2.csv",
@@ -72,7 +75,7 @@ test("upload CSV, survive refresh, new version, contract, reject malformed, arch
   await expect(page.getByText("note")).toBeVisible();
   await page.getByRole("button", { name: "Contracts" }).click();
   await expect(page.getByRole("button", { name: "Create contract" })).toBeVisible();
-  await page.locator("form select").first().waitFor();
+  await page.getByLabel("Column", { exact: true }).selectOption({ label: "id" });
   await page.getByRole("button", { name: "Create contract" }).click();
   await expect(page.getByText("Contract saved.")).toBeVisible();
   await page.getByRole("button", { name: "Validate" }).click();

@@ -60,26 +60,42 @@ test("edit configuration, disable a module, and block direct access", async ({ p
   const intelligence = page.getByLabel("Enable Intelligence");
   await expect(intelligence).toBeChecked();
   await intelligence.uncheck();
-  await page.getByRole("button", { name: "Save module configuration" }).click();
+  const [saved] = await Promise.all([
+    page.waitForResponse((response) => response.url().endsWith("/configuration") && response.request().method() === "PATCH"),
+    page.getByRole("button", { name: "Save module configuration" }).click(),
+  ]);
+  expect(saved.ok()).toBeTruthy();
+  expect((await saved.json()).configuration.enabled_modules).not.toContain("intelligence");
   await page.goto(`/w/${slug}/overview`);
-  await expect(page.getByRole("link", { name: "Intelligence" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Module Lab" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Intelligence", exact: true })).toHaveCount(0);
+  await expect(page.locator(`a[href="/w/${slug}/intelligence"]`)).toHaveCount(0);
   await page.goto(`/w/${slug}/intelligence`);
   await expect(page.getByRole("heading", { name: "Intelligence is disabled" })).toBeVisible();
 });
 
 test("archive and restore a user workspace", async ({ page }) => {
   const slug = `e2e-archive-${Date.now()}`;
-  await createBlankWorkspace(page, "Archive Target", slug);
+  const name = `Archive Target ${slug}`;
+  await createBlankWorkspace(page, name, slug);
   await page.goto(`/w/${slug}/settings/workspaces`);
-  const card = page.locator("li").filter({ hasText: "Archive Target" });
+  const card = page.locator("li").filter({ hasText: name });
   await card.getByRole("button", { name: "Archive" }).click();
-  await page.getByRole("button", { name: "Archive workspace" }).click();
-  await expect(page).not.toHaveURL(new RegExp(`/w/${slug}/overview`));
+  const [archived] = await Promise.all([
+    page.waitForResponse((response) => response.url().endsWith("/archive") && response.request().method() === "POST"),
+    page.getByRole("button", { name: "Archive workspace", exact: true }).click(),
+  ]);
+  expect(archived.ok()).toBeTruthy();
+  await expect(page).not.toHaveURL(new RegExp(`/w/${slug}/settings/workspaces`));
   await page.goto("/w/retailsur/settings/workspaces");
-  await expect(page.getByText("Archive Target")).toBeVisible();
-  await page.locator("li").filter({ hasText: "Archive Target" }).getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByText(name, { exact: true })).toBeVisible();
+  const [restored] = await Promise.all([
+    page.waitForResponse((response) => response.url().endsWith("/restore") && response.request().method() === "POST"),
+    page.locator("li").filter({ hasText: name }).getByRole("button", { name: "Restore" }).click(),
+  ]);
+  expect(restored.ok()).toBeTruthy();
   await page.goto(`/w/${slug}/overview`);
-  await expect(page.getByRole("heading", { name: "Archive Target" })).toBeVisible();
+  await expect(page.getByRole("heading", { name })).toBeVisible();
 });
 
 test("unknown workspace does not substitute another business", async ({ page }) => {
