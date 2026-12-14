@@ -1,8 +1,40 @@
 // Private development gateway. Not a user authentication or authorization boundary.
+import { request as httpRequest, type IncomingMessage } from "node:http";
+import { request as httpsRequest } from "node:https";
+import { Readable } from "node:stream";
+import type { ReadableStream as NodeReadableStream } from "node:stream/web";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Context = { params: Promise<{ path: string[] }> };
+
+// Use Node's transport directly: application API reads must not participate in
+// Next's patched fetch, request memoization, or development HMR cache.
+function forward(target: URL, request: Request): Promise<IncomingMessage> {
+  const headers: Record<string, string> = {};
+  for (const name of ["accept", "content-type"]) {
+    const value = request.headers.get(name);
+    if (value) headers[name] = value;
+  }
+  return new Promise((resolve, reject) => {
+    const transport = target.protocol === "https:" ? httpsRequest : httpRequest;
+    const outgoing = transport(target, {
+      method: request.method,
+      headers,
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(120_000)]),
+    }, resolve);
+    outgoing.on("error", reject);
+    if (request.method !== "GET" && request.method !== "HEAD" && request.body) {
+      const body = Readable.fromWeb(request.body as unknown as NodeReadableStream);
+      body.on("error", (error) => outgoing.destroy(error));
+      outgoing.on("error", () => body.destroy());
+      body.pipe(outgoing);
+    } else {
+      outgoing.end();
+    }
+  });
+}
 
 async function proxy(request: Request, context: Context): Promise<Response> {
   const { path } = await context.params;
@@ -19,34 +51,23 @@ async function proxy(request: Request, context: Context): Promise<Response> {
     target.search = new URL(request.url).search;
     target.hash = "";
 
-    const headers = new Headers();
-    for (const name of ["accept", "content-type"]) {
-      const value = request.headers.get(name);
-      if (value) headers.set(name, value);
-    }
-    const init: RequestInit & { duplex?: "half" } = {
-      method: request.method,
-      headers,
-      cache: "no-store",
-      redirect: "manual",
-      signal: AbortSignal.timeout(120_000),
-    };
-    if (request.method !== "GET" && request.method !== "HEAD" && request.body) {
-      init.body = request.body;
-      init.duplex = "half";
-    }
-
-    const upstream = await fetch(target, init);
-    if (upstream.status >= 300 && upstream.status < 400 && upstream.status !== 304) {
+    const upstream = await forward(target, request);
+    const status = upstream.statusCode ?? 502;
+    if (status >= 300 && status < 400 && status !== 304) {
+      upstream.resume();
       return Response.json({ detail: "Unexpected API redirect" }, { status: 502 });
     }
     const responseHeaders = new Headers({ "Cache-Control": "no-store" });
-    for (const name of ["content-type", "content-disposition"]) {
-      const value = upstream.headers.get(name);
-      if (value) responseHeaders.set(name, value);
+    for (const name of ["content-type", "content-disposition", "content-encoding"]) {
+      const value = upstream.headers[name];
+      if (typeof value === "string") responseHeaders.set(name, value);
     }
-    return new Response(upstream.body, {
-      status: upstream.status,
+    if (request.method === "HEAD" || [204, 205, 304].includes(status)) {
+      upstream.resume();
+      return new Response(null, { status, headers: responseHeaders });
+    }
+    return new Response(Readable.toWeb(upstream) as unknown as ReadableStream<Uint8Array>, {
+      status,
       headers: responseHeaders,
     });
   } catch {
