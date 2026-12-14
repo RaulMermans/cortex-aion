@@ -9,6 +9,7 @@ Enterprise operating system, not an academic dashboard and not a generic AI SaaS
 - Neutral surfaces, thin borders, one accent (teal).
 - Functional colour: status chips (demo, historical, unavailable, live).
 - Desktop-first workspace; sidebar + header + main + optional context panel.
+- Agent surfaces: conversation first, technical execution collapsed, citations labelled verified.
 - Light and dark via CSS tokens (`next-themes`).
 - Every control either works or is absent. Empty modules use a planned-state panel with sprint id.
 

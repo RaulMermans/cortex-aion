@@ -321,7 +321,7 @@ def test_configured_foundry_turn_persists_response(monkeypatch):
     monkeypatch.setenv("FOUNDRY_AGENT_NAME", "example-agent")
     calls = []
 
-    def fake_turn(self, request):
+    def fake_turn(self, request, execute_tool=None):
         calls.append(request)
         return AgentTurnOutcome(status="completed", assistant_content="Provider response", external_conversation_ref="conv_demo")
 
@@ -341,3 +341,91 @@ def test_configured_foundry_turn_persists_response(monkeypatch):
         detail = client.get(f"{path}/conversations/{conversation['id']}").json()
         assert detail["messages"][-1]["content"] == "Provider response"
         assert client.get(f"{path}/status").json()["foundry_connected"] is True
+
+
+def test_foundry_tools_authorized_context_and_citations(monkeypatch):
+    from app.providers.foundry import FoundryAgentProvider
+
+    monkeypatch.setenv("CORTEX_FOUNDRY_ENABLED", "1")
+    monkeypatch.setenv("CORTEX_FOUNDRY_TOOLS_ENABLED", "1")
+    monkeypatch.setenv("FOUNDRY_PROJECT_ENDPOINT", "https://example.services.ai.azure.com/api/projects/demo")
+    monkeypatch.setenv("FOUNDRY_AGENT_NAME", "example-agent")
+
+    def fake_turn(self, request, execute_tool=None):
+        assert request.context["workspace"]["workspace_slug"] == "horizon-hospitality"
+        assert request.context["control"]["actor_identity"]
+        result = execute_tool("query_metric", {"metric_id": request.context["resource"]["selected_resource_reference"]})
+        cite = result["cite_as"][0]
+        return __import__("app.providers.agent", fromlist=["AgentTurnOutcome"]).AgentTurnOutcome(
+            status="completed",
+            assistant_content=f"Bookings total {result['data']['value']} [cite:{cite}] [cite:invented]",
+            events=[{"event_type": "function_requested", "status": "ok", "tool_name": "query_metric", "metadata": {}}],
+            external_conversation_ref="conv_tools",
+        )
+
+    monkeypatch.setattr(FoundryAgentProvider, "execute_turn", fake_turn)
+    with TestClient(app) as client:
+        horizon = _ws(client, HORIZON_SLUG)
+        metrics = client.get(f"/api/v1/workspaces/{horizon['id']}/intelligence/metrics").json()["metrics"]
+        metric = next(item for item in metrics if item["slug"] == "total-booking-records")
+        conversation = client.post(f"/api/v1/workspaces/{horizon['id']}/agent/conversations", json={"title": "Tools"}).json()
+        turn = client.post(
+            f"/api/v1/workspaces/{horizon['id']}/agent/conversations/{conversation['id']}/turns",
+            json={
+                "content": "How many booking records do we have?",
+                "active_module": "intelligence",
+                "resource": {"resource_type": "metric", "metric_id": metric["id"]},
+            },
+        ).json()
+        assert turn["status"] == "completed"
+        assert any(event["event_type"] == "tool_execution_completed" for event in turn["events"])
+        assert turn["evidence_references"]
+        detail = client.get(f"/api/v1/workspaces/{horizon['id']}/agent/conversations/{conversation['id']}").json()
+        assistant = detail["messages"][-1]
+        assert "invented" not in assistant["content"]
+        assert assistant["citations"]
+        assert all(item["verified"] for item in assistant["citations"])
+        retail = _ws(client, RETAILSUR_SLUG)
+        stolen = client.post(
+            f"/api/v1/workspaces/{horizon['id']}/agent/tools/execute",
+            json={"tool_name": "get_investigation_context", "arguments": {"investigation_id": "other-workspace"}},
+        )
+        assert stolen.status_code in {404, 422}
+
+
+def test_preflight_security_harness_pagination_and_version_integrity(monkeypatch):
+    with TestClient(app) as client:
+        horizon = _ws(client, HORIZON_SLUG)
+        listed = client.get(f"/api/v1/workspaces/{horizon['id']}/agent/conversations?limit=1").json()
+        assert "conversations" in listed
+        assert listed["limit"] == 1
+        datasets = client.get(f"/api/v1/workspaces/{horizon['id']}/datasets").json()["datasets"]
+        dataset = datasets[0]
+        missing_version = client.post(
+            f"/api/v1/workspaces/{horizon['id']}/agent/tools/execute",
+            json={"tool_name": "inspect_dataset", "arguments": {"dataset_id": dataset["id"], "version_id": "missing-version"}},
+        ).json()
+        assert missing_version["status"] == "rejected"
+        assert missing_version["data"] == {}
+        huge = client.post(
+            f"/api/v1/workspaces/{horizon['id']}/agent/tools/execute",
+            json={"tool_name": "search_entities", "arguments": {"query": "x" * 20_000}},
+        )
+        assert huge.status_code == 422
+    monkeypatch.setenv("CORTEX_ENV", "container")
+    monkeypatch.setenv("CORTEX_AGENT_HARNESS", "1")
+    with TestClient(app) as client:
+        horizon = _ws(client, HORIZON_SLUG)
+        status = client.get(f"/api/v1/workspaces/{horizon['id']}/agent/status").json()
+        assert status["harness_enabled"] is False
+        blocked_tool = client.post(
+            f"/api/v1/workspaces/{horizon['id']}/agent/tools/execute",
+            json={"tool_name": "list_business_metrics", "arguments": {}},
+        )
+        assert blocked_tool.status_code == 403
+        conversation = client.post(f"/api/v1/workspaces/{horizon['id']}/agent/conversations", json={"title": "Prod"}).json()
+        harness = client.post(
+            f"/api/v1/workspaces/{horizon['id']}/agent/conversations/{conversation['id']}/turns",
+            json={"content": "demo", "harness_scenario": "horizon_metric"},
+        )
+        assert harness.status_code == 409

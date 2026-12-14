@@ -77,12 +77,15 @@ Local development still has no production authentication.
 - Manual notes are untrusted user text. There is no arbitrary URL fetch.
 - Viewers inspect; editors/owners mutate. Snapshots are size-bounded and omit raw enterprise exports.
 
-## Agent controls (Sprint 09A)
+## Agent controls (Sprint 09A / 09B)
 
 - Conversations are private to the creating local identity. Workspace membership does not expose others' transcripts.
-- Context references are resolved on the server. Tool arguments cannot grant extra authority or select another workspace.
+- Context references are resolved on the server. Tool arguments cannot grant extra authority or select another workspace or identity.
+- Direct `POST .../agent/tools/execute` is disabled in production-like environments. Production dispatch is the Foundry turn callback.
+- `CORTEX_AGENT_HARNESS` cannot enable demonstration execution when `CORTEX_ENV` is `container`, `production`, `prod` or `cloud`.
+- Tool input/output size, result counts and per-turn Foundry budgets are enforced. Missing dataset versions fail explicitly.
 - Execution events store sanitized metadata only. Credentials must not appear in transcripts.
-- The tool dispatcher is workspace-authorized and read-only. It is not an unauthenticated public tool server.
+- Assistant citations are verified against evidence retrieved in that turn.
 - This is not production-grade agent security.
 
 ## Workspace isolation

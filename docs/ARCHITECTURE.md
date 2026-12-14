@@ -23,7 +23,7 @@
 - **Entities**: read-first explorer (`app/entities/`) over published identity, mappings and one-hop relationships (ADR-011). Saved segments are query configuration only.
 - **Operations**: read-only pipeline catalog, run evidence, lineage, quality aggregation, freshness and alerts (`app/operations/`, ADR-012). Azure Monitor stub does not call Azure. Lineage nodes for metrics and mappings are revision-qualified; historical dataset versions referenced by published semantics are not replaced by the current version.
 - **Investigations**: workspace-scoped cases, immutable evidence snapshots, hypotheses, findings, decisions and reports (`app/investigations/`, ADR-013). Attachment resolves sources on the server. Foundry remains unused.
-- **Aion Agent foundation**: conversations, server-side context assembly, read-only tool dispatch and labelled development harness (`app/agent/`, ADR-014). Microsoft Foundry is the reasoning runtime and is not connected in Sprint 09A.
+- **Aion Agent**: conversations, server-side context assembly, read-only tool dispatch, evidence citations and an optional Foundry Responses bridge (`app/agent/`, `app/providers/foundry.py`, ADR-014). Function-call continuation is gated by `CORTEX_FOUNDRY_TOOLS_ENABLED`. Streaming is not implemented.
 - **Providers**: `app/providers/` — process-level NYC 311 adapter (legacy) plus workspace-scoped resolver. Agent remains Foundry `not_configured`.
 - **`azure/`**: Track A definitions. The product does not execute them.
 

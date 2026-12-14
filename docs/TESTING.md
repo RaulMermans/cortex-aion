@@ -21,7 +21,7 @@ Prefer a small, meaningful suite over repetitive tests. Cover critical behaviour
 | Entities | `tests/test_entities.py` | Record resolution, relationships, scoped metrics, segments, pre-flight semantics |
 | Operations | `tests/test_operations.py` | Historical evidence, quality aggregation, lineage isolation, freshness/alerts, related-record regressions |
 | Investigations | `tests/test_investigations.py` | Lifecycle, immutable evidence, reasoning/report, isolation, Sprint 07 lineage/seed regressions |
-| Aion Agent | `tests/test_agent.py` | Conversation ownership, context isolation, real tools, provider lifecycle, Sprint 08 evidence regressions |
+| Aion Agent | `tests/test_agent.py`, `tests/test_foundry_provider.py` | Ownership, tools, citations, Foundry continuation, budgets, production harness lockout |
 | Frontend static | `apps/web` npm scripts | lint, typecheck, production build |
 | Smoke / e2e | `apps/web/e2e` | Workspaces, Data Hub, Ontology, Intelligence, Entity Explorer, Data Operations, Investigations, Aion journeys |
 

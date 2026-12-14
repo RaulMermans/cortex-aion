@@ -679,6 +679,7 @@ class ConversationRecord(Base):
     title: Mapped[str] = mapped_column(String(160), nullable=False)
     provider_mode: Mapped[str] = mapped_column(String(32), nullable=False, default="foundry_unavailable")
     external_conversation_ref: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    external_response_ref: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
     archived_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
@@ -695,6 +696,7 @@ class ConversationMessageRecord(Base):
     delivery_status: Mapped[str] = mapped_column(String(24), nullable=False, default="stored")
     turn_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True, index=True)
     external_message_ref: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    citations_json: Mapped[list[Any]] = mapped_column(JSON, nullable=False, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
@@ -712,6 +714,7 @@ class AgentTurnRecord(Base):
     idempotency_key: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
     error_code: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     error_detail: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    evidence_json: Mapped[list[Any]] = mapped_column(JSON, nullable=False, default=list)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 

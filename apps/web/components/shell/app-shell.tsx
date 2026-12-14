@@ -31,6 +31,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [panelWidth, setPanelWidth] = useState(320);
 
   const workspace = state.kind === "ready" ? state.workspace : null;
   const groups = useMemo(() => {
@@ -180,12 +181,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
         <div className="flex min-h-0 flex-1">
           <main className="min-w-0 flex-1 overflow-auto p-5 md:p-6">{children}</main>
-          {panelOpen ? (
+          {panelOpen && !pathname.includes("/agent") ? (
             <aside
-              className="hidden w-96 shrink-0 border-l border-[var(--border)] bg-[var(--surface)] p-4 text-sm lg:block"
+              className="relative hidden shrink-0 border-l border-[var(--border)] bg-[var(--surface)] text-sm lg:flex lg:flex-col"
+              style={{ width: panelWidth }}
               aria-label="Aion panel"
             >
-              <AgentPanel />
+              <button
+                type="button"
+                aria-label="Resize Aion panel"
+                className="absolute inset-y-0 left-0 z-10 w-1 cursor-col-resize bg-transparent hover:bg-[var(--accent)]"
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                  const startX = event.clientX;
+                  const startWidth = panelWidth;
+                  function onMove(move: MouseEvent) {
+                    setPanelWidth(Math.min(480, Math.max(280, startWidth - (move.clientX - startX))));
+                  }
+                  function onUp() {
+                    window.removeEventListener("mousemove", onMove);
+                    window.removeEventListener("mouseup", onUp);
+                  }
+                  window.addEventListener("mousemove", onMove);
+                  window.addEventListener("mouseup", onUp);
+                }}
+              />
+              <div className="min-h-0 flex-1 overflow-hidden p-3">
+                <AgentPanel />
+              </div>
             </aside>
           ) : null}
         </div>

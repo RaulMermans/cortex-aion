@@ -24,4 +24,4 @@ Sprint 09A must prepare Cortex Aion for a production Aion Agent authored in Micr
 
 ## Consequences
 
-The Agent module can be used as an application foundation while `agent.foundry` stays unavailable. Sprint 09B connects the real agent without redesigning conversations, context assembly or tool implementations.
+The Agent module can be used as an application foundation while `agent.foundry` stays unavailable. Sprint 09B connects the real agent with a gated native function-call loop; conversations, context assembly and tool implementations remain application-owned.

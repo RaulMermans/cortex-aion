@@ -2,7 +2,7 @@
 
 ## Objective
 
-Harden the local product toward v0.9: evidence, checklists, integration contracts for v1.0 (which remains out of sprint). Plan an Azure-native public demo without implementing it here.
+Harden toward a recruiter-accessible HTTPS demonstration: persistent cloud state, authentication and authorization, security review, CI/CD completion, cost controls and an isolated synthetic public demo. Separate documented preparation from verified deployment. Do not claim production readiness because a private container is already running.
 
 ## Scope
 

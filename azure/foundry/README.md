@@ -7,7 +7,7 @@ Microsoft Foundry remains the authoring and execution environment. This director
 - To update: save and test the agent in Foundry, export its YAML, review and remove environment-specific identity/connection details, then commit a new versioned snapshot via PR.
 - Never commit keys, tokens, private data, subscription or identity IDs. Keep the actual project endpoint and agent name in backend environment configuration.
 - Do not publish/redeploy the agent from Git until a reviewed deployment workflow exists. See [runtime handoff](../../docs/integrations/FOUNDRY_AGENT_HANDOFF.md).
-- Tools are empty in v2. Enterprise data access is not yet connected.
+- Tools are empty in v2. Register [tools.readonly.json](tools.readonly.json) in the portal, or set `CORTEX_FOUNDRY_INLINE_TOOLS=1`. Do not publish a new version from Git.
 
 ## Read-only runtime smoke check
 

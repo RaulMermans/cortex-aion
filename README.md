@@ -48,7 +48,7 @@ flowchart LR
     H["Microsoft Foundry: 09A foundation / 09B live"] -.-> E
 ```
 
-**Status (12 December 2026, Sprint 09A):** historical RetailSur lakehouse execution is documented; DocumentDB incident publishing has been exercised in Azure. The parameterized public lakehouse copy has not been rerun. Workspace investigations, evidence snapshots, decision records, data operations and the Aion application foundation (conversations, context assembly, read-only business tools) run locally. RetailSur is not connected to the application, live Azure telemetry is unavailable, Microsoft Foundry is not configured, and Kafka and Airflow are not deployed. Sprint 09 is partially complete until 09B.
+**Status (14 December 2026, Sprint 09B):** historical RetailSur lakehouse execution is documented. Workspace investigations, evidence snapshots, data operations and the Aion application (conversations, context, read-only tools, Foundry Responses bridge) run locally. Native function-call transport is implemented and gated. RetailSur is not connected to live Azure data. Microsoft Foundry live tool acceptance is pending operator portal registration. Kafka and Airflow are not deployed.
 
 RetailSur is the historical retail implementation and primary product workspace. NYC 311 is preserved as earlier academic work; Horizon Hospitality is a synthetic demonstration. Azure is the data execution track, Microsoft Foundry is the agent execution track, and this repository provides the application and integration layer.
 

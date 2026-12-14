@@ -2,15 +2,17 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.agent.context import ContextAssembler
+from app.agent.citations import parse_and_validate_citations
 from app.agent.errors import (
     ConversationNotFound,
     DuplicateTurnError,
     HarnessDisabledError,
     InvalidAgentRequest,
+    ToolEndpointDisabledError,
     TurnNotFound,
 )
 from app.agent.schemas import (
@@ -23,7 +25,9 @@ from app.agent.schemas import (
     ConversationMessage,
     ConversationPatchRequest,
     ConversationSummary,
+    EvidenceReference,
     ExecutionEvent,
+    MessageCitation,
     ToolExecuteRequest,
     ToolResult,
     TurnCreateRequest,
@@ -86,7 +90,6 @@ class AgentService:
         detail = self.workspaces.get(workspace_id)
         availability = self.provider.availability()
         configured = not isinstance(self.provider, UnavailableFoundryProvider)
-        # Last observed successful/failed live turn, not an active network probe.
         last = self.session.scalar(
             select(AgentTurnRecord).join(ConversationRecord, AgentTurnRecord.conversation_id == ConversationRecord.id)
             .where(AgentTurnRecord.workspace_id == detail.id, ConversationRecord.owner_identity == self.workspaces.identity.id,
@@ -94,27 +97,43 @@ class AgentService:
             .order_by(AgentTurnRecord.started_at.desc()).limit(1)
         ) if configured else None
         connected = bool(last and last.status == "completed")
-        if connected:
-            availability = availability.model_copy(update={"available": True, "reason": "verified_turn", "detail": "Last observed live turn completed. Business tools are not connected."})
+        tools_verified = False
+        if last and last.status == "completed":
+            tools_verified = any(
+                event.event_type == "tool_execution_completed" and event.status == "ok"
+                for event in self.session.scalars(
+                    select(AgentExecutionEventRecord).where(AgentExecutionEventRecord.turn_id == last.id)
+                )
+            )
+        if last and last.error_code == "foundry_rate_limited":
+            availability = availability.model_copy(update={"available": False, "reason": "rate_limited", "detail": "The last observed Foundry invocation was rate limited."})
+        elif tools_verified:
+            availability = availability.model_copy(update={"available": True, "reason": "tools_verified", "detail": "Last observed live turn completed with authorized business tool execution."})
+        elif connected:
+            availability = availability.model_copy(update={"available": True, "reason": "verified_turn", "detail": "Last observed live turn completed. Tool integration is not yet verified."})
+        elif self.settings.harness_permitted():
+            availability = availability.model_copy(update={"reason": availability.reason, "detail": availability.detail})
+        pending = []
+        if not configured:
+            pending.extend(["Foundry project endpoint", "Agent identity and invocation"])
+        if configured and not self.settings.foundry_tools_enabled:
+            pending.append("Enable CORTEX_FOUNDRY_TOOLS_ENABLED after portal tool registration")
+        pending.append("Streaming protocol")
         return AgentStatusResponse(
             application_available=any(item.id == "agent" and item.enabled for item in detail.modules),
             foundry_connected=connected,
-            harness_enabled=self.settings.agent_harness_enabled,
+            harness_enabled=self.settings.harness_permitted(),
             provider=availability.model_dump(),
             tools=catalog(),
             limitations=[
-                "Foundry is opt-in. The initial bridge sends user messages only; do not enter sensitive data." if configured else "Microsoft Foundry is not configured.",
+                "Foundry is opt-in. Business tools stay disabled until CORTEX_FOUNDRY_TOOLS_ENABLED is set." if configured else "Microsoft Foundry is not configured.",
                 "Read-only business tools execute existing application services.",
-                "The development harness is not a fallback for Foundry.",
+                "The development harness cannot run in production-like environments and is not a Foundry fallback.",
                 "Conversations are private to the creating identity.",
             ],
-            pending_integration=[
-                *([] if configured else ["Foundry project endpoint", "Agent identity and invocation"]),
-                "Native tool-call transport",
-                "Streaming protocol",
-                "Citation mapping",
-            ],
-            development_mode=self.settings.environment != "production",
+            pending_integration=pending,
+            development_mode=self.settings.environment not in {"production", "prod", "cloud", "container"},
+            foundry_tools_enabled=self.settings.foundry_tools_enabled,
         )
 
     def resolve_context(self, workspace_id: str, payload: ContextResolveRequest) -> AssembledContext:
@@ -122,18 +141,32 @@ class AgentService:
         return self.context.resolve(workspace_id, payload, harness_enabled=self.settings.agent_harness_enabled)
 
     def execute_tool(self, workspace_id: str, payload: ToolExecuteRequest) -> ToolResult:
+        if not self.settings.development_tool_endpoint_permitted():
+            raise ToolEndpointDisabledError("Direct tool execution is disabled outside local development.")
         self.workspaces.get(workspace_id)
         return self.tools.execute(workspace_id, payload.tool_name, payload.arguments)
 
-    def list_conversations(self, workspace_id: str, *, include_archived: bool = False) -> list[ConversationSummary]:
+    def list_conversations(
+        self,
+        workspace_id: str,
+        *,
+        include_archived: bool = False,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> list[ConversationSummary]:
         workspace = self.workspaces.get(workspace_id)
+        page = min(limit or self.settings.agent_conversation_page_size, 100)
         stmt = select(ConversationRecord).where(
             ConversationRecord.workspace_id == workspace.id,
             ConversationRecord.owner_identity == self.workspaces.identity.id,
         )
         if not include_archived:
             stmt = stmt.where(ConversationRecord.archived_at.is_(None))
-        rows = list(self.session.scalars(stmt.order_by(ConversationRecord.updated_at.desc())))
+        rows = list(
+            self.session.scalars(
+                stmt.order_by(ConversationRecord.updated_at.desc()).offset(max(offset, 0)).limit(page)
+            )
+        )
         return [self._summary(item) for item in rows]
 
     def create_conversation(self, workspace_id: str, payload: ConversationCreateRequest) -> ConversationDetail:
@@ -151,20 +184,25 @@ class AgentService:
 
     def get_conversation(self, workspace_id: str, conversation_id: str) -> ConversationDetail:
         row = self._owned(workspace_id, conversation_id)
+        message_limit = self.settings.agent_message_page_size
         messages = list(
             self.session.scalars(
                 select(ConversationMessageRecord)
                 .where(ConversationMessageRecord.conversation_id == row.id)
-                .order_by(ConversationMessageRecord.created_at.asc())
+                .order_by(ConversationMessageRecord.created_at.desc())
+                .limit(message_limit)
             )
         )
+        messages.reverse()
         turns = list(
             self.session.scalars(
                 select(AgentTurnRecord)
                 .where(AgentTurnRecord.conversation_id == row.id)
-                .order_by(AgentTurnRecord.started_at.asc())
+                .order_by(AgentTurnRecord.started_at.desc())
+                .limit(20)
             )
         )
+        turns.reverse()
         return ConversationDetail(
             **self._summary(row).model_dump(),
             messages=[self._message(item) for item in messages],
@@ -189,7 +227,7 @@ class AgentService:
         row = self._owned(workspace_id, conversation_id)
         if row.archived_at is not None:
             raise InvalidAgentRequest("Archived conversations cannot accept turns.")
-        if payload.harness_scenario and not self.settings.agent_harness_enabled:
+        if payload.harness_scenario and not self.settings.harness_permitted():
             raise HarnessDisabledError("The development harness is disabled. It is not a Foundry fallback.")
         if payload.idempotency_key:
             existing = self.session.scalar(
@@ -286,6 +324,7 @@ class AgentService:
             context=AssembledContext.model_validate(turn.context_snapshot_json),
             events=[self._event_schema(item) for item in events],
             demonstration=turn.provider_mode == "development_harness",
+            evidence_references=[EvidenceReference.model_validate(item) for item in (turn.evidence_json or [])],
         )
 
     def list_events(self, workspace_id: str, turn_id: str) -> list[ExecutionEvent]:
@@ -294,26 +333,84 @@ class AgentService:
     def _run_foundry(self, turn: AgentTurnRecord, row: ConversationRecord, content: str) -> None:
         turn.status = "processing"
         turn.provider_mode = "foundry"
-        self._event(turn, 2, "provider_request_initiated", status="ok", metadata={"provider": "microsoft-foundry"})
-        outcome = self.provider.execute_turn(AgentTurnRequest(
-            conversation_id=row.id,
-            user_message=content,
-            external_conversation_ref=row.external_conversation_ref,
-        ))
+        sequence = 2
+        self._event(turn, sequence, "provider_request_initiated", status="ok", metadata={"provider": "microsoft-foundry"})
+        sequence += 1
+        retrieved: list[EvidenceReference] = []
+
+        def execute_tool(name: str, arguments: dict) -> dict:
+            nonlocal sequence
+            self._event(turn, sequence, "tool_execution_started", tool_name=name, status="ok")
+            sequence += 1
+            result = self.tools.execute(turn.workspace_id, name, arguments)
+            self._event(
+                turn,
+                sequence,
+                "tool_execution_completed",
+                tool_name=name,
+                status=result.status,
+                metadata={"execution_id": result.execution_id, "truncated": result.truncated, "error_code": result.error_code},
+            )
+            sequence += 1
+            if result.evidence_references:
+                retrieved.extend(result.evidence_references)
+                self._event(
+                    turn,
+                    sequence,
+                    "evidence_retrieved",
+                    tool_name=name,
+                    status="ok",
+                    metadata={"references": [item.model_dump(mode="json") for item in result.evidence_references[:8]]},
+                )
+                sequence += 1
+            payload = result.model_dump(mode="json")
+            payload["cite_as"] = [item.id for item in result.evidence_references if item.id]
+            return payload
+
+        context = AssembledContext.model_validate(turn.context_snapshot_json)
+        execute = execute_tool if self.settings.foundry_tools_enabled else None
+        execute_kwargs = {"execute_tool": execute} if execute is not None else {}
+        outcome = self.provider.execute_turn(
+            AgentTurnRequest(
+                conversation_id=row.id,
+                user_message=content,
+                context=context.model_dump(mode="json"),
+                external_conversation_ref=row.external_conversation_ref,
+                external_response_ref=row.external_response_ref,
+            ),
+            **execute_kwargs,
+        )
+        for item in outcome.events:
+            if item.get("event_type") == "assistant_response_received":
+                continue
+            self._event(
+                turn,
+                sequence,
+                item.get("event_type") or "provider_event",
+                status=item.get("status") or "ok",
+                tool_name=item.get("tool_name"),
+                metadata=item.get("metadata") or {},
+            )
+            sequence += 1
         if outcome.external_conversation_ref:
             row.external_conversation_ref = outcome.external_conversation_ref
+        if outcome.external_response_ref:
+            row.external_response_ref = outcome.external_response_ref
+        turn.evidence_json = [item.model_dump(mode="json") for item in retrieved]
         if outcome.status == "completed" and outcome.assistant_content:
+            cleaned, citations = parse_and_validate_citations(outcome.assistant_content, retrieved)
             self.session.add(ConversationMessageRecord(
                 id=str(uuid4()), workspace_id=turn.workspace_id, conversation_id=row.id,
-                role="assistant", content=outcome.assistant_content, delivery_status="stored", turn_id=turn.id,
+                role="assistant", content=cleaned, delivery_status="stored", turn_id=turn.id,
+                citations_json=[item.model_dump(mode="json") for item in citations],
             ))
             turn.status = "completed"
-            self._event(turn, 3, "assistant_response_received", status="ok", metadata={"demonstration": False})
+            self._event(turn, sequence, "assistant_response_received", status="ok", metadata={"demonstration": False, "citation_count": len(citations)})
         else:
             turn.status = "failed"
             turn.error_code = outcome.error_code or "foundry_invocation_failed"
             turn.error_detail = outcome.error_detail or "No completed Foundry response was received."
-            self._event(turn, 3, "execution_failed", status="failed", metadata={"error_code": turn.error_code})
+            self._event(turn, sequence, "execution_failed", status="failed", metadata={"error_code": turn.error_code})
         turn.completed_at = utcnow()
 
     def _run_harness(self, turn: AgentTurnRecord, scenario: str, context: AssembledContext) -> None:
@@ -397,20 +494,26 @@ class AgentService:
                 sequence += 1
                 citations.extend(item.model_dump(mode="json") for item in result.evidence_references)
             summaries.append(self._summarize_tool(result))
+        cite_ids = [item.get("id") for item in citations if item.get("id")]
+        cite_line = " ".join(f"[cite:{item}]" for item in cite_ids[:4])
         content = (
             "INTEGRATION DEMONSTRATION — not a Microsoft Foundry response.\n"
             + "\n".join(summaries)
-            + "\nEvidence citations are application-verified tool results."
+            + "\nEvidence citations are application-verified tool results. "
+            + cite_line
         )
+        cleaned, parsed = parse_and_validate_citations(content, [EvidenceReference.model_validate(item) for item in citations])
         assistant = ConversationMessageRecord(
             id=str(uuid4()),
             workspace_id=turn.workspace_id,
             conversation_id=turn.conversation_id,
             role="assistant",
-            content=content,
+            content=cleaned,
             delivery_status="stored",
             turn_id=turn.id,
+            citations_json=[item.model_dump(mode="json") for item in parsed],
         )
+        turn.evidence_json = citations
         self.session.add(assistant)
         self._event(
             turn,
@@ -450,12 +553,13 @@ class AgentService:
         return row
 
     def _summary(self, row: ConversationRecord) -> ConversationSummary:
-        count = len(
-            list(
-                self.session.scalars(
-                    select(ConversationMessageRecord.id).where(ConversationMessageRecord.conversation_id == row.id)
+        count = int(
+            self.session.scalar(
+                select(func.count()).select_from(ConversationMessageRecord).where(
+                    ConversationMessageRecord.conversation_id == row.id
                 )
             )
+            or 0
         )
         return ConversationSummary(
             id=row.id,
@@ -476,6 +580,7 @@ class AgentService:
         if row.turn_id:
             turn = self.session.get(AgentTurnRecord, row.turn_id)
             demonstration = bool(turn and turn.provider_mode == "development_harness" and row.role == "assistant")
+        citations = [MessageCitation.model_validate(item) for item in (row.citations_json or [])]
         return ConversationMessage(
             id=row.id,
             conversation_id=row.conversation_id,
@@ -485,6 +590,7 @@ class AgentService:
             turn_id=row.turn_id,
             created_at=row.created_at,
             demonstration=demonstration,
+            citations=citations,
         )
 
     def _event(
