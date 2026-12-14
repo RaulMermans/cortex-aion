@@ -41,7 +41,15 @@ export function OverviewBoard() {
 
   const { workspace: current } = state;
   const enabled = current.modules.filter((module) => module.enabled);
-  const nextAction = nextSetupAction(current.slug, current.data_provider.kind, current.kind, overview);
+  const intelligenceEnabled = enabled.some((module) => module.id === "intelligence");
+  const recommendation = nextSetupAction(current.slug, current.data_provider.kind, current.kind, overview);
+  const nextAction = enabled.some((module) => recommendation.href === workspaceHref(current.slug, module.route))
+    ? recommendation
+    : {
+        href: workspaceHref(current.slug, "settings/workspaces"),
+        label: "Review workspace configuration",
+        detail: "Enable an appropriate module in workspace management to continue.",
+      };
 
   return (
     <div className="space-y-6" data-workspace-generation={generation}>
@@ -76,9 +84,11 @@ export function OverviewBoard() {
       <section>
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-sm font-semibold">Key indicators</h2>
-          <Link href={workspaceHref(current.slug, "intelligence")} className="text-sm text-[var(--accent)] hover:underline">
-            Open Intelligence
-          </Link>
+          {intelligenceEnabled ? (
+            <Link href={workspaceHref(current.slug, "intelligence")} className="text-sm text-[var(--accent)] hover:underline">
+              Open Intelligence
+            </Link>
+          ) : null}
         </div>
         {overview?.kpis.length ? (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -94,12 +104,14 @@ export function OverviewBoard() {
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button onClick={() => setOpenId(openId === item.metric_id ? null : item.metric_id)}>Provenance</Button>
-                  <Link
-                    href={workspaceHref(current.slug, "intelligence")}
-                    className="inline-flex items-center text-sm text-[var(--accent)] hover:underline"
-                  >
-                    Analyse
-                  </Link>
+                  {intelligenceEnabled ? (
+                    <Link
+                      href={workspaceHref(current.slug, "intelligence")}
+                      className="inline-flex items-center text-sm text-[var(--accent)] hover:underline"
+                    >
+                      Analyse
+                    </Link>
+                  ) : null}
                 </div>
                 {openId === item.metric_id ? (
                   <dl className="mt-3 grid gap-1 text-[11px] text-[var(--muted)]">

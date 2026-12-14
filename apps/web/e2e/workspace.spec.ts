@@ -65,9 +65,11 @@ test("edit configuration, disable a module, and block direct access", async ({ p
     page.getByRole("button", { name: "Save module configuration" }).click(),
   ]);
   expect(saved.ok()).toBeTruthy();
+  expect((await saved.json()).configuration.enabled_modules).not.toContain("intelligence");
   await page.goto(`/w/${slug}/overview`);
   await expect(page.getByRole("heading", { name: "Module Lab" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Intelligence" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Intelligence", exact: true })).toHaveCount(0);
+  await expect(page.locator(`a[href="/w/${slug}/intelligence"]`)).toHaveCount(0);
   await page.goto(`/w/${slug}/intelligence`);
   await expect(page.getByRole("heading", { name: "Intelligence is disabled" })).toBeVisible();
 });
