@@ -1,28 +1,20 @@
 # Scratchpad
 
 ## Current sprint
-Sprint 09B — first Foundry runtime bridge; partial. Live application handshake verified; business tool lifecycle, bounded context transport and evaluation remain pending.
+Sprint 09B — Foundry business tools; **integration-ready**. Offline contracts verified. Live tool-backed Foundry acceptance pending operator configuration.
 
 ## Decisions
-- Existing prompt agent is authored in Foundry. No parallel runtime or silent fallback.
-- Explicit process configuration; default local development is offline.
-- Native conversation reference is persisted per owner-private conversation.
-- Initial handshake sends user text only; do not send sensitive data. Business context and read-only function transport are next.
-
-## Portal agent snapshot
-- Active v2 definition captured under `azure/foundry/`, sanitized. Portal remains authoritative; no automatic synchronization yet.
-- Optional operator-run provider smoke check: `python -m scripts.smoke_foundry`.
-
-## Cloud preparation (parallel operator task)
-- Operator verified private Azure API deployment, health endpoint and a completed non-demonstration Foundry application turn via system-assigned managed identity.
-- Manual OIDC GitHub deployment succeeded on 2026-12-14 (all three jobs passed, revision readiness reported). Automatic API deployment has been enabled by operator; automatic API deployment and subsequent frontend-to-API-to-Foundry execution verified by operator and CI.
-- API uses demo data, ephemeral storage, and 0–1 replicas. Public access remains blocked on inbound authorization and persistence.
-- Private frontend deployed in the same environment; operator verified HTTP 200, backend health, synthetic workspace and completed Foundry turn. Both apps scale 0–1. GitHub OAuth/Easy Auth configured on frontend. Single-owner HTTP access gate proposed; actual OAuth and unauthorized-user denial not yet verified.
+- Existing prompt agent remains portal-authored. No parallel runtime or silent fallback.
+- Business tools stay disabled in deployed environments until `CORTEX_FOUNDRY_TOOLS_ENABLED=1`.
+- Function results return with the native `call_id`. Foundry continues the turn.
+- Harness cannot enable on `container` / `production` environments.
+- Direct `/agent/tools/execute` is a local development endpoint only.
 
 ## Remaining
-- Register read-only tools and connect bounded workspace context, evidence, and function-call lifecycle.
-- Reconcile provider readiness surfaces, version synchronization, production identity, consumption controls, streaming and evaluations.
-- Validate and publish the owner-gated frontend image, then verify real OAuth and unauthorized-user denial before external demo access. See `docs/integrations/AZURE_PRIVATE_WEB.md`.
+- Operator: register `azure/foundry/tools.readonly.json` on the named prompt agent (or set `CORTEX_FOUNDRY_INLINE_TOOLS=1`).
+- Verify Horizon `query_metric` (40 booking records) and RetailSur investigation evidence through the live agent.
+- Sprint 09C: Databricks / ADLS / Unity Catalog / Data Factory read-only providers.
+- Frontend OAuth denial, persistent storage, public demo (Sprint 12).
 
 ## Blockers
-UAX directory prevents manual Entra application registration. No public ingress or live enterprise data until a verified user authorization boundary exists. Storage persistence and Azure operator-side verification remain open.
+UAX directory prevents manual Entra application registration. No public ingress or live enterprise data until a verified user authorization boundary exists. Portal tool registration and live Foundry tool verification remain operator-side.

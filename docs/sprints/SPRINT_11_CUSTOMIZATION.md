@@ -1,8 +1,8 @@
-# Sprint 11 — Customization & Extensibility
+# Sprint 11A — Customization & Integration Hub
 
 ## Objective
 
-Workspace modules, views and configuration without forking core.
+Workspace modules, views, templates and integration management without forking core. Product-wide visual redesign is Sprint 11B.
 
 ## Scope
 

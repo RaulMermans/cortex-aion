@@ -8,11 +8,11 @@ Conversation UX, persistence, workspace-aware context assembly, read-only busine
 
 Microsoft Foundry remains not configured. The application must not generate fake assistant answers when Foundry is unavailable. The harness is disabled by default (`CORTEX_AGENT_HARNESS`) and is not a fallback.
 
-## 09B — Real Foundry integration (later)
+## 09B — Real Foundry business tool integration
 
-SDK/API, authentication, agent invocation, conversation identity mapping, native tool-call lifecycle, streaming, live citations, evaluation and consumption controls. Do not start 09B here.
+Native function-call continuation, bounded workspace context, authorized tool dispatch, evidence citations, execution budgets and Agent UX refinement. Streaming is not claimed. Live acceptance requires an operator-verified tool-backed turn.
 
-Handoff: `docs/integrations/FOUNDRY_AGENT_HANDOFF.md`.
+Handoff: `docs/integrations/FOUNDRY_AGENT_HANDOFF.md`. Completion: `docs/sprints/SPRINT_09B_COMPLETION_REPORT.md`.
 
 ## Dependencies
 

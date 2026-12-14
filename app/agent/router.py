@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
+from app.agent.foundry_tools import foundry_tool_artifact
 from app.agent.schemas import (
     ContextResolveRequest,
     ConversationCreateRequest,
@@ -79,7 +80,12 @@ def agent_status(workspace_id: str, service: AgentService = Depends(get_service)
 def agent_tools(workspace_id: str, service: AgentService = Depends(get_service)):
     def inner():
         status = service.status(workspace_id)
-        return {"tools": [item.model_dump(mode="json") for item in status.tools], "foundry_connected": False}
+        return {
+            "tools": [item.model_dump(mode="json") for item in status.tools],
+            "foundry_connected": status.foundry_connected,
+            "foundry_tools_enabled": status.foundry_tools_enabled,
+            "foundry": foundry_tool_artifact(service.settings),
+        }
 
     return _run(inner)
 
@@ -100,11 +106,15 @@ def execute_tool(workspace_id: str, payload: ToolExecuteRequest, service: AgentS
 def list_conversations(
     workspace_id: str,
     include_archived: bool = Query(default=False),
+    limit: int = Query(default=40, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
     service: AgentService = Depends(get_service),
 ):
     def inner():
-        items = service.list_conversations(workspace_id, include_archived=include_archived)
-        return {"conversations": [item.model_dump(mode="json") for item in items]}
+        items = service.list_conversations(
+            workspace_id, include_archived=include_archived, limit=limit, offset=offset
+        )
+        return {"conversations": [item.model_dump(mode="json") for item in items], "limit": limit, "offset": offset}
 
     return _run(inner)
 
@@ -135,7 +145,7 @@ def patch_conversation(
 def list_messages(workspace_id: str, conversation_id: str, service: AgentService = Depends(get_service)):
     def inner():
         detail = service.get_conversation(workspace_id, conversation_id)
-        return {"messages": [item.model_dump(mode="json") for item in detail.messages]}
+        return {"messages": [item.model_dump(mode="json") for item in detail.messages], "truncated": True}
 
     return _run(inner)
 

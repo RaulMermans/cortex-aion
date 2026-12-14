@@ -2,7 +2,7 @@
 
 ## Objective
 
-Proposed actions, approvals and audit trails. No local tool execution engine.
+Proposed actions, Approval Center, deny-by-default policies, dry-run, validation and audit trails. No unrestricted autonomous Azure actions. Read-only tools remain Sprint 09B.
 
 ## Scope
 

@@ -40,3 +40,13 @@ class UnknownToolError(AgentError):
 class HarnessDisabledError(AgentError):
     status_code = 409
     code = "harness_disabled"
+
+
+class ToolEndpointDisabledError(AgentError):
+    status_code = 403
+    code = "tool_endpoint_disabled"
+
+
+class ToolLimitError(AgentError):
+    status_code = 422
+    code = "tool_limit_exceeded"

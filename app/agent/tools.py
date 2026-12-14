@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import json
 from typing import Any, Optional
 from uuid import uuid4
 
-from app.agent.errors import InvalidAgentRequest, ToolExecutionError, UnknownToolError
+from app.agent.citations import assign_evidence_ids
+from app.agent.errors import InvalidAgentRequest, ToolExecutionError, ToolLimitError, UnknownToolError
 from app.agent.schemas import EvidenceReference, ToolDefinition, ToolResult
+from app.datasets.errors import VersionNotFound
 from app.db.models import utcnow
 from app.entities.schemas import ObjectSearchRequest, RelatedQueryRequest
 from app.intelligence.schemas import AnalyticalQuery
@@ -138,6 +141,14 @@ TOOL_CATALOG: tuple[ToolDefinition, ...] = (
 
 _BY_NAME = {item.name: item for item in TOOL_CATALOG}
 MAX_TOOL_ITEMS = 24
+UNAVAILABLE_METRIC_STATUSES = {
+    "provider_unavailable",
+    "missing_dataset",
+    "unpublished",
+    "incomplete_definition",
+    "unverified_mapping",
+    "invalid_metric",
+}
 
 
 def catalog() -> list[ToolDefinition]:
@@ -156,18 +167,24 @@ class ToolDispatcher:
             arguments = {}
         if not isinstance(arguments, dict):
             raise InvalidAgentRequest("Tool arguments must be an object.")
+        encoded = json.dumps(arguments, default=str)
+        if len(encoded.encode("utf-8")) > definition.max_input_bytes:
+            raise ToolLimitError(f"Tool {tool_name} arguments exceed the input size limit.")
         if arguments.get("workspace_id") and arguments["workspace_id"] != workspace_id:
             raise InvalidAgentRequest("Tool arguments cannot select another workspace.")
+        if "actor_identity" in arguments or "owner_identity" in arguments:
+            raise InvalidAgentRequest("Tool arguments cannot select an identity.")
         self.service.require_module(workspace_id, definition.required_capability)
         handler = getattr(self, f"_tool_{tool_name}", None)
         if handler is None:
             raise UnknownToolError(f"Unknown tool: {tool_name}")
         try:
-            return handler(workspace_id, arguments)
+            result = handler(workspace_id, arguments)
         except WorkspaceError:
             raise
         except Exception as exc:
             raise ToolExecutionError(f"Tool {tool_name} failed: {type(exc).__name__}") from exc
+        return self._bounded_result(result, definition)
 
     def _ok(
         self,
@@ -180,16 +197,45 @@ class ToolDispatcher:
         truncated: bool = False,
         status: str = "ok",
     ) -> ToolResult:
+        execution_id = str(uuid4())
         return ToolResult(
             tool_name=name,
-            execution_id=str(uuid4()),
+            execution_id=execution_id,
             status=status,  # type: ignore[arg-type]
             data=data,
-            evidence_references=evidence or [],
+            evidence_references=assign_evidence_ids(evidence or [], execution_id),
             provenance=provenance,
             limitations=limitations or [],
             truncated=truncated,
             computed_at=utcnow(),
+        )
+
+    def _bounded_result(self, result: ToolResult, definition: ToolDefinition) -> ToolResult:
+        encoded = json.dumps(result.data, default=str)
+        limit = getattr(self.service.settings, "agent_max_tool_result_bytes", 12_288)
+        if len(encoded.encode("utf-8")) > limit:
+            result.data = {"truncated": True, "keys": list(result.data)[:12]}
+            result.truncated = True
+            result.limitations = [*result.limitations, "Tool result exceeded the configured size limit."]
+        item_keys = [key for key, value in result.data.items() if isinstance(value, list)]
+        for key in item_keys:
+            values = result.data[key]
+            if len(values) > definition.max_output_items:
+                result.data[key] = values[: definition.max_output_items]
+                result.truncated = True
+        return result
+
+    def _failed(self, name: str, code: str, detail: str, *, status: str = "failed") -> ToolResult:
+        return ToolResult(
+            tool_name=name,
+            execution_id=str(uuid4()),
+            status=status,  # type: ignore[arg-type]
+            data={},
+            evidence_references=[],
+            limitations=[detail],
+            computed_at=utcnow(),
+            error_code=code,
+            error_detail=detail,
         )
 
     def _tool_get_workspace_overview(self, workspace_id: str, _arguments: dict[str, Any]) -> ToolResult:
@@ -343,7 +389,7 @@ class ToolDispatcher:
             provenance=result.provenance.provenance_kind,
             limitations=list(result.warnings),
             truncated=truncated,
-            status="unavailable" if result.status in {"provider_unavailable", "missing_dataset", "unpublished"} else "ok",
+            status="unavailable" if result.status in UNAVAILABLE_METRIC_STATUSES else "ok",
         )
 
     def _tool_search_entities(self, workspace_id: str, arguments: dict[str, Any]) -> ToolResult:
@@ -451,11 +497,27 @@ class ToolDispatcher:
         if not dataset_id:
             raise InvalidAgentRequest("inspect_dataset requires dataset_id.")
         dataset = self.service.datasets.get_dataset(workspace_id, dataset_id)
-        version_id = arguments.get("version_id") or dataset.current_version_id
-        version = None
-        if version_id:
-            versions = self.service.datasets.list_versions(workspace_id, dataset.id)
-            version = next((item for item in versions if item.id == version_id), None)
+        requested = arguments.get("version_id")
+        if requested:
+            try:
+                version_row = self.service.datasets.repo.get_version(workspace_id, dataset.id, requested)
+            except VersionNotFound:
+                return self._failed(
+                    "inspect_dataset",
+                    "dataset_version_not_found",
+                    "The requested dataset version is missing or unauthorized. The current version was not substituted.",
+                    status="rejected",
+                )
+            version = next(
+                (item for item in self.service.datasets.list_versions(workspace_id, dataset.id) if item.id == version_row.id),
+                None,
+            )
+        else:
+            version_id = dataset.current_version_id
+            version = None
+            if version_id:
+                versions = self.service.datasets.list_versions(workspace_id, dataset.id)
+                version = next((item for item in versions if item.id == version_id), None)
         return self._ok(
             "inspect_dataset",
             {

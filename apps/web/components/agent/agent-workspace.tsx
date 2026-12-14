@@ -1,7 +1,6 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { AgentScreenSync, useAgentScreen } from "@/lib/agent-screen";
 import {
   createConversation,
@@ -14,10 +13,9 @@ import {
 } from "@/lib/agent";
 import { ApiError } from "@/lib/api";
 import { useWorkspaceContext } from "@/lib/workspace-context";
-import { workspaceHref } from "@/lib/modules";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ProductMark } from "@/components/shell/product-mark";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { ExecutionTimeline } from "@/components/agent/execution-timeline";
 import type {
   AgentResourceAttachment,
@@ -25,6 +23,7 @@ import type {
   AgentTurn,
   ConversationDetail,
   ConversationSummary,
+  MessageCitation,
 } from "@/lib/types";
 
 export function AgentWorkspace() {
@@ -42,6 +41,7 @@ export function AgentWorkspace() {
 
   const attachment = detached ? null : screen.attachment;
   const resource = useMemo<AgentResourceAttachment>(() => attachment ?? { resource_type: "none" }, [attachment]);
+  const providerLabel = providerStatusLabel(status);
 
   const loadList = useCallback(async () => {
     if (!workspace) return;
@@ -132,26 +132,30 @@ export function AgentWorkspace() {
   }
 
   if (!workspace) return null;
+  const latestUnavailable = active?.turns.filter((item) => item.status === "unavailable" || item.status === "failed").at(-1);
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[240px_minmax(0,1fr)_280px]">
+    <div className="grid min-h-[calc(100vh-6rem)] gap-0 xl:grid-cols-[220px_minmax(0,1fr)]">
       <AgentScreenSync module="agent" attachment={attachment} />
-      <aside className="space-y-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
-            <ProductMark size={28} />
-            Aion Agent
-          </h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">Application foundation for the Microsoft Foundry agent.</p>
-        </div>
-        <Badge tone="warn">Microsoft Foundry agent not connected</Badge>
-        <Button onClick={() => void startConversation()}>New conversation</Button>
-        <ul className="space-y-1">
+      <aside className="border-r border-[var(--border)] pr-4">
+        <PageHeader
+          title="Aion Agent"
+          description="Ask workspace questions. Foundry reasons; Cortex Aion retrieves authorized evidence."
+          actions={
+            <Button onClick={() => void startConversation()} variant="primary">
+              New
+            </Button>
+          }
+        />
+        <p className="mb-3 text-xs text-[var(--muted)]">{providerLabel}</p>
+        <ul className="space-y-0.5">
           {conversations.map((item) => (
             <li key={item.id}>
               <button
                 type="button"
-                className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-[var(--surface-2)]"
+                className={`w-full rounded-md px-2 py-1.5 text-left text-sm ${
+                  active?.id === item.id ? "bg-[var(--surface-2)]" : "hover:bg-[var(--surface-2)]"
+                }`}
                 onClick={() => void openConversation(item.id)}
               >
                 <span className="block truncate">{item.title}</span>
@@ -161,131 +165,135 @@ export function AgentWorkspace() {
           ))}
         </ul>
       </aside>
-      <section className="flex min-h-[32rem] flex-col rounded-lg border border-[var(--border)] bg-[var(--surface)]">
-        <header className="border-b border-[var(--border)] px-4 py-3">
-          <p className="text-sm font-medium">{active?.title ?? "No conversation selected"}</p>
-          <p className="text-xs text-[var(--muted)]">
-            Provider: {status?.provider.reason ?? "not_configured"}. {status?.provider.detail ?? "Checking provider status."}
-          </p>
-        </header>
-        <div className="flex-1 space-y-3 overflow-auto px-4 py-4">
-          {error ? (
-            <p role="alert" className="rounded-md border border-[var(--warn-border)] bg-[var(--warn-bg)] px-3 py-2 text-sm">
-              {error}
-            </p>
-          ) : null}
-          {!active ? (
-            <div className="space-y-2">
-              <p className="text-sm text-[var(--muted)]">Suggested questions populate the composer. They do not run an agent.</p>
-              {suggestedQuestions(screen.active_module).map((item) => (
-                <Button key={item} variant="ghost" className="w-full justify-start" onClick={() => setDraft(item)}>
-                  {item}
-                </Button>
-              ))}
-            </div>
-          ) : (
-            active.messages.map((message) => (
-              <article
-                key={message.id}
-                className="rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm"
-              >
-                <p className="text-[11px] uppercase tracking-wide text-[var(--muted)]">
-                  {message.role}
-                  {message.demonstration ? " · integration demonstration" : ""}
-                </p>
-                <p className="mt-1 whitespace-pre-wrap">{message.content}</p>
-              </article>
-            ))
-          )}
-          {active?.turns
-            .filter((item) => item.status === "unavailable")
-            .slice(-1)
-            .map((item) => (
-              <p
-                key={item.id}
-                role="status"
-                className="rounded-md border border-[var(--warn-border)] bg-[var(--warn-bg)] px-3 py-2 text-sm"
-              >
-                {item.error_detail ?? "Microsoft Foundry agent not connected."}
+      <section className="flex min-h-[32rem] flex-col xl:pl-6">
+        <header className="flex items-baseline justify-between gap-3 pb-3">
+          <div>
+            <p className="text-sm font-medium">{active?.title ?? "Conversation"}</p>
+            {resource.resource_type !== "none" ? (
+              <p className="text-xs text-[var(--muted)]">
+                Context {resource.label || resource.metric_id || resource.resource_type}
               </p>
-            ))}
-        </div>
-        <form onSubmit={send} className="border-t border-[var(--border)] p-3">
-          <label className="sr-only" htmlFor="aion-composer">
-            Message
-          </label>
-          <textarea
-            id="aion-composer"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            rows={3}
-            className="w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 text-sm"
-            placeholder="Ask about this workspace. Foundry will not answer until it is connected."
-          />
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <Button type="submit" variant="primary" disabled={pending || !draft.trim()}>
-              {pending ? "Saving…" : "Send"}
-            </Button>
-            {active ? (
-              <Button
-                variant="ghost"
-                onClick={() => void patchConversation(workspace.id, active.id, { archived: true }).then(loadList)}
-              >
-                Archive
-              </Button>
             ) : null}
           </div>
-        </form>
-      </section>
-      <aside className="space-y-4">
-        <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
-          <h2 className="text-sm font-semibold">Attached context</h2>
-          <p className="mt-1 text-xs text-[var(--muted)]">
-            {resource.resource_type === "none"
-              ? "No optional resource is attached."
-              : `${resource.resource_type}: ${resource.label || resource.resource_id || resource.metric_id}`}
-          </p>
-          {resource.ontology_revision_id ? (
-            <p className="mt-1 font-mono text-[11px] text-[var(--muted)]">Revision {resource.ontology_revision_id}</p>
-          ) : null}
-        </section>
-        {status?.harness_enabled ? (
-          <section className="rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] p-4">
-            <h2 className="text-sm font-semibold">Integration demonstration</h2>
-            <p className="mt-1 text-xs">Explicit development harness. Not live Foundry execution.</p>
-            <label className="mt-2 block text-xs" htmlFor="harness-scenario">
-              Scenario
-            </label>
-            <select
-              id="harness-scenario"
-              className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 text-sm"
-              value={harness}
-              onChange={(event) => setHarness(event.target.value as typeof harness)}
+          {active ? (
+            <Button
+              variant="ghost"
+              onClick={() => void patchConversation(workspace.id, active.id, { archived: true }).then(loadList)}
             >
-              <option value="">Select a scenario</option>
-              <option value="horizon_metric">Horizon booking metric</option>
-              <option value="retailsur_investigation">RetailSur investigation evidence</option>
-              <option value="provider_unavailable">Controlled provider unavailable</option>
-            </select>
-            <Button className="mt-2 w-full" disabled={!harness || pending} onClick={() => void runHarness()}>
-              Run demonstration
+              Archive
             </Button>
-          </section>
-        ) : null}
-        <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
-          <h2 className="text-sm font-semibold">Execution timeline</h2>
-          <div className="mt-2">
-            <ExecutionTimeline events={timelineTurn?.events ?? []} />
+          ) : null}
+        </header>
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 space-y-4 overflow-auto py-2">
+            {error ? (
+              <p role="alert" className="text-sm text-[var(--warn)]">
+                {error}
+              </p>
+            ) : null}
+            {!active ? (
+              <EmptyState
+                title="Start from a business question"
+                description="Suggested prompts fill the composer. They do not invoke the agent until you send."
+                action={
+                  <div className="mt-2 flex flex-col items-start gap-1">
+                    {suggestedQuestions(screen.active_module).map((item) => (
+                      <Button key={item} variant="ghost" className="h-auto justify-start px-0" onClick={() => setDraft(item)}>
+                        {item}
+                      </Button>
+                    ))}
+                  </div>
+                }
+              />
+            ) : (
+              active.messages.map((message) => (
+                <article key={message.id} className="max-w-3xl text-sm">
+                  <p className="text-[11px] uppercase tracking-wide text-[var(--muted)]">
+                    {message.role === "assistant" ? "Aion" : "You"}
+                    {message.demonstration ? " · integration demonstration" : ""}
+                  </p>
+                  <p className="mt-1 whitespace-pre-wrap leading-6">{message.content}</p>
+                  <CitationList citations={message.citations ?? []} />
+                </article>
+              ))
+            )}
+            {latestUnavailable ? (
+              <p role="status" className="text-sm text-[var(--warn)]">
+                {latestUnavailable.error_detail ?? "Microsoft Foundry agent not connected."}
+              </p>
+            ) : null}
           </div>
-        </section>
-        <p className="text-xs text-[var(--muted)]">
-          Capability inspector lives in{" "}
-          <Link href={workspaceHref(workspace.slug, "settings")} className="text-[var(--accent)] hover:underline">
-            Settings
-          </Link>
-          .
-        </p>
-      </aside>
+          <div className="border-t border-[var(--border)] pt-3">
+            <ExecutionTimeline events={timelineTurn?.events ?? []} />
+            {status?.harness_enabled ? (
+              <div className="mt-3 flex flex-wrap items-end gap-2">
+                <label className="text-xs text-[var(--muted)]" htmlFor="harness-scenario">
+                  Scenario
+                  <select
+                    id="harness-scenario"
+                    className="mt-1 block rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-sm"
+                    value={harness}
+                    onChange={(event) => setHarness(event.target.value as typeof harness)}
+                  >
+                    <option value="">Select a scenario</option>
+                    <option value="horizon_metric">Horizon booking metric</option>
+                    <option value="retailsur_investigation">RetailSur investigation evidence</option>
+                    <option value="provider_unavailable">Controlled provider unavailable</option>
+                  </select>
+                </label>
+                <Button disabled={!harness || pending} onClick={() => void runHarness()}>
+                  Run demonstration
+                </Button>
+              </div>
+            ) : null}
+            <form onSubmit={send} className="mt-3">
+              <label className="sr-only" htmlFor="aion-composer">
+                Message
+              </label>
+              <textarea
+                id="aion-composer"
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                rows={3}
+                className="w-full resize-none rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
+                placeholder="Ask about this workspace."
+              />
+              <div className="mt-2 flex justify-end">
+                <Button type="submit" variant="primary" disabled={pending || !draft.trim()}>
+                  {pending ? "Sending…" : "Send"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
     </div>
   );
+}
+
+function CitationList({ citations }: { citations: MessageCitation[] }) {
+  if (!citations.length) return null;
+  return (
+    <ul className="mt-2 flex flex-wrap gap-1">
+      {citations.map((item) => (
+        <li
+          key={item.evidence_id}
+          className="rounded border border-[var(--border)] px-1.5 py-0.5 text-[11px] text-[var(--muted)]"
+        >
+          {item.verified ? "Verified" : "Unverified"} · {item.title || item.kind || item.evidence_id}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function providerStatusLabel(status: AgentStatusResponse | null) {
+  if (!status) return "Checking provider status.";
+  if (status.foundry_connected && status.provider.reason === "tools_verified") {
+    return "Foundry tool integration verified on the last observed turn.";
+  }
+  if (status.foundry_connected) return "Foundry: last observed turn completed.";
+  if (status.provider.reason === "configured_unverified") return "Foundry configured, unverified.";
+  if (status.provider.reason === "rate_limited") return "Foundry rate limited on the last observed turn.";
+  return "Microsoft Foundry agent not connected";
 }

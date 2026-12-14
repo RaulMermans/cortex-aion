@@ -1305,6 +1305,8 @@ export type AgentStatusResponse = {
   limitations: string[];
   pending_integration: string[];
   development_mode: boolean;
+  foundry_tools_enabled?: boolean;
+  streaming?: string;
 };
 
 export type AssembledContext = {
@@ -1353,6 +1355,16 @@ export type ConversationSummary = {
   message_count: number;
 };
 
+export type MessageCitation = {
+  evidence_id: string;
+  verified: boolean;
+  kind?: string | null;
+  title?: string | null;
+  provenance?: string | null;
+  ontology_revision_id?: string | null;
+  dataset_version_id?: string | null;
+};
+
 export type ConversationMessage = {
   id: string;
   conversation_id: string;
@@ -1362,6 +1374,7 @@ export type ConversationMessage = {
   turn_id: string | null;
   created_at: string;
   demonstration: boolean;
+  citations?: MessageCitation[];
 };
 
 export type ExecutionEvent = {
@@ -1389,6 +1402,7 @@ export type AgentTurn = {
   context: AssembledContext;
   events: ExecutionEvent[];
   demonstration: boolean;
+  evidence_references?: Record<string, unknown>[];
 };
 
 export type ConversationDetail = ConversationSummary & {

@@ -6,9 +6,24 @@ import os
 from pathlib import Path
 from typing import Optional
 
-APP_VERSION = "0.8.0"
+APP_VERSION = "0.8.1"
 ALLOWED_MODES = ("demo", "azure")
 ALLOWED_AUTH = ("cli", "managed_identity")
+PRODUCTION_LIKE_ENVIRONMENTS = frozenset({"production", "prod", "cloud", "container"})
+CORE_FOUNDRY_TOOLS = (
+    "get_workspace_overview",
+    "list_business_metrics",
+    "query_metric",
+    "get_investigation_context",
+    "list_investigation_evidence",
+)
+DEFAULT_MAX_TOOL_CALLS = 6
+DEFAULT_MAX_CONTINUATION_ROUNDS = 4
+DEFAULT_MAX_TURN_SECONDS = 45
+DEFAULT_MAX_TOOL_RESULT_BYTES = 12_288
+DEFAULT_MAX_RESPONSE_TOKENS = 700
+DEFAULT_CONVERSATION_PAGE = 40
+DEFAULT_MESSAGE_PAGE = 80
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DB_PATH = REPO_ROOT / "data" / "cortex.sqlite"
 DEFAULT_DATA_STORAGE_PATH = REPO_ROOT / "data" / "dataset-files"
@@ -49,6 +64,22 @@ class Settings:
     foundry_project_endpoint: Optional[str] = None
     foundry_agent_name: Optional[str] = None
     foundry_enabled: bool = False
+    foundry_tools_enabled: bool = False
+    foundry_inline_tools: bool = False
+    foundry_toolset: str = "core"
+    agent_max_tool_calls: int = DEFAULT_MAX_TOOL_CALLS
+    agent_max_continuation_rounds: int = DEFAULT_MAX_CONTINUATION_ROUNDS
+    agent_max_turn_seconds: int = DEFAULT_MAX_TURN_SECONDS
+    agent_max_tool_result_bytes: int = DEFAULT_MAX_TOOL_RESULT_BYTES
+    agent_max_response_tokens: int = DEFAULT_MAX_RESPONSE_TOKENS
+    agent_conversation_page_size: int = DEFAULT_CONVERSATION_PAGE
+    agent_message_page_size: int = DEFAULT_MESSAGE_PAGE
+
+    def harness_permitted(self) -> bool:
+        return self.agent_harness_enabled and self.environment not in PRODUCTION_LIKE_ENVIRONMENTS
+
+    def development_tool_endpoint_permitted(self) -> bool:
+        return self.environment not in PRODUCTION_LIKE_ENVIRONMENTS
 
     @property
     def azure_configured(self) -> bool:
@@ -132,4 +163,21 @@ def load_settings() -> Settings:
         foundry_project_endpoint=os.getenv("FOUNDRY_PROJECT_ENDPOINT") or None,
         foundry_agent_name=os.getenv("FOUNDRY_AGENT_NAME") or None,
         foundry_enabled=os.getenv("CORTEX_FOUNDRY_ENABLED", "").strip().lower() in {"1", "true", "yes"},
+        foundry_tools_enabled=os.getenv("CORTEX_FOUNDRY_TOOLS_ENABLED", "").strip().lower() in {"1", "true", "yes"},
+        foundry_inline_tools=os.getenv("CORTEX_FOUNDRY_INLINE_TOOLS", "").strip().lower() in {"1", "true", "yes"},
+        foundry_toolset=_toolset_env(),
+        agent_max_tool_calls=_int_env("CORTEX_AGENT_MAX_TOOL_CALLS", DEFAULT_MAX_TOOL_CALLS),
+        agent_max_continuation_rounds=_int_env("CORTEX_AGENT_MAX_CONTINUATION_ROUNDS", DEFAULT_MAX_CONTINUATION_ROUNDS),
+        agent_max_turn_seconds=_int_env("CORTEX_AGENT_MAX_TURN_SECONDS", DEFAULT_MAX_TURN_SECONDS),
+        agent_max_tool_result_bytes=_int_env("CORTEX_AGENT_MAX_TOOL_RESULT_BYTES", DEFAULT_MAX_TOOL_RESULT_BYTES),
+        agent_max_response_tokens=_int_env("CORTEX_AGENT_MAX_RESPONSE_TOKENS", DEFAULT_MAX_RESPONSE_TOKENS),
+        agent_conversation_page_size=_int_env("CORTEX_AGENT_CONVERSATION_PAGE", DEFAULT_CONVERSATION_PAGE),
+        agent_message_page_size=_int_env("CORTEX_AGENT_MESSAGE_PAGE", DEFAULT_MESSAGE_PAGE),
     )
+
+
+def _toolset_env() -> str:
+    value = os.getenv("CORTEX_FOUNDRY_TOOLSET", "core").strip().lower()
+    if value not in {"core", "all"}:
+        raise ValueError("CORTEX_FOUNDRY_TOOLSET must be core or all")
+    return value

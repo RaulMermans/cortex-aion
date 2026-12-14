@@ -17,6 +17,7 @@ class AgentTurnRequest(BaseModel):
     user_message: str
     context: dict[str, Any] = Field(default_factory=dict)
     external_conversation_ref: Optional[str] = None
+    external_response_ref: Optional[str] = None
 
 
 class AgentTurnOutcome(BaseModel):
@@ -27,6 +28,7 @@ class AgentTurnOutcome(BaseModel):
     error_detail: Optional[str] = None
     demonstration: bool = False
     external_conversation_ref: Optional[str] = None
+    external_response_ref: Optional[str] = None
 
 
 class AgentProvider:
@@ -36,7 +38,7 @@ class AgentProvider:
     def send(self, message: AgentMessage) -> None:
         raise NotImplementedError
 
-    def execute_turn(self, request: AgentTurnRequest) -> AgentTurnOutcome:
+    def execute_turn(self, request: AgentTurnRequest, execute_tool=None) -> AgentTurnOutcome:
         raise NotImplementedError
 
 
@@ -56,7 +58,7 @@ class UnavailableFoundryProvider(AgentProvider):
     def send(self, message: AgentMessage) -> None:
         raise AgentNotConfigured(self.availability().detail)
 
-    def execute_turn(self, request: AgentTurnRequest) -> AgentTurnOutcome:
+    def execute_turn(self, request: AgentTurnRequest, execute_tool=None) -> AgentTurnOutcome:
         availability = self.availability()
         return AgentTurnOutcome(
             status="unavailable",

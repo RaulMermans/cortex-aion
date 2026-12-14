@@ -1,0 +1,328 @@
+{
+  "registration": "portal_or_request_inline",
+  "agent_definition": "prompt",
+  "strict": false,
+  "toolset": "core",
+  "note": "Register these function tools on the portal-authored prompt agent, or set CORTEX_FOUNDRY_INLINE_TOOLS=1 to attach them on each Responses request. Do not publish a new agent version from Git.",
+  "tools": [
+    {
+      "type": "function",
+      "name": "get_workspace_overview",
+      "description": "Workspace identity, provider readiness and published overview indicators.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "list_business_metrics",
+      "description": "Published metric definitions with execution readiness.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ontology_revision_id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "query_metric",
+      "description": "Execute a published semantic metric. Does not invent values.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "metric_id"
+        ],
+        "properties": {
+          "metric_id": {
+            "type": "string"
+          },
+          "ontology_revision_id": {
+            "type": "string"
+          },
+          "group_by_property_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "filters": {
+            "type": "array"
+          }
+        },
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "get_investigation_context",
+      "description": "Bounded investigation context for a case the caller can access.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "investigation_id"
+        ],
+        "properties": {
+          "investigation_id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "list_investigation_evidence",
+      "description": "Bounded list of captured investigation evidence references.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "investigation_id"
+        ],
+        "properties": {
+          "investigation_id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "strict": false
+    }
+  ],
+  "all_tools": [
+    {
+      "type": "function",
+      "name": "get_workspace_overview",
+      "description": "Workspace identity, provider readiness and published overview indicators.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "get_semantic_context",
+      "description": "Published ontology revision, entity types, metrics and relationships.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ontology_revision_id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "list_business_metrics",
+      "description": "Published metric definitions with execution readiness.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ontology_revision_id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "query_metric",
+      "description": "Execute a published semantic metric. Does not invent values.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "metric_id"
+        ],
+        "properties": {
+          "metric_id": {
+            "type": "string"
+          },
+          "ontology_revision_id": {
+            "type": "string"
+          },
+          "group_by_property_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "filters": {
+            "type": "array"
+          }
+        },
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "search_entities",
+      "description": "Search published entity records by identity or display text.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "get_entity_record",
+      "description": "Fetch one published entity record by type and identity.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "entity_type_id",
+          "record_identity"
+        ],
+        "properties": {
+          "entity_type_id": {
+            "type": "string"
+          },
+          "record_identity": {
+            "type": "string"
+          },
+          "ontology_revision_id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "get_related_records",
+      "description": "Navigate one published relationship from a record.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "entity_type_id",
+          "record_identity",
+          "relationship_id"
+        ],
+        "properties": {
+          "entity_type_id": {
+            "type": "string"
+          },
+          "record_identity": {
+            "type": "string"
+          },
+          "relationship_id": {
+            "type": "string"
+          },
+          "ontology_revision_id": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "inspect_dataset",
+      "description": "Inspect a workspace dataset version without returning raw rows.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "dataset_id"
+        ],
+        "properties": {
+          "dataset_id": {
+            "type": "string"
+          },
+          "version_id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "get_data_quality",
+      "description": "Aggregated quality, contract and freshness observations.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "get_data_operations_overview",
+      "description": "Pipeline catalog counts, recent run evidence and provider health.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "get_investigation_context",
+      "description": "Bounded investigation context for a case the caller can access.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "investigation_id"
+        ],
+        "properties": {
+          "investigation_id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "list_investigation_evidence",
+      "description": "Bounded list of captured investigation evidence references.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "investigation_id"
+        ],
+        "properties": {
+          "investigation_id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "strict": false
+    }
+  ]
+}

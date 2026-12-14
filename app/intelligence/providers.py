@@ -19,7 +19,7 @@ class LocalBoundedProvider:
 
 
 class DatabricksSqlProvider:
-    """Future Track A aggregate provider. Not connected in this application."""
+    """Future Track A aggregate provider. Agent tools keep calling IntelligenceService; this is not a second tool."""
 
     id = "databricks_sql"
 

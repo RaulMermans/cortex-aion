@@ -15,9 +15,9 @@ Sprint specifications: `docs/sprints/`. This file is the overview; sprint docs a
 | v0.5 | Business data core (Sprints 02–04) |
 | v0.6 | Enterprise intelligence (Sprint 05) |
 | v0.7 | Entity explorer (Sprint 06) and Data Operations (Sprint 07) |
-| v0.8 | Investigations (Sprint 08) then agent-ready OS (09A application foundation; 09B Foundry; 10 actions) |
-| v0.9 | Integration-ready product (Sprints 11–12), including a planned Azure-native public demo |
-| v1.0 | Validated Azure + Microsoft Foundry integration (**outside** these twelve local sprints) |
+| v0.8 | Investigations (Sprint 08) then agent-ready OS (09A foundation; 09B Foundry tools; 09C live Azure data; 10 actions) |
+| v0.9 | Integration-ready product (11A customization, 11B design, 12 release), including a planned Azure-native public demo |
+| v1.0 | Validated Azure + Microsoft Foundry integration, governed workflows and a verified public demonstration |
 
 ## Sprints
 
@@ -32,11 +32,13 @@ Sprint specifications: `docs/sprints/`. This file is the overview; sprint docs a
 | 07 | Data Operations Center | Pipeline status surfaces, quality, freshness — consuming Track A outputs (implemented) |
 | 08 | Business Investigations & Decision Center | Evidence-driven cases, hypotheses, findings and decisions (implemented locally) |
 | 09A | Aion Agent Experience (application) | Conversation UX, context, read-only tools; Foundry not connected |
-| 09B | Aion Agent Experience (Foundry) | Live Microsoft Foundry connection and evaluation |
-| 10 | Agent Actions & Governance | Proposed actions, approvals, audit — no local tool runtime |
-| 11 | Customization & Extensibility | Workspace modules, views, configuration |
-| 12 | Release Engineering & Integration Readiness | Hardening, public Azure demo plan, integration checklists toward v0.9 |
+| 09B | Real Foundry Business Tool Integration | Native function calls, bounded context, evidence, Agent UX |
+| 09C | Live Azure Data Integration | Databricks SQL, ADLS, Unity Catalog, Data Factory — read-only |
+| 10 | Agent Actions & Governance | Action proposals, Approval Center, deny-by-default, dry-run, audit |
+| 11A | Customization & Integration Hub | Modules, dashboards, templates, source onboarding, integrations |
+| 11B | Product Design & UX Refinement | OS-wide visual audit and design-system consolidation |
+| 12 | Release Engineering & Public Deployment | Persistence, authz, CI/CD, cost controls, isolated public demo URL |
 
 ## Explicitly not in these sprints
 
-Azure resource provisioning, new ADF pipelines, Foundry agent authoring, production auth, cloud deployment during sprints 01–11, billing. Sprint 12 distinguishes deployment preparation, actual deployment and public-URL verification. Sprint 09 remains partially complete until 09B verifies the live agent.
+Azure resource provisioning, new ADF pipelines, Foundry agent authoring, production auth, unrestricted cloud actions, billing. Sprint 12 distinguishes deployment preparation, actual deployment and public-URL verification. Sprint 09B is integration-ready until the operator verifies a live tool-backed Foundry turn.

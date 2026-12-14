@@ -60,6 +60,7 @@ class ContextResolveRequest(BaseModel):
 
 
 class EvidenceReference(BaseModel):
+    id: Optional[str] = None
     kind: str
     title: Optional[str] = None
     source_reference: Optional[str] = None
@@ -68,6 +69,17 @@ class EvidenceReference(BaseModel):
     dataset_version_id: Optional[str] = None
     provenance: Optional[str] = None
     authorized: bool = True
+    verified: bool = True
+
+
+class MessageCitation(BaseModel):
+    evidence_id: str
+    verified: bool
+    kind: Optional[str] = None
+    title: Optional[str] = None
+    provenance: Optional[str] = None
+    ontology_revision_id: Optional[str] = None
+    dataset_version_id: Optional[str] = None
 
 
 class ToolDefinition(BaseModel):
@@ -205,6 +217,7 @@ class ConversationMessage(BaseModel):
     turn_id: Optional[str] = None
     created_at: datetime
     demonstration: bool = False
+    citations: list[MessageCitation] = Field(default_factory=list)
 
 
 class ExecutionEvent(BaseModel):
@@ -232,6 +245,7 @@ class AgentTurn(BaseModel):
     context: AssembledContext
     events: list[ExecutionEvent] = Field(default_factory=list)
     demonstration: bool = False
+    evidence_references: list[EvidenceReference] = Field(default_factory=list)
 
 
 class ConversationDetail(ConversationSummary):
@@ -248,3 +262,5 @@ class AgentStatusResponse(BaseModel):
     limitations: list[str] = Field(default_factory=list)
     pending_integration: list[str] = Field(default_factory=list)
     development_mode: bool = True
+    foundry_tools_enabled: bool = False
+    streaming: Literal["not_implemented"] = "not_implemented"

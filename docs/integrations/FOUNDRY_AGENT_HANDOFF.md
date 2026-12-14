@@ -43,10 +43,10 @@ Streaming is not finalized until Foundry's native event model is known.
 - Project endpoint and agent identity.
 - Authentication (Entra / managed identity / Foundry-native).
 - Invocation API and conversation-state mapping.
-- Tool registration (MCP, OpenAPI actions, or callbacks).
-- Tool callback authentication.
-- Supported response events and citation format.
-- Evaluation and consumption limits.
+- Portal registration of the generated function tools (or inline request tools).
+- Explicit version pinning of the named agent (SDK resolves the latest named version).
+- Foundry-native streaming events.
+- Paid Foundry evaluation jobs.
 
 A stored project label is not connectivity.
 
@@ -75,4 +75,42 @@ The application can opt in to an existing named prompt agent using the Azure AI 
 3. Open the Agent workspace and send a short non-sensitive message. Inspect the response and execution timeline; send a follow-up to verify native conversation reuse.
 4. Disable by unsetting CORTEX_FOUNDRY_ENABLED. No local or simulated fallback is automatic.
 
-This first bridge sends only user messages; **no business context or tools are sent yet**. Use synthetic/non-sensitive prompts. Foundry conversations persist remotely; local archival does not delete remote conversations. The current local identity is not suitable for public hosting. A successful turn records an observed connection, not an ongoing health probe. The latest named agent version is resolved by the SDK; version pinning, drift control and CI/CD remain separate tasks. No Azure resource or billable inference is created by CI. Real invocation consumes model tokens. Live acceptance from the application is still pending.
+A successful text-only turn is not business-tool integration. Enable tools separately.
+
+## 09B business tools
+
+```text
+INTEGRATION HANDOFF
+
+Service: Microsoft Foundry prompt agent + Cortex Aion read-only tools
+Current implementation: Azure AI Projects 2.x agent-scoped Responses client;
+  bounded function-call continuation with call_id correlation
+Required agent or Azure configuration: register generated function tools on the
+  existing named prompt agent, or enable request-inline tools
+Required tool definitions: azure/foundry/tools.readonly.json
+  (python -m scripts.export_foundry_tools). strict must be false
+Authentication method: Azure CLI locally; system-assigned managed identity in Azure
+Required permissions: existing Foundry project invoke rights; no new Azure roles
+Environment variable names:
+  CORTEX_FOUNDRY_ENABLED
+  FOUNDRY_PROJECT_ENDPOINT
+  FOUNDRY_AGENT_NAME
+  CORTEX_FOUNDRY_TOOLS_ENABLED
+  CORTEX_FOUNDRY_INLINE_TOOLS (optional)
+  CORTEX_FOUNDRY_TOOLSET=core|all
+  CORTEX_AGENT_MAX_TOOL_CALLS / CORTEX_AGENT_MAX_CONTINUATION_ROUNDS /
+  CORTEX_AGENT_MAX_TURN_SECONDS / CORTEX_AGENT_MAX_RESPONSE_TOKENS
+Expected verification procedure:
+  1. Keep CORTEX_FOUNDRY_TOOLS_ENABLED unset until portal tools (or inline) are ready.
+  2. Register the core toolset on the portal agent (do not publish from Git).
+  3. Set CORTEX_FOUNDRY_TOOLS_ENABLED=1 on the API process only.
+  4. Horizon: "How many booking records do we have?" → query_metric → 40, synthetic provenance.
+  5. RetailSur: October completeness → investigation evidence, 30/40 coverage, historical.
+  6. python -m scripts.eval_foundry_agent (operator-invoked; consumes tokens).
+Cost considerations: each continuation round is a billed Responses call; budgets cap rounds.
+Remaining blockers: portal tool registration; live verification; Databricks serving (09C).
+```
+
+Rollback: unset `CORTEX_FOUNDRY_TOOLS_ENABLED`. Text-only Foundry turns remain available. Unset `CORTEX_FOUNDRY_ENABLED` to stop invocation.
+
+Software implementation: complete. Offline verification: complete. Azure configuration: pending. Live integration: not verified in this sprint.

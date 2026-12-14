@@ -27,7 +27,8 @@ class ContextAssembler:
         control = {
             "active_module": payload.active_module,
             "application_module_available": "agent" in detail.configuration.enabled_modules,
-            "foundry_connected": False,
+            "foundry_connected": bool(getattr(self.service.settings, "foundry_enabled", False)),
+            "foundry_tools_enabled": bool(getattr(self.service.settings, "foundry_tools_enabled", False)),
             "harness_enabled": harness_enabled,
             "actor_identity": self.service.workspaces.identity.id,
         }
