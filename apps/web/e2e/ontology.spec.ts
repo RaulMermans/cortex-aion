@@ -39,13 +39,25 @@ test("author entity, relationship, metric, publish and persist", async ({ page }
   await page.getByLabel("Source property").selectOption({ label: "Guest ID" });
   await page.getByLabel("Target property").selectOption({ label: "guest id" });
   await page.getByRole("button", { name: "Save relationship" }).click();
+  await page.getByRole("button", { name: "Relationships", exact: true }).click();
+  await expect(page.getByText("flags guest", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "New metric" }).click();
   await page.getByLabel("Name").fill("Quality record count");
   await page.getByLabel("Entity").selectOption({ label: "Night audit flag" });
   await page.getByRole("button", { name: "Save metric definition" }).click();
-  await page.getByRole("button", { name: "Run ontology validation" }).click();
-  await page.getByRole("button", { name: "Publish revision" }).click();
-  await expect(page.getByText("Revision", { exact: false }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Metrics", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Quality record count" })).toBeVisible();
+  const [validated] = await Promise.all([
+    page.waitForResponse((response) => response.url().endsWith("/ontology/validate") && response.request().method() === "POST"),
+    page.getByRole("button", { name: "Run ontology validation" }).click(),
+  ]);
+  expect(validated.ok()).toBeTruthy();
+  const [published] = await Promise.all([
+    page.waitForResponse((response) => response.url().endsWith("/ontology/publish") && response.request().method() === "POST"),
+    page.getByRole("button", { name: "Publish revision" }).click(),
+  ]);
+  expect(published.ok()).toBeTruthy();
+  await expect(page.getByRole("button", { name: "Revisions", exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: "Night audit flag" })).toBeVisible();
   await page.getByRole("button", { name: "Metrics" }).click();
