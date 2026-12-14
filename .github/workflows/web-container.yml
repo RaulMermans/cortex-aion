@@ -37,26 +37,37 @@ jobs:
           set -euo pipefail
           docker network create cortex-web-smoke
           docker run -d --name cortex-web-smoke-api --network cortex-web-smoke --network-alias "$API_NAME" --sysctl net.ipv4.ip_unprivileged_port_start=0 cortex-api:web-smoke python -m uvicorn app.main:app --host 0.0.0.0 --port 80
-          docker run -d --name cortex-web-smoke-web --network cortex-web-smoke -p 127.0.0.1:3000:3000 cortex-web:ci
+          # Without explicit runtime configuration the image must refuse startup.
+          if docker run --rm cortex-web:ci; then exit 1; fi
+          docker run -d --name cortex-web-smoke-web --network cortex-web-smoke -p 127.0.0.1:3000:3000 -e CORTEX_WEB_ALLOWED_PRINCIPAL_ID=test-owner -e CORTEX_WEB_PUBLIC_ORIGIN=https://demo.invalid cortex-web:ci
+          owner_curl() { curl -H "X-MS-CLIENT-PRINCIPAL-ID: test-owner" -H "X-MS-CLIENT-PRINCIPAL-IDP: github" -H "Origin: https://demo.invalid" "$@"; }
           ready=false
           for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:3000/cortex/api/v1/health | jq -e '.service == "cortex-aion-api"' >/dev/null; then
+            if owner_curl -fsS http://127.0.0.1:3000/cortex/api/v1/health | jq -e '.service == "cortex-aion-api"' >/dev/null; then
               ready=true
               break
             fi
             sleep 2
           done
           [[ "$ready" == true ]]
-          curl -fsS http://127.0.0.1:3000/ >/dev/null
-          workspace="$(curl -fsS http://127.0.0.1:3000/cortex/api/v1/workspaces/slug/horizon-hospitality | jq -er .id)"
+          for path in / /cortex/api/v1/health; do
+            [[ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:3000$path")" == 403 ]]
+            [[ "$(curl -s -o /dev/null -w '%{http_code}' -H "X-MS-CLIENT-PRINCIPAL-ID: other-user" "http://127.0.0.1:3000$path")" == 403 ]]
+            [[ "$(curl -s -o /dev/null -w '%{http_code}' -H "X-MS-CLIENT-PRINCIPAL-ID: test-owner" -H "X-MS-CLIENT-PRINCIPAL-IDP: aad" "http://127.0.0.1:3000$path")" == 403 ]]
+          done
+          # An authenticated browser must still have a same-origin write.
+          [[ "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "X-MS-CLIENT-PRINCIPAL-ID: test-owner" -H "Origin: https://other.invalid" http://127.0.0.1:3000/cortex/api/v1/health)" == 403 ]]
+          [[ "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "X-MS-CLIENT-PRINCIPAL-ID: test-owner" http://127.0.0.1:3000/cortex/api/v1/health)" == 403 ]]
+          owner_curl -fsS http://127.0.0.1:3000/ >/dev/null
+          workspace="$(owner_curl -fsS http://127.0.0.1:3000/cortex/api/v1/workspaces/slug/horizon-hospitality | jq -er .id)"
           conversations="http://127.0.0.1:3000/cortex/api/v1/workspaces/$workspace/agent/conversations"
           # Read first, then mutate, then read the same URL again. A cached
           # response after a mutation is a deployment-blocking regression.
-          curl -fsS "$conversations" >/dev/null
-          id="$(curl -fsS -X POST -H 'Content-Type: application/json' -d '{"title":"Web gateway smoke"}' "$conversations" | jq -er .id)"
-          curl -fsS "$conversations/$id" | jq -e --arg id "$id" '.. | objects | select(.id? == $id)' >/dev/null
-          curl -fsS "$conversations" | jq -e --arg id "$id" '.. | objects | select(.id? == $id)' >/dev/null
-          [[ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/cortex/docs)" == 404 ]]
+          owner_curl -fsS "$conversations" >/dev/null
+          id="$(owner_curl -fsS -X POST -H 'Content-Type: application/json' -d '{"title":"Web gateway smoke"}' "$conversations" | jq -er .id)"
+          owner_curl -fsS "$conversations/$id" | jq -e --arg id "$id" '.. | objects | select(.id? == $id)' >/dev/null
+          owner_curl -fsS "$conversations" | jq -e --arg id "$id" '.. | objects | select(.id? == $id)' >/dev/null
+          [[ "$(owner_curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/cortex/docs)" == 404 ]]
           docker exec cortex-web-smoke-web id -u | grep -Ex '[1-9][0-9]*'
       - name: Logs on failure
         if: failure()
