@@ -1,7 +1,7 @@
 # Scratchpad
 
 ## Current sprint
-Sprint 09B — first Foundry runtime bridge; partial, live application acceptance pending.
+Sprint 09B — first Foundry runtime bridge; partial. Live application handshake verified; business tool lifecycle, bounded context transport and evaluation remain pending.
 
 ## Decisions
 - Existing prompt agent is authored in Foundry. No parallel runtime or silent fallback.
@@ -14,15 +14,15 @@ Sprint 09B — first Foundry runtime bridge; partial, live application acceptanc
 - Optional operator-run provider smoke check: `python -m scripts.smoke_foundry`.
 
 ## Cloud preparation (parallel operator task)
-- Operator confirmed SDK smoke success in Azure Cloud Shell and provisioned a Consumption environment plus Microsoft quickstart app (0–1 replicas). Full API remains undeployed.
-- API Docker build and offline smoke/publish workflow prepared; no Azure CD yet. See `docs/integrations/AZURE_API_CONTAINER.md`.
-- Public deployment blocked on inbound authorization, outbound managed identity, persistence and cost checks.
+- Operator verified private Azure API deployment, health endpoint and a completed non-demonstration Foundry application turn via system-assigned managed identity.
+- Manual OIDC GitHub deployment succeeded on 2026-12-14 (all three jobs passed, revision readiness reported). Automatic API deployment has been enabled by operator; automatic trigger and post-update live runtime still require verification.
+- API uses demo data, ephemeral storage, and 0–1 replicas. Public access remains blocked on inbound authorization and persistence.
+- Operator created a private frontend Container App in the same environment. Standalone web image, runtime proxy and smoke/publish workflow proposed; web deployment is not yet verified.
 
 ## Remaining
-- Verify CI and run a real application turn with authorized Azure credentials.
 - Register read-only tools and connect bounded workspace context, evidence, and function-call lifecycle.
 - Reconcile provider readiness surfaces, version synchronization, production identity, consumption controls, streaming and evaluations.
-- Cloud hosting and GitHub deployment automation remain separate.
+- Verify frontend CI, image publication, internal service communication and authorized user access. See `docs/integrations/AZURE_PRIVATE_WEB.md`.
 
 ## Blockers
-Azure identity/endpoint configuration and live application acceptance require the operator environment.
+UAX directory prevents manual Entra application registration. No public ingress or live enterprise data until a verified user authorization boundary exists. Storage persistence and Azure operator-side verification remain open.
