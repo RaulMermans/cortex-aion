@@ -74,6 +74,8 @@ class Settings:
     agent_max_response_tokens: int = DEFAULT_MAX_RESPONSE_TOKENS
     agent_conversation_page_size: int = DEFAULT_CONVERSATION_PAGE
     agent_message_page_size: int = DEFAULT_MESSAGE_PAGE
+    retailsur_live_enabled: bool = False
+    retailsur_storage_account: Optional[str] = None
 
     def harness_permitted(self) -> bool:
         return self.agent_harness_enabled and self.environment not in PRODUCTION_LIKE_ENVIRONMENTS
@@ -173,6 +175,8 @@ def load_settings() -> Settings:
         agent_max_response_tokens=_int_env("CORTEX_AGENT_MAX_RESPONSE_TOKENS", DEFAULT_MAX_RESPONSE_TOKENS),
         agent_conversation_page_size=_int_env("CORTEX_AGENT_CONVERSATION_PAGE", DEFAULT_CONVERSATION_PAGE),
         agent_message_page_size=_int_env("CORTEX_AGENT_MESSAGE_PAGE", DEFAULT_MESSAGE_PAGE),
+        retailsur_live_enabled=os.getenv("CORTEX_RETAILSUR_LIVE_ENABLED", "").strip().lower() in {"1", "true", "yes"},
+        retailsur_storage_account=os.getenv("CORTEX_RETAILSUR_STORAGE_ACCOUNT") or None,
     )
 
 
