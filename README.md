@@ -36,17 +36,13 @@ These are developer-documented results of a fixed historical academic dataset, n
 
 ## Architecture and delivery status
 
-```mermaid
-flowchart LR
-    A["Retail CSV / JSON sources"] --> B["Azure Databricks / ADLS"]
-    B --> C["Delta Bronze / Silver / Gold"]
-    C --> D["DocumentDB quality incidents"]
-    C -. "serving not connected" .-> E["Local application workspace"]
-    D -. "serving not connected" .-> E
-    F["Local / synthetic fixtures"] --> E
-    E --> G["Semantic analytics / investigations"]
-    H["Microsoft Foundry: 09A foundation / 09B live"] -.-> E
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/system.dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/architecture/system.light.svg">
+  <img src="docs/architecture/system.light.svg" alt="Cortex Aion architecture: Azure data platform, Cortex Aion OS and Microsoft Foundry, with historical and gated integrations distinguished." width="1160">
+</picture>
+
+*System-level view; solid paths indicate implemented or historically executed flows. Dashed paths distinguish unavailable serving and gated agent integration. See [architecture details](docs/ARCHITECTURE.md) for boundaries.*
 
 **Status (14 December 2026, Sprint 09B):** historical RetailSur lakehouse execution is documented. Workspace investigations, evidence snapshots, data operations and the Aion application (conversations, context, read-only tools, Foundry Responses bridge) run locally. Native function-call transport is implemented and gated. RetailSur is not connected to live Azure data. Microsoft Foundry live tool acceptance is pending operator portal registration. Kafka and Airflow are not deployed.
 
