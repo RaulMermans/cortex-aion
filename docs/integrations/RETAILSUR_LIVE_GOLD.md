@@ -2,12 +2,16 @@
 
 The operator verified the backend managed identity can GET the Delta log, HEAD a
 Parquet file and list the approved prefix; an adjacent table list and root list
-returned 403. Full Delta snapshot decoding from Azure is not yet verified.
+returned 403. The deployed reader subsequently opened the actual Delta snapshot
+and reached its scan stage, where the PyArrow engine rejected deletionVectors.
+Full DataFusion snapshot decoding from Azure remains to be verified.
 
 This change uses delta-rs with an Azure Storage bearer token obtained in memory
 from ManagedIdentityCredential. It resolves the latest Delta version for each
 request and reads the active snapshot, not a hardcoded filename or a Parquet
-glob. No SQL Warehouse, copies, persistent credentials or additional role grants.
+glob. Uses the built-in DataFusion scan to honor deletion vectors and column
+mapping; PyArrow consumes Arrow batches only. No SQL Warehouse, copies,
+persistent credentials or additional role grants.
 
 ## Activation (operator only)
 
