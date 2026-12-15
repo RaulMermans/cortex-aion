@@ -85,8 +85,8 @@ def test_snapshot_applies_real_inline_deletion_vector(tmp_path):
         "margen_bruto": pa.array([Decimal("2.50")] * 32, type=pa.decimal128(12, 2)),
     }))
     # Construct a local-only Delta protocol fixture, not a production write.
-    # Inline DV from the official Delta protocol example (Apache-2.0):
-    # https://github.com/delta-io/delta/blob/master/PROTOCOL.md#json-example-3--inline
+    # Portable inline DV used by Delta Kernel's dv_inline/test_inline_read tests:
+    # https://docs.rs/delta_kernel/latest/src/delta_kernel/actions/deletion_vector.rs.html
     # Deleted physical row indices: 3, 4, 7, 11, 18, 29.
     log = path / "_delta_log" / "00000000000000000000.json"
     actions = [json.loads(line) for line in log.read_text().splitlines()]
@@ -103,8 +103,8 @@ def test_snapshot_applies_real_inline_deletion_vector(tmp_path):
             add = action["add"]
             add["deletionVector"] = {
                 "storageType": "i",
-                "pathOrInlineDv": "wi5b=000010000siXQKl0rr91000f55c8Xg0@@D72lkbi5=-{L",
-                "sizeInBytes": 40,
+                "pathOrInlineDv": "^Bg9^0rr910000000000iXQKl0rr91000f55c8Xg0@@D72lkbi5=-{L",
+                "sizeInBytes": 44,
                 "cardinality": 6,
             }
             stats = json.loads(add["stats"])
