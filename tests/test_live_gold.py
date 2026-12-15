@@ -1,3 +1,4 @@
+import json
 from datetime import date
 from decimal import Decimal
 
@@ -73,3 +74,44 @@ def test_route_enabled_and_no_fallback(monkeypatch):
         assert response.json()["status"] == "unavailable"
         assert "sensitive-token" not in response.text
         assert "recorded_net_revenue" not in response.json()
+
+
+def test_snapshot_applies_real_inline_deletion_vector(tmp_path):
+    """Regression: physical Parquet contains 32 rows, only 26 are logically live."""
+    path = tmp_path / "dv-gold"
+    write_deltalake(str(path), pa.table({
+        "fecha": pa.array([date(2026, 10, 1)] * 32, type=pa.date32()),
+        "facturacion_neta": pa.array([Decimal(i) for i in range(32)], type=pa.decimal128(12, 2)),
+        "margen_bruto": pa.array([Decimal("2.50")] * 32, type=pa.decimal128(12, 2)),
+    }))
+    # Construct a local-only Delta protocol fixture, not a production write.
+    # Inline DV from the official Delta protocol example (Apache-2.0):
+    # https://github.com/delta-io/delta/blob/master/PROTOCOL.md#json-example-3--inline
+    # Deleted physical row indices: 3, 4, 7, 11, 18, 29.
+    log = path / "_delta_log" / "00000000000000000000.json"
+    actions = [json.loads(line) for line in log.read_text().splitlines()]
+    assert len([a for a in actions if "add" in a]) == 1
+    for action in actions:
+        if "protocol" in action:
+            action["protocol"] = {
+                "minReaderVersion": 3, "minWriterVersion": 7,
+                "readerFeatures": ["deletionVectors"], "writerFeatures": ["deletionVectors"],
+            }
+        if "metaData" in action:
+            action["metaData"]["configuration"]["delta.enableDeletionVectors"] = "true"
+        if "add" in action:
+            add = action["add"]
+            add["deletionVector"] = {
+                "storageType": "i",
+                "pathOrInlineDv": "wi5b=000010000siXQKl0rr91000f55c8Xg0@@D72lkbi5=-{L",
+                "sizeInBytes": 40,
+                "cardinality": 6,
+            }
+            stats = json.loads(add["stats"])
+            stats["tightBounds"] = False
+            add["stats"] = json.dumps(stats)
+    log.write_text("\n".join(json.dumps(a) for a in actions) + "\n")
+    result = live_gold.summarize_snapshot(DeltaTable(str(path)))
+    assert result["row_count"] == 26
+    assert Decimal(result["recorded_net_revenue"]) == Decimal("424.00")
+    assert Decimal(result["recorded_gross_margin"]) == Decimal("65.00")

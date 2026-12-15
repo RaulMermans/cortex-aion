@@ -54,35 +54,36 @@ def summarize_snapshot(table: Any, *, max_rows: int = MAX_ROWS) -> dict[str, Any
         if any(n is None or n < 0 for n in counts) or sum(counts) > max_rows:
             raise LiveGoldUnavailable("Delta snapshot exceeds the row budget or has unknown row counts.")
 
-    # Use the Delta reader (not a raw list of Parquet files); unsupported
-    # table features raise instead of silently including deleted rows.
-    dataset = table.to_pyarrow_dataset()
-    if any(field not in dataset.schema.names for field in FIELDS):
+    # DataFusion is the Delta-native reader: it applies deletion vectors
+    # and column mapping rather than reading raw physical Parquet rows.
+    schema = pa.schema(table.schema().to_arrow())
+    if any(field not in schema.names for field in FIELDS):
         raise LiveGoldUnavailable("Required Gold columns are missing.")
-    if not pa.types.is_date(dataset.schema.field("fecha").type):
+    if not pa.types.is_date(schema.field("fecha").type):
         raise LiveGoldUnavailable("Unexpected Gold date type.")
     for name in FIELDS[1:]:
-        typ = dataset.schema.field(name).type
+        typ = schema.field(name).type
         if not (pa.types.is_decimal(typ) or pa.types.is_integer(typ)):
             raise LiveGoldUnavailable("Expected exact numeric Gold measures.")
     rows = 0
     totals = [Decimal(0), Decimal(0)]
     null_counts = [0, 0]
     earliest = latest = None
-    scanner = dataset.scanner(columns=list(FIELDS), batch_size=1024,
-                              batch_readahead=1, fragment_readahead=1, use_threads=False)
-    with localcontext() as ctx:
+    with pa.RecordBatchReader.from_stream(table.scan(columns=list(FIELDS))) as reader, localcontext() as ctx:
         ctx.prec = 76
-        for batch in scanner.to_batches():
+        indices = [reader.schema.get_field_index(name) for name in FIELDS]
+        if any(index < 0 for index in indices):
+            raise LiveGoldUnavailable("Delta scan returned unexpected columns.")
+        for batch in reader:
             rows += batch.num_rows
             if rows > max_rows:
                 raise LiveGoldUnavailable("Delta scan exceeds the row budget.")
-            for value in batch.column(0).to_pylist():
+            for value in batch.column(indices[0]).to_pylist():
                 if value is not None:
                     earliest = value if earliest is None else min(earliest, value)
                     latest = value if latest is None else max(latest, value)
             for i in range(2):
-                for value in batch.column(i + 1).to_pylist():
+                for value in batch.column(indices[i + 1]).to_pylist():
                     if value is None:
                         null_counts[i] += 1
                     else:
