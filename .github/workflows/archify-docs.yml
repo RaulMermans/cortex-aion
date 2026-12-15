@@ -1,0 +1,30 @@
+name: Archify documentation preview
+on:
+  push:
+    branches:
+      - docs/architecture-visual-pilot
+    paths:
+      - 'docs/architecture/architecture.archify.json'
+      - 'scripts/generate_archify_docs.sh'
+      - '.github/workflows/archify-docs.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Generate diagrams with Archify
+        run: bash scripts/generate_archify_docs.sh
+      - name: Upload generated documentation
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: archify-architecture
+          path: docs/architecture/generated/
+          if-no-files-found: error
