@@ -1,0 +1,73 @@
+name: Publish verified Archify artifacts
+on:
+  push:
+    branches:
+      - docs/publish-archify-artifacts
+    paths:
+      - '.github/workflows/publish-archify-artifacts.yml'
+permissions: {}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Checkout current main
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Download and verify the completed Archify build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/RaulMermans/cortex-aion/actions/artifacts/16911896780/zip > /tmp/archify.zip
+          mkdir -p /tmp/archify-verified
+          unzip -q /tmp/archify.zip architecture-dark.svg architecture-light.svg architecture.html -d /tmp/archify-verified
+          (
+            cd /tmp/archify-verified
+            sha256sum -c <<'HASHES'
+          8309532a2625d61f9a8736a471464643bcc3468651e47b9b2f29792c41a19f29  architecture-dark.svg
+          f29f0490d5e8c8850fc12a193ba3ac3a351f4bae0b22dfa8b3ce18c1145eaa0d  architecture-light.svg
+          485d45eca03eec12bd22b7bf94334efa1fae29df27b2647c73803018dc733c80  architecture.html
+          HASHES
+          )
+      - name: Stage verified documentation only
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "3fbf45cb7902f78f6f16eeb5392fd7955254b3a2"
+          mkdir -p docs/architecture/generated
+          cp /tmp/archify-verified/architecture-{dark,light}.svg /tmp/archify-verified/architecture.html docs/architecture/generated/
+          git fetch --no-tags origin 89b65fd6e97c268fdb605cb149e3426741e097fe
+          git show 89b65fd6e97c268fdb605cb149e3426741e097fe:docs/architecture/architecture.archify.json > docs/architecture/architecture.archify.json
+          echo 'c90a087bd7f0039b2e76f77003bfd82d58667e7f5923083f3150c614f81c4e06  docs/architecture/architecture.archify.json' | sha256sum -c
+          git show 89b65fd6e97c268fdb605cb149e3426741e097fe:scripts/generate_archify_docs.sh > scripts/generate_archify_docs.sh
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("README.md")
+          s = p.read_text()
+          for theme in ("dark", "light"):
+              old = f"docs/architecture/system.{theme}.svg"
+              assert old in s, old
+              s = s.replace(old, f"docs/architecture/generated/architecture-{theme}.svg")
+          old = "*System-level view; solid paths indicate implemented or historically executed flows. Dashed paths distinguish unavailable serving and gated agent integration. See [architecture details](docs/ARCHITECTURE.md) for boundaries.*"
+          assert old in s
+          s = s.replace(old, "*Generated with [Archify](https://github.com/tt-a1i/archify). Dashed paths distinguish unavailable serving and gated agent integration. [Download the interactive HTML](https://raw.githubusercontent.com/RaulMermans/cortex-aion/main/docs/architecture/generated/architecture.html) and open it locally, or inspect the [editable architecture definition](docs/architecture/architecture.archify.json). See [architecture details](docs/ARCHITECTURE.md) for boundaries.*", 1)
+          p.write_text(s)
+          PY
+          git add README.md docs/architecture/architecture.archify.json docs/architecture/generated/architecture-dark.svg docs/architecture/generated/architecture-light.svg docs/architecture/generated/architecture.html scripts/generate_archify_docs.sh
+          git diff --cached --stat
+      - name: Commit and publish to main without force
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs: publish verified native Archify diagrams in README"
+          gh auth setup-git
+          git push origin HEAD:refs/heads/main
