@@ -20,6 +20,7 @@ import { ApiError } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BarChart, LineChart, ResultTable } from "@/components/intelligence/charts";
+import { LiveGoldPanel } from "@/components/intelligence/live-gold-panel";
 import { AttachToInvestigation } from "@/components/investigations/attach-dialog";
 import type {
   AnalyticalQuery,
@@ -223,6 +224,7 @@ export function IntelligenceApp() {
       </aside>
 
       <section className="space-y-4">
+        {workspace.slug === "retailsur" && workspace.role === "owner" ? <LiveGoldPanel key={workspace.id} workspaceId={workspace.id} /> : null}
         {selected ? (
           <>
             <header className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">

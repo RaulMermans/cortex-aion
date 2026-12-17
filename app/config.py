@@ -85,6 +85,8 @@ class Settings:
     adf_subscription_id: Optional[str] = None
     adf_resource_group: Optional[str] = None
     adf_factory_name: Optional[str] = None
+    retailsur_live_enabled: bool = False
+    retailsur_storage_account: Optional[str] = None
 
     def harness_permitted(self) -> bool:
         return self.agent_harness_enabled and self.environment not in PRODUCTION_LIKE_ENVIRONMENTS
@@ -195,6 +197,8 @@ def load_settings() -> Settings:
         adf_subscription_id=_optional_name("CORTEX_ADF_SUBSCRIPTION_ID"),
         adf_resource_group=_optional_name("CORTEX_ADF_RESOURCE_GROUP"),
         adf_factory_name=_optional_name("CORTEX_ADF_FACTORY_NAME"),
+        retailsur_live_enabled=os.getenv("CORTEX_RETAILSUR_LIVE_ENABLED", "").strip().lower() in {"1", "true", "yes"},
+        retailsur_storage_account=os.getenv("CORTEX_RETAILSUR_STORAGE_ACCOUNT") or None,
     )
 
 

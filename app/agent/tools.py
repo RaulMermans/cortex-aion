@@ -260,9 +260,18 @@ class ToolDispatcher:
             }
             for item in overview.kpis[:8]
         ]
+        live = {}
+        from app.workspaces.models import RETAILSUR_ID
+        if (
+            detail.id == RETAILSUR_ID and detail.role == "owner"
+            and detail.status != "archived"
+            and self.service.intelligence.settings.retailsur_live_enabled
+        ):
+            live["live_gold"] = self.service.intelligence.live_retailsur(workspace_id)
         return self._ok(
             "get_workspace_overview",
             {
+                **live,
                 "workspace_id": detail.id,
                 "name": detail.name,
                 "industry": detail.industry,

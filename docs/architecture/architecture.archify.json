@@ -1,0 +1,254 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Cortex Aion — Enterprise Intelligence Architecture",
+    "subtitle": "Documented Sprint 09B baseline · historical data track, application layer and gated agent execution",
+    "output": "docs/architecture/generated/architecture.html",
+    "quality_profile": "standard",
+    "visual_preset": "blueprint",
+    "repository": {
+      "url": "https://github.com/RaulMermans/cortex-aion.git",
+      "revision": "6113ab4ec04ba520f64f7494ab73c660f166f8cd"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "retail",
+      "type": "external",
+      "label": "RetailSur sources",
+      "sublabel": "Historical CSV / JSON",
+      "sources": [
+        {
+          "path": "README.md",
+          "line": 57,
+          "end_line": 71
+        }
+      ]
+    },
+    {
+      "id": "spark",
+      "type": "cloud",
+      "label": "Azure Databricks",
+      "sublabel": "PySpark · ADLS · Unity Catalog",
+      "sources": [
+        {
+          "path": "README.md",
+          "line": 57,
+          "end_line": 71
+        }
+      ]
+    },
+    {
+      "id": "delta",
+      "type": "database",
+      "label": "Delta Lake",
+      "sublabel": "Bronze / Silver / Gold",
+      "sources": [
+        {
+          "path": "README.md",
+          "line": 57,
+          "end_line": 71
+        }
+      ]
+    },
+    {
+      "id": "docdb",
+      "type": "database",
+      "label": "Azure DocumentDB",
+      "sublabel": "Quality incident documents",
+      "sources": [
+        {
+          "path": "README.md",
+          "line": 124,
+          "end_line": 134
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Cortex Aion OS",
+      "sublabel": "Next.js workspace",
+      "sources": [
+        {
+          "path": "docs/ARCHITECTURE.md",
+          "line": 16,
+          "end_line": 19
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "FastAPI",
+      "sublabel": "Workspace API · provider contracts",
+      "sources": [
+        {
+          "path": "docs/ARCHITECTURE.md",
+          "line": 18,
+          "end_line": 20
+        }
+      ]
+    },
+    {
+      "id": "domain",
+      "type": "backend",
+      "label": "Business intelligence",
+      "sublabel": "Ontology · analytics · investigations",
+      "sources": [
+        {
+          "path": "docs/ARCHITECTURE.md",
+          "line": 20,
+          "end_line": 25
+        }
+      ]
+    },
+    {
+      "id": "local",
+      "type": "database",
+      "label": "Local data and state",
+      "sublabel": "Bounded files · SQLite",
+      "sources": [
+        {
+          "path": "docs/ARCHITECTURE.md",
+          "line": 19,
+          "end_line": 20
+        }
+      ]
+    },
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "Aion context & tools",
+      "sublabel": "Read-only dispatch · evidence",
+      "sources": [
+        {
+          "path": "docs/ARCHITECTURE.md",
+          "line": 26,
+          "end_line": 27
+        }
+      ]
+    },
+    {
+      "id": "foundry",
+      "type": "cloud",
+      "label": "Microsoft Foundry",
+      "sublabel": "Named prompt agent · Responses",
+      "sources": [
+        {
+          "path": "docs/integrations/FOUNDRY_AGENT_HANDOFF.md",
+          "line": 64,
+          "end_line": 64
+        },
+        {
+          "path": "docs/integrations/FOUNDRY_AGENT_HANDOFF.md",
+          "line": 85,
+          "end_line": 87
+        },
+        {
+          "path": "docs/MOCKED_VS_LIVE.md",
+          "line": 16,
+          "end_line": 19
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "retail-to-spark",
+      "from": "retail",
+      "to": "spark",
+      "label": "Historical ingestion"
+    },
+    {
+      "id": "spark-to-delta",
+      "from": "spark",
+      "to": "delta",
+      "label": "Persist Delta tables"
+    },
+    {
+      "id": "delta-to-docdb",
+      "from": "delta",
+      "to": "docdb",
+      "label": "Publish quality incidents"
+    },
+    {
+      "id": "web-to-api",
+      "from": "web",
+      "to": "api",
+      "label": "Workspace requests"
+    },
+    {
+      "id": "api-to-domain",
+      "from": "api",
+      "to": "domain",
+      "label": "Business services"
+    },
+    {
+      "id": "domain-to-local",
+      "from": "domain",
+      "to": "local",
+      "label": "Bounded reads / state"
+    },
+    {
+      "id": "api-to-agent",
+      "from": "api",
+      "to": "agent",
+      "label": "Context and tool dispatch"
+    },
+    {
+      "id": "agent-to-domain",
+      "from": "agent",
+      "to": "domain",
+      "label": "Read-only tools"
+    },
+    {
+      "id": "agent-to-foundry",
+      "from": "agent",
+      "to": "foundry",
+      "label": "Opt-in Responses bridge",
+      "variant": "dashed"
+    },
+    {
+      "id": "delta-to-api",
+      "from": "delta",
+      "to": "api",
+      "label": "Serving not connected",
+      "variant": "dashed"
+    },
+    {
+      "id": "docdb-to-api",
+      "from": "docdb",
+      "to": "api",
+      "label": "Serving not connected",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Data platform",
+      "items": [
+        "Historical RetailSur lakehouse and DocumentDB notebook publication; no live application serving."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Application",
+      "items": [
+        "Next.js and FastAPI expose workspace services with bounded local data and SQLite application state."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Agent execution",
+      "items": [
+        "Foundry owns the external agent. Native tool continuation is gated; live tool acceptance remains pending in this documented baseline."
+      ]
+    }
+  ]
+}

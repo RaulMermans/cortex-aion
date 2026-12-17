@@ -22,6 +22,8 @@ from app.intelligence.execution import (
     time_bucket,
 )
 from app.intelligence.providers import provider_for_availability
+from app.intelligence import live_gold
+from app.workspaces.models import RETAILSUR_ID
 from app.intelligence.schemas import (
     AnalyticalFilter,
     AnalyticalProvenance,
@@ -53,6 +55,28 @@ class IntelligenceService:
         self.datasets = ontology.datasets
         self.workspaces = ontology.workspaces
         self.settings = settings
+
+    def live_retailsur(self, workspace_id: str) -> dict[str, Any]:
+        """Opt-in, owner-only aggregate read, separate from pinned ontology metrics."""
+        workspace = self._member(workspace_id)
+        if workspace.id != RETAILSUR_ID or workspace.role != "owner":
+            raise WorkspaceForbidden("This live source is not authorized for this workspace or role.")
+        if workspace.status == "archived":
+            raise ArchivedWorkspaceError("Archived workspaces cannot query live sources.")
+        if not self.settings.retailsur_live_enabled:
+            return live_gold.unavailable("not_configured", "Live Gold is disabled by the operator.")
+        if self.settings.auth != "managed_identity" or not self.settings.retailsur_storage_account:
+            return live_gold.unavailable("not_configured", "Managed Identity and a storage account are required.")
+        try:
+            return live_gold.read_azure_gold(
+                self.settings.retailsur_storage_account,
+                max_rows=min(self.settings.max_tabular_rows, live_gold.MAX_ROWS),
+            )
+        except live_gold.LiveGoldUnavailable as exc:
+            return live_gold.unavailable("unavailable", str(exc))
+        except Exception:
+            # SDK exceptions can contain endpoints and credentials. Do not expose them.
+            return live_gold.unavailable("unavailable", "Live Delta query failed. Check identity, permissions and table compatibility.")
 
     def list_metrics(self, workspace_id: str, revision_id: str | None = None) -> list[PublishedMetric]:
         context = self.ontology.context(workspace_id, revision_id)

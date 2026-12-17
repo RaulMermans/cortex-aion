@@ -59,6 +59,11 @@ def list_metrics(workspace_id: str, revision_id: str | None = None, service: Int
     return _run(lambda: {"metrics": [item.model_dump(mode="json") for item in service.list_metrics(workspace_id, revision_id)]})
 
 
+@router.get("/workspaces/{workspace_id}/intelligence/live-gold")
+def live_gold(workspace_id: str, service: IntelligenceService = Depends(get_service)):
+    return _run(lambda: service.live_retailsur(workspace_id))
+
+
 @router.get("/workspaces/{workspace_id}/intelligence/overview")
 def overview(workspace_id: str, service: IntelligenceService = Depends(get_service)):
     return _run(lambda: service.overview(workspace_id).model_dump(mode="json"))
