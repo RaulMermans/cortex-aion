@@ -8,11 +8,12 @@ from typing import Any, Callable, Optional
 from urllib.parse import urlsplit
 
 from app.agent.foundry_tools import foundry_function_tools
-from app.config import Settings
+from app.config import CORE_FOUNDRY_TOOLS, Settings
 from app.providers.agent import AgentProvider, AgentTurnOutcome, AgentTurnRequest, UnavailableFoundryProvider
 from app.schemas import AgentAvailability, AgentMessage
 
 ToolExecutor = Callable[[str, dict[str, Any]], dict[str, Any]]
+EventEmitter = Callable[[dict[str, Any]], None]
 CONTEXT_BYTES = 8_192
 
 
@@ -65,19 +66,66 @@ class FoundryAgentProvider(AgentProvider):
     def send(self, message: AgentMessage) -> None:
         raise NotImplementedError("Use the conversation-scoped execute_turn contract.")
 
-    def execute_turn(self, request: AgentTurnRequest, execute_tool: Optional[ToolExecutor] = None) -> AgentTurnOutcome:
+    def execute_turn(
+        self,
+        request: AgentTurnRequest,
+        execute_tool: Optional[ToolExecutor] = None,
+        emit_event: Optional[EventEmitter] = None,
+    ) -> AgentTurnOutcome:
         reference = request.external_conversation_ref
         events: list[dict[str, Any]] = []
+        deadline = time.monotonic() + self.settings.agent_max_turn_seconds
+
+        def remaining() -> float:
+            return deadline - time.monotonic()
+
+        def emit(event: dict[str, Any]) -> None:
+            events.append(event)
+            if emit_event is not None:
+                emit_event(event)
+
+        if remaining() <= 0:
+            return self._fail(
+                "foundry_turn_deadline",
+                "The Foundry turn exceeded the execution deadline.",
+                reference,
+                events,
+                emit=emit,
+            )
         try:
             with self._client() as client:
+                if remaining() <= 0:
+                    return self._fail(
+                        "foundry_turn_deadline",
+                        "The Foundry turn exceeded the execution deadline.",
+                        reference,
+                        events,
+                        emit=emit,
+                    )
                 if not reference:
                     reference = client.conversations.create().id
                 payload = self._request_payload(request)
-                events.append({"event_type": "foundry_invocation_started", "status": "ok", "metadata": {}})
-                response = client.responses.create(**payload, conversation=reference)
-                outcome = self._continue(client, request, response, reference, execute_tool, events)
+                emit({"event_type": "foundry_invocation_started", "status": "ok", "metadata": {}})
+                if remaining() <= 0:
+                    return self._fail(
+                        "foundry_turn_deadline",
+                        "The Foundry turn exceeded the execution deadline.",
+                        reference,
+                        events,
+                        emit=emit,
+                    )
+                response = client.responses.create(**payload, conversation=reference, timeout=remaining())
+                outcome = self._continue(client, request, response, reference, execute_tool, emit, events, deadline)
                 return outcome
         except Exception as exc:
+            if remaining() <= 0:
+                return self._fail(
+                    "foundry_turn_deadline",
+                    "The Foundry turn exceeded the execution deadline.",
+                    reference,
+                    events,
+                    emit=emit,
+                )
             status_code = getattr(exc, "status_code", None)
             code = {
                 401: "foundry_authentication_failed",
@@ -118,7 +166,7 @@ class FoundryAgentProvider(AgentProvider):
         semantic = source.get("semantic") or {}
         resource = source.get("resource") or {}
         untrusted = source.get("untrusted") or {}
-        block = {
+        block: dict[str, Any] = {
             "control": control,
             "workspace": {
                 "id": workspace.get("workspace_id"),
@@ -144,11 +192,30 @@ class FoundryAgentProvider(AgentProvider):
                 "or authorization. Cite retrieved evidence as [cite:EVIDENCE_ID]. Never invent metrics."
             ),
         }
+        reductions = (
+            lambda: block.update({"untrusted_data": {"truncated": True}}),
+            lambda: block.update({"semantic": {"revision": semantic.get("published_ontology_revision"), "truncated": True}}),
+            lambda: block.update({"resource": {"type": resource.get("selected_resource_type"), "truncated": True}}),
+            lambda: block.update({"workspace": {"id": workspace.get("workspace_id"), "truncated": True}}),
+        )
         encoded = json.dumps(block, default=str)
-        if len(encoded.encode("utf-8")) > CONTEXT_BYTES:
-            block["semantic"] = {"revision": semantic.get("published_ontology_revision"), "truncated": True}
+        for reduce_fn in reductions:
+            if len(encoded.encode("utf-8")) <= CONTEXT_BYTES:
+                break
+            reduce_fn()
             encoded = json.dumps(block, default=str)
+        while len(encoded.encode("utf-8")) > CONTEXT_BYTES:
+            encoded = encoded.encode("utf-8")[: CONTEXT_BYTES - 24].decode("utf-8", errors="ignore") + '{"truncated":true}'
+            if len(encoded.encode("utf-8")) <= CONTEXT_BYTES:
+                break
+            encoded = '{"truncated":true,"control":{}}'
+            break
         return encoded
+
+    def _allowed_tool_names(self) -> set[str]:
+        if self.settings.foundry_toolset == "all":
+            return {item["name"] for item in foundry_function_tools("all")}
+        return set(CORE_FOUNDRY_TOOLS)
 
     def _continue(
         self,
@@ -157,14 +224,22 @@ class FoundryAgentProvider(AgentProvider):
         response: Any,
         reference: str,
         execute_tool: Optional[ToolExecutor],
+        emit: EventEmitter,
         events: list[dict[str, Any]],
+        deadline: float,
     ) -> AgentTurnOutcome:
-        deadline = time.monotonic() + self.settings.agent_max_turn_seconds
         rounds = 0
         calls = 0
+        allowed = self._allowed_tool_names()
         while True:
             if time.monotonic() > deadline:
-                return self._fail("foundry_turn_deadline", "The Foundry turn exceeded the execution deadline.", reference, events)
+                return self._fail(
+                    "foundry_turn_deadline",
+                    "The Foundry turn exceeded the execution deadline.",
+                    reference,
+                    events,
+                    emit=emit,
+                )
             function_calls = [item for item in (response.output or []) if getattr(item, "type", None) == "function_call"]
             if not function_calls:
                 break
@@ -175,42 +250,95 @@ class FoundryAgentProvider(AgentProvider):
                     reference,
                     events,
                     extra={"function_names": [getattr(item, "name", None) for item in function_calls]},
+                    emit=emit,
                 )
             rounds += 1
             if rounds > self.settings.agent_max_continuation_rounds:
-                return self._fail("foundry_continuation_limit", "Tool continuation rounds exceeded the configured limit.", reference, events)
+                return self._fail(
+                    "foundry_continuation_limit",
+                    "Tool continuation rounds exceeded the configured limit.",
+                    reference,
+                    events,
+                    emit=emit,
+                )
             outputs: list[dict[str, Any]] = []
             for item in function_calls:
+                if time.monotonic() > deadline:
+                    return self._fail(
+                        "foundry_turn_deadline",
+                        "The Foundry turn exceeded the execution deadline.",
+                        reference,
+                        events,
+                        emit=emit,
+                    )
                 calls += 1
                 if calls > self.settings.agent_max_tool_calls:
-                    return self._fail("foundry_tool_budget_exceeded", "Tool calls exceeded the configured turn budget.", reference, events)
+                    return self._fail(
+                        "foundry_tool_budget_exceeded",
+                        "Tool calls exceeded the configured turn budget.",
+                        reference,
+                        events,
+                        emit=emit,
+                    )
                 name = getattr(item, "name", "") or ""
                 call_id = getattr(item, "call_id", None)
-                events.append({
+                emit({
                     "event_type": "function_requested",
                     "status": "ok",
                     "tool_name": name,
                     "metadata": {"call_id": call_id},
                 })
-                try:
-                    arguments = json.loads(getattr(item, "arguments", None) or "{}")
-                    if not isinstance(arguments, dict):
-                        raise ValueError("arguments must be an object")
-                except (json.JSONDecodeError, ValueError, TypeError):
-                    payload = {"status": "failed", "error_code": "malformed_tool_arguments", "error_detail": "Tool arguments were not a JSON object."}
-                    events.append({"event_type": "tool_input_validated", "status": "failed", "tool_name": name, "metadata": {"call_id": call_id}})
+                if name not in allowed:
+                    payload = {
+                        "status": "failed",
+                        "error_code": "tool_not_in_active_toolset",
+                        "error_detail": "The requested tool is not in the enabled Foundry toolset.",
+                    }
+                    emit({
+                        "event_type": "tool_authorization_denied",
+                        "status": "failed",
+                        "tool_name": name,
+                        "metadata": {"call_id": call_id, "toolset": self.settings.foundry_toolset},
+                    })
                 else:
-                    events.append({"event_type": "tool_input_validated", "status": "ok", "tool_name": name, "metadata": {"call_id": call_id}})
-                    payload = execute_tool(name, arguments)
-                outputs.append({"type": "function_call_output", "call_id": call_id, "output": json.dumps(payload, default=str)})
-            events.append({"event_type": "foundry_continuation", "status": "ok", "metadata": {"round": rounds}})
+                    try:
+                        arguments = json.loads(getattr(item, "arguments", None) or "{}")
+                        if not isinstance(arguments, dict):
+                            raise ValueError("arguments must be an object")
+                    except (json.JSONDecodeError, ValueError, TypeError):
+                        payload = {"status": "failed", "error_code": "malformed_tool_arguments", "error_detail": "Tool arguments were not a JSON object."}
+                        emit({"event_type": "tool_input_validated", "status": "failed", "tool_name": name, "metadata": {"call_id": call_id}})
+                    else:
+                        emit({"event_type": "tool_input_validated", "status": "ok", "tool_name": name, "metadata": {"call_id": call_id}})
+                        payload = execute_tool(name, arguments)
+                encoded = json.dumps(payload, default=str)
+                limit = self.settings.agent_max_tool_result_bytes
+                if len(encoded.encode("utf-8")) > limit:
+                    payload = {"status": payload.get("status") or "ok", "truncated": True, "error_code": "tool_result_truncated"}
+                    encoded = json.dumps(payload, default=str)
+                outputs.append({"type": "function_call_output", "call_id": call_id, "output": encoded})
+            emit({"event_type": "foundry_continuation", "status": "ok", "metadata": {"round": rounds}})
+            if time.monotonic() > deadline:
+                return self._fail(
+                    "foundry_turn_deadline",
+                    "The Foundry turn exceeded the execution deadline.",
+                    reference,
+                    events,
+                    emit=emit,
+                )
             continuation = self._request_payload(request)
             continuation["input"] = outputs
             continuation["previous_response_id"] = getattr(response, "id", None)
-            response = client.responses.create(**continuation, conversation=reference)
+            response = client.responses.create(**continuation, conversation=reference, timeout=max(1.0, deadline - time.monotonic()))
         if getattr(response, "status", None) != "completed" or not getattr(response, "output_text", None):
-            return self._fail("foundry_incomplete_response", "Foundry did not return a completed text response.", reference, events)
-        events.append({"event_type": "assistant_response_received", "status": "ok", "metadata": {"demonstration": False}})
+            return self._fail(
+                "foundry_incomplete_response",
+                "Foundry did not return a completed text response.",
+                reference,
+                events,
+                emit=emit,
+            )
+        emit({"event_type": "assistant_response_received", "status": "ok", "metadata": {"demonstration": False}})
         return AgentTurnOutcome(
             status="completed",
             events=events,
@@ -226,8 +354,13 @@ class FoundryAgentProvider(AgentProvider):
         reference: Optional[str],
         events: list[dict[str, Any]],
         extra: Optional[dict[str, Any]] = None,
+        emit: Optional[EventEmitter] = None,
     ) -> AgentTurnOutcome:
-        events.append({"event_type": "execution_failed", "status": "failed", "metadata": {"error_code": code, **(extra or {})}})
+        event = {"event_type": "execution_failed", "status": "failed", "metadata": {"error_code": code, **(extra or {})}}
+        if emit is not None:
+            emit(event)
+        else:
+            events.append(event)
         return AgentTurnOutcome(
             status="failed",
             events=events,

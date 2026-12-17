@@ -37,6 +37,8 @@ class AzureAggregateProvider:
 def provider_for_availability(availability: str, storage_kind: str) -> tuple[str, bool, str | None]:
     if availability == "available" and storage_kind == "local_file":
         return LocalBoundedProvider.id, True, None
+    if availability == "available" and storage_kind == "connection_asset":
+        return "connection_adapter", True, None
     if availability == "registered_not_connected":
         return DatabricksSqlProvider.id, False, "Authorized Azure/Databricks data is not connected."
     if availability == "missing_local_file":

@@ -21,6 +21,8 @@ Enterprise operating system, not an academic dashboard and not a generic AI SaaS
 - Command palette foundation (keyboard shortcut lists navigable places).
 - Environment chip (`local` / `demo` / `azure`).
 - Settings in Agentic OS group.
+- Connections is a Data Platform table (not a vendor-logo gallery). Status chips distinguish unverified, operational, degraded, unavailable and disabled.
+- Data Hub catalog uses the same compact table, filters and `PageHeader` pattern.
 
 ## Anti-patterns
 

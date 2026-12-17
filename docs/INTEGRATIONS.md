@@ -11,7 +11,9 @@ Live reads use Entra ID (`AzureCliCredential` or `ManagedIdentityCredential`) an
 
 Sprint 03 registers safe Azure Data Lake and Databricks *descriptors*. It does not open connections, issue signed URLs, or run SQL against Databricks.
 
-Sprint 07 exposes a typed `OperationsTelemetryProvider` (`list_pipelines`, `list_runs`, topology, lineage, quality, health). The Azure Monitor adapter is an unconnected stub. Future: Databricks SQL warehouse, Gold serving, live ADF/Jobs APIs.
+Sprint 07 exposes a typed `OperationsTelemetryProvider` (`list_pipelines`, `list_runs`, topology, lineage, quality, health). The Azure Monitor adapter remains an unconnected stub.
+
+Sprint 09C adds the Integration Control Plane (`app/integrations/`). Workspace connections reference operator bindings. Databricks SQL, Unity Catalog, ADLS Gen2 and Data Factory adapters are implemented and **disabled until** `CORTEX_LIVE_INTEGRATIONS=1`. Verification does not start SQL warehouses. Synthetic catalog fixtures are labelled and used for offline tests. See `docs/integrations/AZURE_DATA_HANDOFF.md` and ADR-015.
 
 ## Microsoft Foundry (Track B)
 

@@ -20,7 +20,8 @@
 | Data Hub (local catalog, upload, profile, contracts) | available | n/a / synthetic_demo / authorized_local_upload | `/w/{slug}/data/hub` |
 | RetailSur source descriptors | available (metadata) | historical_documented | registered, not connected |
 | Horizon synthetic datasets | available | synthetic_demo | seeded via generic onboarding |
-| Azure Data Lake / Databricks live read | unavailable | external_unverified | descriptors only |
+| Azure Data Lake / Databricks live read | unavailable until verified | external_unverified | adapters exist; `CORTEX_LIVE_INTEGRATIONS` off by default |
+| Integration Control Plane | available (offline) | synthetic_demo / n/a | `/w/{slug}/data/connections`; live Azure pending |
 | Ontology editor and graph | available | n/a / synthetic_demo / historical_documented | `/w/{slug}/data/ontology` |
 | Horizon ontology | available (validated locally) | synthetic_demo | seeded via generic ontology service |
 | RetailSur ontology | available (draft, unverified) | historical_documented | mappings registered, not connected |
@@ -35,7 +36,7 @@
 | RetailSur historical lakehouse run | historical | historical_documented | Operations catalog; timestamps unknown |
 | Horizon local onboarding run | available | locally_observed | seeded dataset versions |
 | Horizon synthetic failed run | demo | synthetic_demonstration | labelled; not an incident |
-| Live Azure ADF/Databricks/Monitor telemetry | unavailable | unavailable | provider stub; no SDK calls |
+| Live Azure ADF/Databricks/Monitor telemetry | unavailable until verified | unavailable | ADF adapter gated; Monitor stub unchanged |
 | ADF / Databricks execution | external | Track A | not started by this app |
 | Workspace investigations | available | locally_observed / historical_documented / synthetic_demonstration | `/w/{slug}/investigations` |
 | RetailSur coverage investigation | historical | historical_documented | seeded demonstration; not a RetailSur business decision |

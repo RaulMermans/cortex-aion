@@ -1410,6 +1410,85 @@ export type ConversationDetail = ConversationSummary & {
   turns: AgentTurn[];
 };
 
+export type ConnectionStatus =
+  | "not_configured"
+  | "unverified"
+  | "verifying"
+  | "operational"
+  | "degraded"
+  | "unavailable"
+  | "disabled";
+
+export type BindingSummary = {
+  id: string;
+  name: string;
+  provider_type: string;
+  capabilities: string[];
+  eligible_resources: string[];
+  compute_sensitive: boolean;
+  origin: string;
+  configured: boolean;
+  notes: string | null;
+};
+
+export type ConnectionSummary = {
+  id: string;
+  workspace_id: string;
+  name: string;
+  provider_type: string;
+  binding_id: string;
+  status: ConnectionStatus;
+  enabled: boolean;
+  agent_access: boolean;
+  capabilities: string[];
+  authorized_resources: string[];
+  last_verified_at: string | null;
+  last_verified_stale: boolean;
+  compute_sensitive: boolean;
+  labelled_synthetic: boolean;
+  configuration_revision: number;
+  updated_at: string;
+};
+
+export type ConnectionDetail = ConnectionSummary & {
+  policy: {
+    agent_access: boolean;
+    capabilities: string[];
+    authorized_resources: string[];
+    max_duration_ms: number;
+    max_result_bytes: number;
+    max_rows: number;
+    read_only: boolean;
+  };
+  binding: BindingSummary;
+  last_success: Record<string, unknown> | null;
+  last_failure: Record<string, unknown> | null;
+  observations: {
+    id: string;
+    capability: string;
+    outcome: string;
+    failure_category: string | null;
+    duration_ms: number | null;
+    observed_at: string;
+    stale: boolean;
+    notes: string | null;
+  }[];
+  limitations: string[];
+};
+
+export type IntegrationAsset = {
+  id: string;
+  kind: string;
+  name: string;
+  qualified_name: string;
+  authorized: boolean;
+  parent_id: string | null;
+  notes: string | null;
+  provenance: string;
+  columns?: Record<string, unknown>[];
+  metadata?: Record<string, unknown>;
+};
+
 export type ToolResult = {
   tool_name: string;
   execution_id: string;

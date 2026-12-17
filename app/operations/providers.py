@@ -69,7 +69,7 @@ class UnconnectedAzureMonitorProvider:
                 configuration_status="not_configured",
                 connectivity="unverified",
                 provenance="unavailable",
-                notes="No ADF monitoring client. Pipeline execution remains in Azure.",
+                notes="Live ADF monitoring stays unconfigured. Authorized observations use the Integration Control Plane when a connection is verified.",
             ),
             ProviderHealthItem(
                 id="azure.databricks.jobs",

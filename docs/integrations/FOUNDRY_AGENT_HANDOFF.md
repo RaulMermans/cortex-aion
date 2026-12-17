@@ -108,7 +108,7 @@ Expected verification procedure:
   5. RetailSur: October completeness → investigation evidence, 30/40 coverage, historical.
   6. python -m scripts.eval_foundry_agent (operator-invoked; consumes tokens).
 Cost considerations: each continuation round is a billed Responses call; budgets cap rounds.
-Remaining blockers: portal tool registration; live verification; Databricks serving (09C).
+Remaining blockers: portal tool registration; live verification; live Databricks serving (09C adapters implemented, live read pending).
 ```
 
 Rollback: unset `CORTEX_FOUNDRY_TOOLS_ENABLED`. Text-only Foundry turns remain available. Unset `CORTEX_FOUNDRY_ENABLED` to stop invocation.

@@ -52,6 +52,7 @@ class WorkspaceRecord(Base):
     data_sources: Mapped[list["DataSourceRecord"]] = relationship(back_populates="workspace")
     datasets: Mapped[list["DatasetRecord"]] = relationship(back_populates="workspace")
     ontologies: Mapped[list["OntologyRecord"]] = relationship(back_populates="workspace")
+    connections: Mapped[list["WorkspaceConnectionRecord"]] = relationship(back_populates="workspace")
 
 
 class MembershipRecord(Base):
@@ -731,3 +732,87 @@ class AgentExecutionEventRecord(Base):
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="recorded")
     metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class OperatorBindingRecord(Base):
+    """Operator-owned trusted endpoints. Secrets are never stored here."""
+
+    __tablename__ = "operator_bindings"
+
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    provider_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    capabilities_json: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    eligible_resources_json: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    config_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    compute_sensitive: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    origin: Mapped[str] = mapped_column(String(24), nullable=False, default="builtin")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class WorkspaceConnectionRecord(Base):
+    __tablename__ = "workspace_connections"
+    __table_args__ = (UniqueConstraint("workspace_id", "seed_key", name="uq_connection_seed"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    binding_id: Mapped[str] = mapped_column(ForeignKey("operator_bindings.id"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    provider_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    agent_access: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    capabilities_json: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    authorized_resources_json: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    max_duration_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=8_000)
+    max_result_bytes: Mapped[int] = mapped_column(Integer, nullable=False, default=65_536)
+    max_rows: Mapped[int] = mapped_column(Integer, nullable=False, default=200)
+    configuration_revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    configuration_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    last_verification_json: Mapped[Optional[dict[str, Any]]] = mapped_column(JSON, nullable=True)
+    last_success_json: Mapped[Optional[dict[str, Any]]] = mapped_column(JSON, nullable=True)
+    last_failure_json: Mapped[Optional[dict[str, Any]]] = mapped_column(JSON, nullable=True)
+    seed_key: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    created_by: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+
+    workspace: Mapped[WorkspaceRecord] = relationship(back_populates="connections")
+    observations: Mapped[list["ConnectionObservationRecord"]] = relationship(back_populates="connection")
+    audits: Mapped[list["ConnectionAuditRecord"]] = relationship(back_populates="connection")
+
+
+class ConnectionObservationRecord(Base):
+    __tablename__ = "connection_observations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    connection_id: Mapped[str] = mapped_column(ForeignKey("workspace_connections.id"), nullable=False, index=True)
+    capability: Mapped[str] = mapped_column(String(40), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(24), nullable=False)
+    failure_category: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    duration_ms: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    stale_after_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=86_400)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    evidence_ref: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+
+    connection: Mapped[WorkspaceConnectionRecord] = relationship(back_populates="observations")
+
+
+class ConnectionAuditRecord(Base):
+    __tablename__ = "connection_audit_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    connection_id: Mapped[Optional[str]] = mapped_column(ForeignKey("workspace_connections.id"), nullable=True, index=True)
+    actor_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    category: Mapped[str] = mapped_column(String(40), nullable=False)
+    capability: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    outcome: Mapped[str] = mapped_column(String(24), nullable=False)
+    failure_category: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    duration_ms: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    evidence_ref: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    connection: Mapped[Optional[WorkspaceConnectionRecord]] = relationship(back_populates="audits")

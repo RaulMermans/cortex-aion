@@ -38,7 +38,7 @@ class AgentProvider:
     def send(self, message: AgentMessage) -> None:
         raise NotImplementedError
 
-    def execute_turn(self, request: AgentTurnRequest, execute_tool=None) -> AgentTurnOutcome:
+    def execute_turn(self, request: AgentTurnRequest, execute_tool=None, emit_event=None) -> AgentTurnOutcome:
         raise NotImplementedError
 
 
@@ -58,7 +58,7 @@ class UnavailableFoundryProvider(AgentProvider):
     def send(self, message: AgentMessage) -> None:
         raise AgentNotConfigured(self.availability().detail)
 
-    def execute_turn(self, request: AgentTurnRequest, execute_tool=None) -> AgentTurnOutcome:
+    def execute_turn(self, request: AgentTurnRequest, execute_tool=None, emit_event=None) -> AgentTurnOutcome:
         availability = self.availability()
         return AgentTurnOutcome(
             status="unavailable",

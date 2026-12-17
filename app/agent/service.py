@@ -337,6 +337,23 @@ class AgentService:
         self._event(turn, sequence, "provider_request_initiated", status="ok", metadata={"provider": "microsoft-foundry"})
         sequence += 1
         retrieved: list[EvidenceReference] = []
+        persisted_provider_events = 0
+
+        def persist_provider_event(item: dict) -> None:
+            nonlocal sequence, persisted_provider_events
+            event_type = item.get("event_type") or "provider_event"
+            if event_type == "assistant_response_received":
+                return
+            self._event(
+                turn,
+                sequence,
+                event_type,
+                status=item.get("status") or "ok",
+                tool_name=item.get("tool_name"),
+                metadata=item.get("metadata") or {},
+            )
+            sequence += 1
+            persisted_provider_events += 1
 
         def execute_tool(name: str, arguments: dict) -> dict:
             nonlocal sequence
@@ -369,29 +386,23 @@ class AgentService:
 
         context = AssembledContext.model_validate(turn.context_snapshot_json)
         execute = execute_tool if self.settings.foundry_tools_enabled else None
-        execute_kwargs = {"execute_tool": execute} if execute is not None else {}
-        outcome = self.provider.execute_turn(
-            AgentTurnRequest(
-                conversation_id=row.id,
-                user_message=content,
-                context=context.model_dump(mode="json"),
-                external_conversation_ref=row.external_conversation_ref,
-                external_response_ref=row.external_response_ref,
-            ),
-            **execute_kwargs,
+        execute_kwargs: dict = {}
+        if execute is not None:
+            execute_kwargs["execute_tool"] = execute
+        request = AgentTurnRequest(
+            conversation_id=row.id,
+            user_message=content,
+            context=context.model_dump(mode="json"),
+            external_conversation_ref=row.external_conversation_ref,
+            external_response_ref=row.external_response_ref,
         )
-        for item in outcome.events:
-            if item.get("event_type") == "assistant_response_received":
-                continue
-            self._event(
-                turn,
-                sequence,
-                item.get("event_type") or "provider_event",
-                status=item.get("status") or "ok",
-                tool_name=item.get("tool_name"),
-                metadata=item.get("metadata") or {},
-            )
-            sequence += 1
+        try:
+            outcome = self.provider.execute_turn(request, emit_event=persist_provider_event, **execute_kwargs)
+        except TypeError:
+            outcome = self.provider.execute_turn(request, **execute_kwargs)
+        if persisted_provider_events == 0:
+            for item in outcome.events:
+                persist_provider_event(item)
         if outcome.external_conversation_ref:
             row.external_conversation_ref = outcome.external_conversation_ref
         if outcome.external_response_ref:
