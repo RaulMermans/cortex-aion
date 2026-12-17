@@ -1,20 +1,20 @@
 # Scratchpad
 
 ## Current sprint
-Sprint 09B — Foundry business tools; **integration-ready**. Offline contracts verified. Live tool-backed Foundry acceptance pending operator configuration.
+Sprint 09C — Integration Control Plane; **offline complete**. Live Azure reads pending operator configuration. Sprint 10 not started.
 
 ## Decisions
-- Existing prompt agent remains portal-authored. No parallel runtime or silent fallback.
-- Business tools stay disabled in deployed environments until `CORTEX_FOUNDRY_TOOLS_ENABLED=1`.
-- Function results return with the native `call_id`. Foundry continues the turn.
-- Harness cannot enable on `container` / `production` environments.
-- Direct `/agent/tools/execute` is a local development endpoint only.
+- Operator bindings vs workspace connections vs Azure IAM stay separate. No secrets or arbitrary URLs in the registry.
+- `CORTEX_LIVE_INTEGRATIONS` defaults off. Offline processes never start SQL warehouses.
+- Synthetic fixtures are labelled and never silently substitute for Azure.
+- Existing agent tool names are unchanged; agent access is an explicit connection flag.
+- ADF observations are exposed on the connection, not by rewriting `list_runs` length contracts.
 
 ## Remaining
-- Operator: register `azure/foundry/tools.readonly.json` on the named prompt agent (or set `CORTEX_FOUNDRY_INLINE_TOOLS=1`).
-- Verify Horizon `query_metric` (40 booking records) and RetailSur investigation evidence through the live agent.
-- Sprint 09C: Databricks / ADLS / Unity Catalog / Data Factory read-only providers.
+- Operator: Azure IAM + env bindings + `CORTEX_LIVE_INTEGRATIONS=1`, then verify one Databricks/ADLS/ADF/UC read in the app.
+- Operator: Foundry portal tools and live tool-backed turn (Sprint 09B leftover).
 - Frontend OAuth denial, persistent storage, public demo (Sprint 12).
+- Sprint 10: action proposals and Approval Center — not started.
 
 ## Blockers
-UAX directory prevents manual Entra application registration. No public ingress or live enterprise data until a verified user authorization boundary exists. Portal tool registration and live Foundry tool verification remain operator-side.
+UAX directory prevents manual Entra application registration. No public ingress or live enterprise data until a verified user authorization boundary exists. Live Azure data verification remains operator-side.

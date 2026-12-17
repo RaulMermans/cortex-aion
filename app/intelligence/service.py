@@ -177,7 +177,7 @@ class IntelligenceService:
             next_action=next_action,
         )
 
-    def query(self, workspace_id: str, query: AnalyticalQuery) -> AnalyticalResult:
+    def query(self, workspace_id: str, query: AnalyticalQuery, *, for_agent: bool = False) -> AnalyticalResult:
         workspace = self._member(workspace_id)
         computed = utcnow()
         if query.group_by_property_ids and query.time_granularity:
@@ -257,6 +257,10 @@ class IntelligenceService:
             base.status = "provider_unavailable"
             base.message = provider_reason
             return base
+        if version.storage_kind == "connection_asset":
+            return self._query_connection_asset(
+                workspace, base, query, metric, entity, properties, version, context, for_agent=for_agent
+            )
         availability, records = self.datasets.try_load_records(workspace.id, dataset_id, version_id)
         if records is None:
             base.status = "provider_unavailable" if availability != "missing_local_file" else "missing_dataset"
@@ -850,6 +854,78 @@ class IntelligenceService:
             created_at=row.created_at,
             updated_at=row.updated_at,
         )
+
+    def _query_connection_asset(self, workspace, base, query, metric, entity, properties, version, context, *, for_agent: bool = False):
+        from app.integrations.errors import IntegrationError
+        from app.integrations.schemas import SemanticQuerySpec
+        from app.integrations.service import IntegrationService
+
+        resolved_filters, error = self._resolve_filters(metric, query, properties)
+        if error:
+            base.status = error[0]  # type: ignore[assignment]
+            base.message = error[1]
+            return base
+        column_by_prop, _missing = self._property_columns(properties, [])
+        required_ids = [item.property_id for item in resolved_filters]
+        if query.date_property_id:
+            required_ids.append(query.date_property_id)
+        required_ids.extend(query.group_by_property_ids)
+        if metric.get("measure_property_id"):
+            required_ids.append(metric["measure_property_id"])
+        if any(prop_id not in column_by_prop for prop_id in required_ids):
+            base.status = "unverified_mapping"
+            base.message = "A required property is not mapped on the published entity."
+            return base
+        spec = SemanticQuerySpec(
+            aggregation=metric["aggregation"],
+            measure_column=column_by_prop.get(metric.get("measure_property_id")),
+            filters=[
+                {"column": column_by_prop[item.property_id], "operator": item.operator, "value": item.value}
+                for item in resolved_filters
+            ],
+            group_by_columns=[column_by_prop[item] for item in query.group_by_property_ids],
+            date_column=column_by_prop.get(query.date_property_id) if query.date_property_id else None,
+            date_from=query.date_from.isoformat() if query.date_from else None,
+            date_to=query.date_to.isoformat() if query.date_to else None,
+            ontology_revision_id=context.ontology_revision_id,
+            metric_id=metric.get("id"),
+        )
+        integrations = IntegrationService(self.session, self.workspaces, self.datasets, self.settings)
+        backing = integrations.connection_for_dataset(workspace.id, version.dataset_id, version.id)
+        if backing is not None and for_agent and not backing.agent_access:
+            base.status = "provider_unavailable"
+            base.message = "This connection is not authorized for Aion agent access."
+            return base
+        try:
+            data = integrations.execute_published_metric(workspace.id, version.dataset_id, version.id, spec)
+        except IntegrationError as exc:
+            base.status = "provider_unavailable"
+            base.message = exc.message
+            return base
+        if data is None:
+            base.status = "provider_unavailable"
+            base.message = "No authorized connection backs this dataset."
+            return base
+        aggregation = metric["aggregation"]
+        value = data.get("value")
+        base.source_row_count = int(data.get("source_row_count") or 0)
+        base.matching_row_count = int(data.get("matching_row_count") or 0)
+        base.evaluated_row_count = base.matching_row_count
+        base.series = [
+            SeriesPoint(key=str(item.get("key")), label=str(item.get("key")), value=str(item.get("value")), matching_row_count=int(item.get("count") or 0))
+            for item in data.get("series") or []
+        ]
+        if base.matching_row_count == 0:
+            base.status = "empty"
+            base.message = "No qualifying records matched the published filters."
+            return base
+        base.status = "ok"
+        base.value = None if value is None else str(value)
+        base.warnings = ["Executed through an authorized connection adapter. Published metric revision is unchanged."]
+        if data.get("provenance") == "synthetic_demo":
+            base.warnings.append("Result is labelled synthetic. It is not live Azure data.")
+        _ = entity, aggregation
+        return base
 
     def _member(self, workspace_id: str):
         return self.workspaces.get(workspace_id)

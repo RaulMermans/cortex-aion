@@ -62,6 +62,15 @@ MODULES: tuple[ModuleDefinition, ...] = (
         implementation_status="implemented",
     ),
     ModuleDefinition(
+        id="data.connections",
+        display_name="Connections",
+        description="Governed integration control plane for authorized enterprise connections.",
+        navigation_group="data",
+        route="data/connections",
+        icon="plug",
+        implementation_status="implemented",
+    ),
+    ModuleDefinition(
         id="data.ontology",
         display_name="Ontology",
         description="Business entity types, mappings, relationships and semantic metrics.",

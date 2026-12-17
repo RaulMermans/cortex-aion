@@ -113,7 +113,7 @@ class OperationsService:
             azure_live=False,
             provenance_notes=[
                 "Local, historical and synthetic evidence are listed separately.",
-                "Azure telemetry is not connected. Execution remains owned by Azure.",
+                "Azure execution remains in Data Factory. Cortex Aion only shows authorized observations.",
             ],
         )
 
@@ -1087,21 +1087,22 @@ class OperationsService:
             ProviderHealthItem(
                 id="azure.data_lake.reference",
                 title="Azure Data Lake reference",
-                implementation_status="descriptor",
+                implementation_status="adapter",
                 configuration_status="reference_only" if detail.data_provider.kind == "historical_evidence" else detail.data_provider.kind,
                 connectivity="unverified",
                 provenance="historical_documented" if detail.data_provider.kind == "historical_evidence" else "unavailable",
-                notes="Registered descriptors only. A configured reference is not a healthy connection.",
+                notes="ADLS adapter is implemented. Live reads stay disabled until an operator binding and CORTEX_LIVE_INTEGRATIONS=1.",
             ),
             ProviderHealthItem(
                 id="azure.databricks.reference",
                 title="Azure Databricks reference",
-                implementation_status="descriptor",
+                implementation_status="adapter",
                 configuration_status="reference_only",
                 connectivity="unverified",
                 provenance="historical_documented" if workspace.slug == "retailsur" else "unavailable",
-                notes="Notebook and table names are documented. Jobs APIs are not called.",
+                notes="Databricks SQL and Unity Catalog adapters are implemented. Warehouses are never started automatically.",
             ),
+            *self._connection_health(workspace.id),
             *azure_items,
             ProviderHealthItem(
                 id="foundry.agent",
@@ -1113,6 +1114,38 @@ class OperationsService:
                 notes=foundry.notes,
             ),
         ]
+
+    def _connection_health(self, workspace_id: str) -> list[ProviderHealthItem]:
+        try:
+            from app.integrations.service import IntegrationService
+
+            integrations = IntegrationService(self.session, self.workspaces, self.datasets, self.datasets.settings)
+        except Exception:
+            return []
+        items: list[ProviderHealthItem] = []
+        for connection in integrations.list_connections(workspace_id):
+            if connection.provider_type not in {"azure_data_factory", "synthetic", "databricks_sql", "adls_gen2", "unity_catalog"}:
+                continue
+            provenance = "synthetic_demonstration" if connection.labelled_synthetic else "unavailable"
+            if connection.status == "operational" and not connection.labelled_synthetic:
+                provenance = "verified_live"
+            items.append(
+                ProviderHealthItem(
+                    id=f"connection.{connection.id}",
+                    title=connection.name,
+                    implementation_status="implemented",
+                    configuration_status="enabled" if connection.enabled else "disabled",
+                    connectivity=connection.status,
+                    last_observed=connection.last_verified_at,
+                    provenance=provenance,  # type: ignore[arg-type]
+                    notes=(
+                        "Synthetic fixture."
+                        if connection.labelled_synthetic
+                        else "Application-governed connection. Azure remains the execution owner."
+                    ),
+                )
+            )
+        return items
 
     def context(self, workspace_id: str) -> OperationsContext:
         workspace = self._member(workspace_id)

@@ -9,6 +9,7 @@ import { workspaceHref } from "@/lib/modules";
 import { ApiError } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import type { DatasetSummary } from "@/lib/types";
 
 export function DataHubCatalog() {
@@ -65,42 +66,29 @@ export function DataHubCatalog() {
   return (
     <div className="space-y-5">
       <AgentScreenSync module="data.hub" />
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">Data Hub</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{workspace.name} datasets</h1>
-          <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">
-            Catalog, inspect and onboard tabular datasets for this workspace. Azure remains unconnected unless a
-            future provider is verified.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Link href={workspaceHref(workspace.slug, "data/hub/sources")}>
-            <Button>Sources</Button>
-          </Link>
-          {canEdit ? (
-            <Link href={workspaceHref(workspace.slug, "data/hub/new")}>
-              <Button variant="primary">Add dataset</Button>
+      <PageHeader
+        title={`${workspace.name} datasets`}
+        description={
+          stats
+            ? `${stats.dataset_count} active · ${stats.available_count} available · ${stats.registered_not_connected_count} not connected · ${stats.source_count} sources`
+            : "Catalog, inspect and onboard datasets. External assets stay disconnected until a connection is verified."
+        }
+        actions={
+          <div className="flex gap-2">
+            <Link href={workspaceHref(workspace.slug, "data/connections")}>
+              <Button>Connections</Button>
             </Link>
-          ) : null}
-        </div>
-      </header>
-
-      {stats ? (
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            ["Active datasets", stats.dataset_count],
-            ["Locally available", stats.available_count],
-            ["Registered, not connected", stats.registered_not_connected_count],
-            ["Sources", stats.source_count],
-          ].map(([label, value]) => (
-            <div key={String(label)} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
-              <p className="text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">{label}</p>
-              <p className="mt-1 text-xl font-semibold">{value}</p>
-            </div>
-          ))}
-        </section>
-      ) : null}
+            <Link href={workspaceHref(workspace.slug, "data/hub/sources")}>
+              <Button>Sources</Button>
+            </Link>
+            {canEdit ? (
+              <Link href={workspaceHref(workspace.slug, "data/hub/new")}>
+                <Button variant="primary">Add dataset</Button>
+              </Link>
+            ) : null}
+          </div>
+        }
+      />
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col text-xs text-[var(--muted)]">

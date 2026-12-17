@@ -33,3 +33,5 @@ Local SQLite files are application state only and must not contain original acad
 Local uploaded files under `CORTEX_DATA_STORAGE_PATH` are workspace-scoped application storage. Do not commit them. Uploading original RetailSur academic datasets is forbidden. Classification labels do not replace authorization. The application cannot determine legal authorization; operators must acknowledge the data policy.
 
 Provenance also includes `authorized_local_upload` and `external_unverified`. `verified_live` is reserved for actually connected providers.
+
+Connection audit stores actor, capability, outcome, duration and sanitized notes. It must not store query result rows, tokens or customer records. Synthetic discovery fixtures used in Sprint 09C are labelled `synthetic_demo`.

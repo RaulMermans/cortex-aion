@@ -48,6 +48,13 @@ export function SettingsPanel() {
     <div className="max-w-2xl space-y-4">
       <AgentScreenSync module="settings" />
       <h1 className="text-2xl font-semibold tracking-tight">Settings / system status</h1>
+      {workspace ? (
+        <p className="text-sm">
+          <Link href={workspaceHref(workspace.slug, "data/connections")} className="text-[var(--accent)] hover:underline">
+            Integration connections
+          </Link>
+        </p>
+      ) : null}
       <p className="text-sm text-[var(--muted)]">
         Local application configuration. Identity is server-controlled. This is not production multi-tenant security.
       </p>

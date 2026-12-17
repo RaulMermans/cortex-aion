@@ -211,18 +211,27 @@ class ToolDispatcher:
         )
 
     def _bounded_result(self, result: ToolResult, definition: ToolDefinition) -> ToolResult:
-        encoded = json.dumps(result.data, default=str)
-        limit = getattr(self.service.settings, "agent_max_tool_result_bytes", 12_288)
-        if len(encoded.encode("utf-8")) > limit:
-            result.data = {"truncated": True, "keys": list(result.data)[:12]}
-            result.truncated = True
-            result.limitations = [*result.limitations, "Tool result exceeded the configured size limit."]
         item_keys = [key for key, value in result.data.items() if isinstance(value, list)]
         for key in item_keys:
             values = result.data[key]
             if len(values) > definition.max_output_items:
                 result.data[key] = values[: definition.max_output_items]
                 result.truncated = True
+        limit = getattr(self.service.settings, "agent_max_tool_result_bytes", 12_288)
+        encoded = json.dumps(result.model_dump(mode="json"), default=str)
+        if len(encoded.encode("utf-8")) <= limit:
+            return result
+        result.data = {"truncated": True, "keys": list(result.data)[:8]}
+        result.evidence_references = result.evidence_references[:4]
+        result.truncated = True
+        result.limitations = [*result.limitations, "Tool result exceeded the configured size limit."]
+        encoded = json.dumps(result.model_dump(mode="json"), default=str)
+        if len(encoded.encode("utf-8")) > limit:
+            result.evidence_references = []
+            result.data = {"truncated": True}
+            encoded = json.dumps(result.model_dump(mode="json"), default=str)
+        if len(encoded.encode("utf-8")) > limit:
+            result.limitations = ["Tool result exceeded the configured size limit."]
         return result
 
     def _failed(self, name: str, code: str, detail: str, *, status: str = "failed") -> ToolResult:
@@ -359,7 +368,7 @@ class ToolDispatcher:
             raise InvalidAgentRequest("query_metric requires metric_id.")
         allowed = {key: arguments[key] for key in arguments if key in AnalyticalQuery.model_fields}
         query = AnalyticalQuery.model_validate(allowed)
-        result = self.service.intelligence.query(workspace_id, query)
+        result = self.service.intelligence.query(workspace_id, query, for_agent=True)
         series = [point.model_dump(mode="json") for point in result.series[:20]]
         truncated = len(result.series) > 20
         return self._ok(

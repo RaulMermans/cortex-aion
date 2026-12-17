@@ -107,6 +107,28 @@ def test_malformed_call_and_budget_limits(monkeypatch):
     assert result.assistant_content is None
 
 
+def test_context_budget_and_toolset_authorization(monkeypatch):
+    provider = FoundryAgentProvider(settings(foundry_tools_enabled=True, foundry_inline_tools=True))
+    oversized = provider._bounded_context({"untrusted": {"notes": "n" * 50_000}, "semantic": {"relevant_metric_definitions": list(range(500))}})
+    assert len(oversized.encode("utf-8")) <= 8192
+    client = Mock()
+    client.conversations.create.return_value = SimpleNamespace(id="conv_demo")
+    item = SimpleNamespace(type="function_call", name="search_entities", call_id="c1", arguments='{"query":"x"}')
+    client.responses.create.side_effect = [
+        SimpleNamespace(status="incomplete", output=[item], output_text="", id="resp_1"),
+        SimpleNamespace(status="completed", output=[], output_text="Limited toolset.", id="resp_2"),
+    ]
+    _client(provider, monkeypatch, client)
+    called = []
+    result = provider.execute_turn(
+        AgentTurnRequest(conversation_id="local", user_message="Search"),
+        execute_tool=lambda name, arguments: called.append(name) or {"status": "ok"},
+    )
+    assert called == []
+    assert any(event.get("event_type") == "tool_authorization_denied" for event in result.events)
+    assert result.status == "completed"
+
+
 def test_tools_remain_disabled_without_opt_in(monkeypatch):
     provider = FoundryAgentProvider(settings(foundry_tools_enabled=False))
     client = Mock()

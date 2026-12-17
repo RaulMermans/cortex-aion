@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from typing import Optional
 
-APP_VERSION = "0.8.1"
+APP_VERSION = "0.8.3"
 ALLOWED_MODES = ("demo", "azure")
 ALLOWED_AUTH = ("cli", "managed_identity")
 PRODUCTION_LIKE_ENVIRONMENTS = frozenset({"production", "prod", "cloud", "container"})
@@ -74,6 +74,17 @@ class Settings:
     agent_max_response_tokens: int = DEFAULT_MAX_RESPONSE_TOKENS
     agent_conversation_page_size: int = DEFAULT_CONVERSATION_PAGE
     agent_message_page_size: int = DEFAULT_MESSAGE_PAGE
+    live_integrations_enabled: bool = False
+    databricks_host: Optional[str] = None
+    databricks_http_path: Optional[str] = None
+    databricks_warehouse_id: Optional[str] = None
+    databricks_allowed_catalogs: tuple[str, ...] = ()
+    databricks_allow_compute: bool = False
+    adls_account: Optional[str] = None
+    adls_allowed_containers: tuple[str, ...] = ()
+    adf_subscription_id: Optional[str] = None
+    adf_resource_group: Optional[str] = None
+    adf_factory_name: Optional[str] = None
 
     def harness_permitted(self) -> bool:
         return self.agent_harness_enabled and self.environment not in PRODUCTION_LIKE_ENVIRONMENTS
@@ -173,6 +184,17 @@ def load_settings() -> Settings:
         agent_max_response_tokens=_int_env("CORTEX_AGENT_MAX_RESPONSE_TOKENS", DEFAULT_MAX_RESPONSE_TOKENS),
         agent_conversation_page_size=_int_env("CORTEX_AGENT_CONVERSATION_PAGE", DEFAULT_CONVERSATION_PAGE),
         agent_message_page_size=_int_env("CORTEX_AGENT_MESSAGE_PAGE", DEFAULT_MESSAGE_PAGE),
+        live_integrations_enabled=os.getenv("CORTEX_LIVE_INTEGRATIONS", "").strip().lower() in {"1", "true", "yes"},
+        databricks_host=_optional_host("CORTEX_DATABRICKS_HOST", (".azuredatabricks.net", ".databricks.azure.cn")),
+        databricks_http_path=os.getenv("CORTEX_DATABRICKS_HTTP_PATH") or None,
+        databricks_warehouse_id=os.getenv("CORTEX_DATABRICKS_WAREHOUSE_ID") or None,
+        databricks_allowed_catalogs=_csv_env("CORTEX_DATABRICKS_ALLOWED_CATALOGS"),
+        databricks_allow_compute=os.getenv("CORTEX_DATABRICKS_ALLOW_COMPUTE", "").strip().lower() in {"1", "true", "yes"},
+        adls_account=_optional_name("CORTEX_ADLS_ACCOUNT"),
+        adls_allowed_containers=_csv_env("CORTEX_ADLS_ALLOWED_CONTAINERS"),
+        adf_subscription_id=_optional_name("CORTEX_ADF_SUBSCRIPTION_ID"),
+        adf_resource_group=_optional_name("CORTEX_ADF_RESOURCE_GROUP"),
+        adf_factory_name=_optional_name("CORTEX_ADF_FACTORY_NAME"),
     )
 
 
@@ -181,3 +203,28 @@ def _toolset_env() -> str:
     if value not in {"core", "all"}:
         raise ValueError("CORTEX_FOUNDRY_TOOLSET must be core or all")
     return value
+
+
+def _csv_env(name: str) -> tuple[str, ...]:
+    raw = os.getenv(name, "")
+    return tuple(item.strip() for item in raw.split(",") if item.strip())
+
+
+def _optional_name(name: str) -> Optional[str]:
+    value = (os.getenv(name) or "").strip()
+    if not value:
+        return None
+    lowered = value.lower()
+    if "://" in lowered or "/" in value or "\\" in value or "=" in value:
+        raise ValueError(f"{name} must be a resource name, not a URL or connection string")
+    return value
+
+
+def _optional_host(name: str, suffixes: tuple[str, ...]) -> Optional[str]:
+    value = (os.getenv(name) or "").strip()
+    if not value:
+        return None
+    host = value.lower().removeprefix("https://").removeprefix("http://").split("/")[0]
+    if ":" in host or "@" in host or not any(host.endswith(suffix) for suffix in suffixes):
+        raise ValueError(f"{name} is not an allowed Databricks workspace host")
+    return host

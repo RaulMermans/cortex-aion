@@ -7,6 +7,7 @@ import { SettingsPanel } from "@/components/settings-panel";
 import { WorkspaceManager } from "@/components/workspaces/workspace-manager";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import { DataHubApp } from "@/components/data-hub/data-hub-app";
+import { ConnectionsApp } from "@/components/integrations/connections-app";
 import { OntologyApp } from "@/components/ontology/ontology-app";
 import { IntelligenceApp } from "@/components/intelligence/intelligence-app";
 import { EntityExplorer } from "@/components/entities/entity-explorer";
@@ -73,7 +74,11 @@ export function ModuleScreen({ route }: { route: string }) {
   if (route === "settings") return <SettingsPanel />;
 
   const hubRoute = route === "data/hub" || route.startsWith("data/hub/");
-  const entry = findModuleByRoute(workspace.modules, hubRoute ? "data/hub" : route);
+  const connectionsRoute = route === "data/connections" || route.startsWith("data/connections/");
+  const entry = findModuleByRoute(
+    workspace.modules,
+    hubRoute ? "data/hub" : connectionsRoute ? "data/connections" : route,
+  );
   if (!entry) {
     return (
       <section>
@@ -100,6 +105,9 @@ export function ModuleScreen({ route }: { route: string }) {
   }
   if (entry.id === "data.hub" && entry.availability === "enabled") {
     return <DataHubApp route={route} />;
+  }
+  if (entry.id === "data.connections" && entry.availability === "enabled") {
+    return <ConnectionsApp route={route} />;
   }
   if (entry.id === "data.ontology" && entry.availability === "enabled") {
     return <OntologyApp />;

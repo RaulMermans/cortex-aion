@@ -88,6 +88,16 @@ Local development still has no production authentication.
 - Assistant citations are verified against evidence retrieved in that turn.
 - This is not production-grade agent security.
 
+## Integration controls (Sprint 09C)
+
+- Workspace connections are membership-scoped. Cross-workspace connection and asset ids return 404.
+- Bindings are operator-approved ids. The UI cannot submit arbitrary hosts, URLs or credentials.
+- Registry rows store non-secret configuration references only.
+- Capabilities and authorized resource prefixes are enforced on every adapter call. Disablement blocks new operations; audit remains.
+- Agent access is explicit. Published metrics still require ontology mappings, tool authorization and budgets.
+- `CORTEX_LIVE_INTEGRATIONS` defaults off. CI must not enable it.
+- Adapter errors are normalized (auth denied, not found, timeout, compute unavailable). No silent synthetic fallback.
+
 ## Workspace isolation
 
 Implemented for local development only. Isolation tests prove configuration and authorization boundaries in-process. They do **not** establish production-grade multi-tenant security.
