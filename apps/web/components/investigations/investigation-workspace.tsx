@@ -22,6 +22,7 @@ import {
 } from "@/lib/investigations";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ProposeActionButton } from "@/components/governance/propose-dialog";
 import { EvidenceInspector } from "@/components/investigations/evidence-inspector";
 import type { AgentInvestigationContext, InvestigationDetail } from "@/lib/types";
 
@@ -121,9 +122,7 @@ export function InvestigationWorkspace({ investigationId }: { investigationId: s
             </div>
             <div className="flex flex-wrap gap-1">
               <Badge tone={statusTone(detail.status)}>{detail.status.replaceAll("_", " ")}</Badge>
-              <Badge>{detail.priority}</Badge>
-              <Badge tone="muted">{detail.category.replaceAll("_", " ")}</Badge>
-              {detail.demonstration ? <Badge tone="warn">Demonstration</Badge> : null}
+              {detail.demonstration ? <Badge tone="warn">Synthetic</Badge> : null}
             </div>
           </div>
           {canEdit ? (
@@ -155,6 +154,16 @@ export function InvestigationWorkspace({ investigationId }: { investigationId: s
               <a className="text-sm text-[var(--accent)] hover:underline" href={reportUrl(workspace.id, detail.id, "json")}>
                 Export JSON
               </a>
+              <ProposeActionButton
+                label="Propose follow-up"
+                actionId="investigation.follow_up"
+                payload={{
+                  investigation_id: detail.id,
+                  description: `Follow up on ${detail.title}`,
+                }}
+                origin={{ kind: "investigation", investigation_id: detail.id }}
+                justification={`Investigation ${detail.reference} requires a governed follow-up.`}
+              />
             </div>
           ) : (
             <div className="flex gap-3">

@@ -44,5 +44,8 @@
 | Investigation reports | available | n/a | Markdown/JSON from stored records; no LLM |
 | Aion investigation tools | available (read-only dispatch) | not_configured | Existing investigation services; Foundry not connected |
 | Development agent harness | demo | explicit `CORTEX_AGENT_HARNESS` | Labelled integration demonstration only; never a Foundry fallback |
+| Action proposals / Approval Center | available | n/a | `/w/{slug}/approvals`, `/w/{slug}/automations` |
+| Local investigation follow-up execution | available after approval | locally_observed / synthetic_demo | Application record only |
+| Azure pipeline rerun | unavailable | blocked / external_verification_required | Dry-run and approval records; app does not start ADF |
 
 Silent fallback from Azure to demo is a **defect**. Failed workspace requests must not substitute another workspace.

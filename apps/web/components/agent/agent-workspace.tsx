@@ -14,6 +14,7 @@ import {
 import { ApiError } from "@/lib/api";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import { Button } from "@/components/ui/button";
+import { ProposeActionButton } from "@/components/governance/propose-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { ExecutionTimeline } from "@/components/agent/execution-timeline";
@@ -175,14 +176,40 @@ export function AgentWorkspace() {
               </p>
             ) : null}
           </div>
-          {active ? (
-            <Button
-              variant="ghost"
-              onClick={() => void patchConversation(workspace.id, active.id, { archived: true }).then(loadList)}
-            >
-              Archive
-            </Button>
-          ) : null}
+          <div className="flex flex-wrap gap-2">
+            {active && resource.investigation_id ? (
+              <ProposeActionButton
+                label="Propose follow-up"
+                actionId="investigation.follow_up"
+                payload={{
+                  investigation_id: resource.investigation_id,
+                  description: `Follow-up from Aion conversation: ${active.title}`,
+                }}
+                origin={{ kind: "agent_context", conversation_id: active.id, investigation_id: resource.investigation_id }}
+                justification="User-created from agent context. The agent cannot approve this proposal."
+              />
+            ) : null}
+            {active && resource.pipeline_id ? (
+              <ProposeActionButton
+                label="Propose rerun"
+                actionId="pipeline.rerun_request"
+                payload={{
+                  pipeline_id: resource.pipeline_id,
+                  reason: `Rerun request from Aion conversation: ${active.title}`,
+                }}
+                origin={{ kind: "agent_context", conversation_id: active.id, pipeline_id: resource.pipeline_id }}
+                justification="User-created from agent context. Azure will not be started."
+              />
+            ) : null}
+            {active ? (
+              <Button
+                variant="ghost"
+                onClick={() => void patchConversation(workspace.id, active.id, { archived: true }).then(loadList)}
+              >
+                Archive
+              </Button>
+            ) : null}
+          </div>
         </header>
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex-1 space-y-4 overflow-auto py-2">

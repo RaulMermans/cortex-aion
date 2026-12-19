@@ -19,6 +19,7 @@ import {
 } from "@/lib/operations";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { AttachToInvestigation } from "@/components/investigations/attach-dialog";
 import { OpsGraph } from "@/components/operations/ops-graph";
 import type {
@@ -101,14 +102,7 @@ export function QualityApp({ route }: { route: string }) {
             : null
         }
       />
-      <header className="space-y-1">
-        <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">Data Operations</p>
-        <h1 className="text-2xl font-semibold">Data Quality</h1>
-        <p className="max-w-3xl text-sm text-[var(--muted)]">
-          Operational quality visibility across the workspace. Detailed rows stay in Data Hub. There is no universal
-          quality percentage.
-        </p>
-      </header>
+      <PageHeader title="Data Quality" />
       <div className="flex flex-wrap gap-2">
         {(["Overview", "Contracts", "Quarantine", "Freshness", "Alerts", "Lineage", "Providers"] as const).map((item) => (
           <Button key={item} variant={tab === item ? "primary" : "secondary"} onClick={() => setTab(item)}>

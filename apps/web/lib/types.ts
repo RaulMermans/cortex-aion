@@ -94,6 +94,7 @@ export type WorkspaceConfiguration = {
   agent_provider: AgentProviderRef;
   metadata: Record<string, string>;
   preferences: { default_landing: "overview" | "settings" };
+  enabled_actions: string[] | null;
 };
 
 export type ProviderReadiness = {
@@ -1499,4 +1500,131 @@ export type ToolResult = {
   limitations: string[];
   truncated: boolean;
   computed_at: string;
+};
+
+export type PolicyCheck = {
+  code: string;
+  passed: boolean;
+  detail: string;
+};
+
+export type PolicyDecision = {
+  action_id: string;
+  can_propose: boolean;
+  can_approve: boolean;
+  can_dry_run: boolean;
+  can_execute: boolean;
+  deny_by_default: boolean;
+  restrictions: string[];
+  checks: PolicyCheck[];
+  risk: string | null;
+  requires_approval: boolean;
+  execution_category: string | null;
+};
+
+export type ActionDefinition = {
+  id: string;
+  version: string;
+  display_name: string;
+  description: string;
+  kind: string;
+  risk: string;
+  execution_category: string;
+  required_capabilities: string[];
+  required_provider_types: string[];
+  requires_approval: boolean;
+  supports_dry_run: boolean;
+  enabled: boolean;
+  input_schema: Record<string, unknown>;
+  policy: PolicyDecision;
+};
+
+export type ProposalOriginClaim = {
+  kind: "user" | "investigation" | "agent_context" | "agent_event" | "system";
+  investigation_id?: string | null;
+  conversation_id?: string | null;
+  turn_id?: string | null;
+  event_id?: string | null;
+  quality_contract_id?: string | null;
+  pipeline_id?: string | null;
+};
+
+export type ProposalEvidenceRef = {
+  kind: string;
+  id: string;
+  label?: string | null;
+};
+
+export type ProposalCreateRequest = {
+  action_id: string;
+  payload: Record<string, unknown>;
+  justification: string;
+  origin?: ProposalOriginClaim;
+  evidence?: ProposalEvidenceRef[];
+  connection_id?: string | null;
+};
+
+export type ProposalSummary = {
+  id: string;
+  workspace_id: string;
+  action_id: string;
+  action_version: string;
+  action_name: string;
+  origin: string;
+  status: string;
+  risk: string;
+  requester_id: string;
+  justification: string;
+  validation_outcome: string;
+  execution_outcome: string | null;
+  demonstration: boolean;
+  created_at: string;
+  updated_at: string;
+  decided_at: string | null;
+};
+
+export type ProposalDetail = ProposalSummary & {
+  origin_ref: Record<string, unknown>;
+  payload: Record<string, unknown>;
+  payload_hash: string;
+  revision: number;
+  submitted_revision: number | null;
+  submitted_payload_hash: string | null;
+  evidence: ProposalEvidenceRef[];
+  policy: PolicyDecision;
+  provider_type: string | null;
+  connection_id: string | null;
+  validation: { outcome: string; eligible_for_approval: boolean; eligible_for_execution: boolean; checks: PolicyCheck[]; notes: string[] } | null;
+  validated_revision: number | null;
+  executed_resource_id: string | null;
+  decision_rationale: string | null;
+  decided_by: string | null;
+  allowed_transitions: string[];
+};
+
+export type ProposalListResponse = {
+  proposals: ProposalSummary[];
+  total: number;
+};
+
+export type GovernanceAuditEvent = {
+  id: string;
+  workspace_id: string;
+  proposal_id: string | null;
+  actor_id: string;
+  category: string;
+  outcome: string;
+  action_id: string | null;
+  summary: string;
+  context: Record<string, unknown>;
+  created_at: string;
+};
+
+export type GovernanceOverview = {
+  pending_count: number;
+  blocked_count: number;
+  recent_decisions: ProposalSummary[];
+  enabled_actions: ActionDefinition[];
+  connection_restrictions: string[];
+  recent_activity: GovernanceAuditEvent[];
 };

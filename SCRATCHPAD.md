@@ -1,20 +1,20 @@
 # Scratchpad
 
 ## Current sprint
-Sprint 09C — Integration Control Plane; **offline complete**. Live Azure reads pending operator configuration. Sprint 10 not started.
+Sprint 10 — Agent Actions & Governance; **offline complete**. Live Azure / Foundry execution remains operator-side. Sprint 11A not started.
 
 ## Decisions
-- Operator bindings vs workspace connections vs Azure IAM stay separate. No secrets or arbitrary URLs in the registry.
-- `CORTEX_LIVE_INTEGRATIONS` defaults off. Offline processes never start SQL warehouses.
-- Synthetic fixtures are labelled and never silently substitute for Azure.
-- Existing agent tool names are unchanged; agent access is an explicit connection flag.
-- ADF observations are exposed on the connection, not by rewriting `list_runs` length contracts.
+- Closed action registry; no general function, SQL or HTTP runner.
+- Approval binds to payload hash + revision. External execute is globally denied.
+- One local execute path: investigation follow-up after approval.
+- Agent proposals are `agent_event` only with a persisted execution event; otherwise `agent_context`.
+- `CORTEX_LIVE_INTEGRATIONS` stays off. No production-execution flag.
 
 ## Remaining
 - Operator: Azure IAM + env bindings + `CORTEX_LIVE_INTEGRATIONS=1`, then verify one Databricks/ADLS/ADF/UC read in the app.
 - Operator: Foundry portal tools and live tool-backed turn (Sprint 09B leftover).
 - Frontend OAuth denial, persistent storage, public demo (Sprint 12).
-- Sprint 10: action proposals and Approval Center — not started.
+- Sprint 11A customization — not started.
 
 ## Blockers
 UAX directory prevents manual Entra application registration. No public ingress or live enterprise data until a verified user authorization boundary exists. Live Azure data verification remains operator-side.

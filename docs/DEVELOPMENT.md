@@ -28,6 +28,8 @@ python scripts/migrate.py
 - Data Quality: `/w/{slug}/data/quality`
 - Investigations: `/w/{slug}/investigations`
 - Aion Agent: `/w/{slug}/agent` (offline by default; optional live handshake in [Foundry handoff](integrations/FOUNDRY_AGENT_HANDOFF.md))
+- Approvals: `/w/{slug}/approvals`
+- Governance: `/w/{slug}/automations`
 - Optional labelled harness: `CORTEX_AGENT_HARNESS=1` (never a Foundry fallback; ignored in container/production)
 - Optional Foundry tools: `CORTEX_FOUNDRY_TOOLS_ENABLED=1` after portal registration (see Foundry handoff)
 

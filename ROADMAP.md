@@ -34,7 +34,7 @@ Sprint specifications: `docs/sprints/`. This file is the overview; sprint docs a
 | 09A | Aion Agent Experience (application) | Conversation UX, context, read-only tools; Foundry not connected |
 | 09B | Real Foundry Business Tool Integration | Native function calls, bounded context, evidence, Agent UX |
 | 09C | Integration Control Plane | Governed connections, adapters, discovery, ADF visibility — live Azure pending operator verification |
-| 10 | Agent Actions & Governance | Action proposals, Approval Center, deny-by-default, dry-run, audit |
+| 10 | Agent Actions & Governance | Action proposals, Approval Center, deny-by-default, dry-run, audit (implemented locally; Azure execution remains blocked) |
 | 11A | Customization & Integration Hub | Modules, dashboards, templates, source onboarding, integrations |
 | 11B | Product Design & UX Refinement | OS-wide visual audit and design-system consolidation |
 | 12 | Release Engineering & Public Deployment | Persistence, authz, CI/CD, cost controls, isolated public demo URL |

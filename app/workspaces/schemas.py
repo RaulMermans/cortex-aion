@@ -46,6 +46,7 @@ class WorkspaceConfiguration(BaseModel):
     agent_provider: AgentProviderRef = Field(default_factory=AgentProviderRef)
     metadata: dict[str, str] = Field(default_factory=dict)
     preferences: WorkspacePreferences = Field(default_factory=WorkspacePreferences)
+    enabled_actions: Optional[list[str]] = None
 
     @field_validator("metadata")
     @classmethod
@@ -115,6 +116,7 @@ class WorkspaceConfigurationPatch(BaseModel):
     agent_provider: Optional[AgentProviderRef] = None
     metadata: Optional[dict[str, str]] = None
     preferences: Optional[WorkspacePreferences] = None
+    enabled_actions: Optional[list[str]] = None
 
 
 class ProviderReadiness(BaseModel):
