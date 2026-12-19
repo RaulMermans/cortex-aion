@@ -27,6 +27,7 @@
 - **Integrations**: workspace connection registry and read-only adapters (`app/integrations/`, ADR-015). Bindings are operator-approved. Live Azure calls require `CORTEX_LIVE_INTEGRATIONS`. Status is observed, not inferred from env.
 - **Governance**: typed action registry, persistent proposals, deterministic policy, Approval Center and audit (`app/governance/`, ADR-016). Approval never starts Azure jobs. One local follow-up execute path exists after explicit approval.
 - **Customization**: workspace configuration version 2, templates, terminology, dashboard widgets, onboarding and Integration Hub (`app/workspaces/`, `app/customization/`, ADR-017). Templates never provision cloud resources.
+- **Design system**: CSS tokens in `apps/web/app/globals.css` follow the product mark (charcoal, silver, orange). Workspace accent is identity-only. See `docs/design/SYSTEM.md`.
 - **Providers**: `app/providers/` — process-level NYC 311 adapter (legacy) plus workspace-scoped resolver. Agent remains Foundry `not_configured` until the opt-in bridge is verified.
 - **`azure/`**: Track A definitions. The product does not execute them.
 

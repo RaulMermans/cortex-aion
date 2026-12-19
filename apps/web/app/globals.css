@@ -1,37 +1,57 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f3f4f2;
-  --surface: #fcfcfb;
-  --surface-2: #eef0ec;
-  --surface-3: #e4e7e1;
-  --border: #d5d9d2;
-  --text: #141714;
-  --muted: #5c635c;
-  --accent: #0f766e;
-  --accent-fg: #f4fffd;
-  --accent-bg: #d9f3ef;
-  --accent-border: #9ad6ce;
+  color-scheme: light;
+  --bg: #f3f3ef;
+  --surface: #fbfbf8;
+  --surface-2: #ecece6;
+  --surface-3: #e2e2da;
+  --border: #d0d0c8;
+  --text: #141412;
+  --muted: #5c5c56;
+  --accent: #c43200;
+  --accent-fg: #fffaf7;
+  --accent-bg: #fde8df;
+  --accent-border: #efb59a;
+  --success: #1f7a4d;
+  --success-bg: #e3f4ea;
+  --success-border: #9dceb2;
   --warn: #9a6700;
   --warn-bg: #f8edd3;
   --warn-border: #e4c888;
+  --danger: #b42318;
+  --danger-bg: #fde8e6;
+  --danger-border: #f0b4ad;
+  --workspace-accent: var(--accent);
+  --radius: 6px;
+  --shadow: 0 8px 24px rgb(20 20 18 / 0.08);
+  --header-h: 2.75rem;
+  --focus: var(--accent);
 }
 
 .dark {
-  --bg: #0c0f0d;
-  --surface: #141916;
-  --surface-2: #1c231f;
-  --surface-3: #27302b;
-  --border: #2d3832;
-  --text: #e8eee9;
-  --muted: #9aa39c;
-  --accent: #5eead4;
-  --accent-fg: #042f2e;
-  --accent-bg: #134e4a;
-  --accent-border: #115e59;
-  --warn: #f0c674;
-  --warn-bg: #3a2e14;
+  color-scheme: dark;
+  --bg: #080808;
+  --surface: #111111;
+  --surface-2: #191919;
+  --surface-3: #242424;
+  --border: #2c2c2c;
+  --text: #e8e8e0;
+  --muted: #9a9a92;
+  --accent: #f84800;
+  --accent-fg: #140800;
+  --accent-bg: #2a1208;
+  --accent-border: #7a2e12;
+  --success: #5dba86;
+  --success-bg: #102318;
+  --success-border: #1f5c3a;
+  --warn: #e0b34a;
+  --warn-bg: #2a220f;
   --warn-border: #6b5420;
+  --danger: #f07066;
+  --danger-bg: #2a1210;
+  --danger-border: #7a2e28;
+  --shadow: 0 12px 32px rgb(0 0 0 / 0.45);
 }
 
 @theme inline {
@@ -46,6 +66,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "ss01" on, "cv11" on;
 }
 
 button,
@@ -54,7 +75,7 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -63,4 +84,46 @@ select,
 textarea {
   color: var(--text);
   background: var(--surface);
+}
+
+::selection {
+  background: var(--accent-bg);
+  color: var(--text);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-density="compact"] .page-stack {
+  gap: 0.75rem;
+}
+
+.page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.nav-active {
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

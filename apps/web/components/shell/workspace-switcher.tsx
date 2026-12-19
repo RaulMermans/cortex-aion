@@ -47,7 +47,10 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
       >
         <span
           className="flex size-6 shrink-0 items-center justify-center rounded text-[10px] font-semibold"
-          style={{ background: "var(--accent-bg)", color: "var(--accent)" }}
+          style={{
+            background: "color-mix(in srgb, var(--workspace-accent) 18%, var(--surface-2))",
+            color: "var(--workspace-accent)",
+          }}
         >
           {current?.short_label ?? current?.name.slice(0, 1) ?? "W"}
         </span>
@@ -56,7 +59,7 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{current?.name ?? "Select workspace"}</span>
               <span className="block truncate text-[11px] text-[var(--muted)]">
-                {current ? `${current.industry} · ${current.kind}` : "Loading"}
+                {current ? current.kind : "Loading"}
               </span>
             </span>
             <ChevronsUpDown className="size-3.5 text-[var(--muted)]" aria-hidden />
@@ -89,7 +92,14 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
                   className="flex w-full flex-col rounded px-2 py-2 text-left text-sm hover:bg-[var(--surface-2)]"
                 >
                   <span className="flex items-center justify-between gap-2">
-                    <span className="font-medium">{workspace.name}</span>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="size-1.5 shrink-0 rounded-full"
+                        style={{ background: workspace.accent_color }}
+                        aria-hidden
+                      />
+                      <span className="truncate font-medium">{workspace.name}</span>
+                    </span>
                     {workspace.kind === "synthetic" ? <Badge tone="muted">synthetic</Badge> : null}
                   </span>
                   <span className="text-[11px] leading-4 text-[var(--muted)]">

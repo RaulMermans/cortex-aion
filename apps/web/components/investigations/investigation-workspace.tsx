@@ -107,17 +107,17 @@ export function InvestigationWorkspace({ investigationId }: { investigationId: s
         }}
       />
       <div className="space-y-4">
-        <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
+        <p className="text-[11px] tracking-wide text-[var(--muted)]">
           <Link href={workspaceHref(workspace.slug, "investigations")} className="hover:underline">
             Investigations
           </Link>
           {" / "}
           {detail.reference}
         </p>
-        <header className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+        <header className="space-y-2 border-b border-[var(--border)] pb-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h1 className="text-2xl font-semibold">{detail.title}</h1>
+              <h1 className="text-lg font-semibold tracking-tight">{detail.title}</h1>
               <p className="mt-2 max-w-3xl text-sm text-[var(--muted)]">{detail.business_question}</p>
             </div>
             <div className="flex flex-wrap gap-1">
@@ -361,7 +361,7 @@ export function InvestigationWorkspace({ investigationId }: { investigationId: s
 function Note({ title, body }: { title: string; body: string | null }) {
   return (
     <article className="rounded-md border border-[var(--border)] p-3">
-      <h3 className="text-xs uppercase tracking-wide text-[var(--muted)]">{title}</h3>
+      <h3 className="text-xs font-medium tracking-wide text-[var(--muted)]">{title}</h3>
       <p className="mt-1 text-sm">{body || "Not recorded."}</p>
     </article>
   );

@@ -78,8 +78,8 @@ export function fetchProposalAudit(workspaceId: string, proposalId: string) {
   );
 }
 
-export function riskTone(risk: string): "warn" | "muted" | "neutral" {
-  if (risk === "high") return "warn";
+export function riskTone(risk: string): "warn" | "muted" | "neutral" | "danger" {
+  if (risk === "high") return "danger";
   if (risk === "low") return "muted";
   return "neutral";
 }

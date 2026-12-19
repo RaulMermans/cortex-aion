@@ -117,7 +117,7 @@ class WorkspaceDisplayPreferences(BaseModel):
 
 class WorkspaceVisual(BaseModel):
     icon: str = "building"
-    accent_color: str = "#0f766e"
+    accent_color: str = "#f84800"
     short_label: Optional[str] = Field(default=None, max_length=8)
 
     @field_validator("icon")

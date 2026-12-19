@@ -62,8 +62,7 @@ export function InvestigationsHub() {
     <div className="space-y-5">
       <AgentScreenSync module="investigations" />
       <header className="space-y-1">
-        <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">Decision center</p>
-        <h1 className="text-2xl font-semibold">Investigations</h1>
+        <h1 className="text-lg font-semibold tracking-tight">Investigations</h1>
         <p className="max-w-3xl text-sm text-[var(--muted)]">
           Persistent cases for evidence, hypotheses, findings and decisions. Counts come from stored records, not
           estimated completion percentages.

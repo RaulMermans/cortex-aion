@@ -26,7 +26,7 @@ Prefer a small, meaningful suite over repetitive tests. Cover critical behaviour
 | Governance | `tests/test_governance.py` | Proposal lifecycle, deny-by-default policy, isolation, approval integrity, blocked external execute, audit |
 | Customization | `tests/test_customization.py` | Configuration compatibility, templates, mandatory modules, dashboard isolation, integration/governance preservation |
 | Frontend static | `apps/web` npm scripts | lint, typecheck, production build |
-| Smoke / e2e | `apps/web/e2e` | Workspaces, Data Hub, Connections, Ontology, Intelligence, Entity Explorer, Data Operations, Investigations, Aion, Governance, Customization journeys |
+| Smoke / e2e | `apps/web/e2e` | Workspaces, Data Hub, Connections, Ontology, Intelligence, Entity Explorer, Data Operations, Investigations, Aion, Governance, Customization, design-token journeys |
 
 Tests use isolated temporary SQLite files. CI verifies Alembic upgrade/downgrade/upgrade.
 

@@ -120,8 +120,7 @@ export function OntologyApp() {
       />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">Ontology</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{document.name}</h1>
+          <h1 className="text-lg font-semibold tracking-tight">{document.name}</h1>
           <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">{document.description}</p>
           <p className="mt-2 text-xs text-[var(--muted)]">{document.consumption_note}</p>
         </div>
