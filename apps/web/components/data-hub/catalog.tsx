@@ -144,7 +144,7 @@ export function DataHubCatalog() {
 
       <div className="overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--surface)]">
         <table className="w-full min-w-[860px] text-left text-sm">
-          <thead className="border-b border-[var(--border)] text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
+          <thead className="border-b border-[var(--border)] text-[11px] tracking-wide text-[var(--muted)]">
             <tr>
               {["Name", "Source", "Format", "Records", "Columns", "Version", "Availability", "Updated", "Provenance"].map(
                 (heading) => (
@@ -168,7 +168,7 @@ export function DataHubCatalog() {
                   <td className="px-3 py-2">
                     <Link
                       href={workspaceHref(workspace.slug, `data/hub/${item.id}`)}
-                      className="font-medium text-[var(--accent)] hover:underline"
+                      className="font-medium hover:underline"
                     >
                       {item.name}
                     </Link>

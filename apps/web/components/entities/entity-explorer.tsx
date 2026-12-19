@@ -181,7 +181,7 @@ export function EntityExplorer({ route }: { route: string }) {
                     type="button"
                     className={cn(
                       "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm",
-                      active ? "bg-[var(--surface-2)] font-medium" : "text-[var(--muted)] hover:bg-[var(--surface-2)]",
+                      active ? "nav-active font-medium" : "text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]",
                     )}
                     onClick={() => router.push(entityHref(workspace.slug, item.slug))}
                   >
@@ -194,7 +194,7 @@ export function EntityExplorer({ route }: { route: string }) {
           </ul>
         )}
         <div>
-          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Segments</p>
+          <p className="mb-2 text-[11px] font-medium tracking-wide text-[var(--muted)]">Segments</p>
           <ul className="space-y-1">
             {segments
               .filter((item) => !selected || item.entity_type_id === selected.id)

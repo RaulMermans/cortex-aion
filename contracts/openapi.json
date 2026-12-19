@@ -8733,7 +8733,7 @@
           "accent_color": {
             "type": "string",
             "title": "Accent Color",
-            "default": "#0f766e"
+            "default": "#f84800"
           },
           "short_label": {
             "anyOf": [

@@ -17,3 +17,14 @@ export function ProductMark({
     />
   );
 }
+
+export function ProductWordmark() {
+  return (
+    <span className="min-w-0 leading-none">
+      <span className="block truncate text-[11px] font-semibold tracking-[0.16em] text-[var(--text)]">CORTEX</span>
+      <span className="mt-0.5 block truncate text-[11px] font-semibold tracking-[0.16em] text-[var(--accent)]">
+        AION
+      </span>
+    </span>
+  );
+}

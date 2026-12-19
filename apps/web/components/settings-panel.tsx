@@ -78,7 +78,7 @@ export function SettingsPanel() {
     <div className="grid gap-6 lg:grid-cols-[180px_minmax(0,1fr)]">
       <AgentScreenSync module="settings" />
       <nav aria-label="Settings sections" className="space-y-1">
-        <h1 className="mb-3 text-xl font-semibold tracking-tight">Settings</h1>
+        <h1 className="mb-3 text-lg font-semibold tracking-tight">Settings</h1>
         {SECTIONS.map(([id, label]) => (
           <button
             key={id}

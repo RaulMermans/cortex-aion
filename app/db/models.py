@@ -39,7 +39,7 @@ class WorkspaceRecord(Base):
     kind: Mapped[str] = mapped_column(String(32), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="active", index=True)
     icon: Mapped[str] = mapped_column(String(32), nullable=False, default="building")
-    accent_color: Mapped[str] = mapped_column(String(7), nullable=False, default="#0f766e")
+    accent_color: Mapped[str] = mapped_column(String(7), nullable=False, default="#f84800")
     short_label: Mapped[Optional[str]] = mapped_column(String(8), nullable=True)
     configuration_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     configuration_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)

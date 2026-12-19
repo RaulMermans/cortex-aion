@@ -34,7 +34,7 @@ def seed_development_workspaces(session: Session, identity: LocalIdentity) -> No
         industry="retail",
         kind="enterprise",
         icon="store",
-        accent_color="#0f766e",
+        accent_color="#f84800",
         short_label="RS",
         configuration=configuration_for_template(
             "retail",
@@ -60,7 +60,7 @@ def seed_development_workspaces(session: Session, identity: LocalIdentity) -> No
         industry="hospitality",
         kind="synthetic",
         icon="hotel",
-        accent_color="#7c3aed",
+        accent_color="#c43200",
         short_label="HH",
         configuration=configuration_for_template("hospitality"),
         owner_id=identity.id,

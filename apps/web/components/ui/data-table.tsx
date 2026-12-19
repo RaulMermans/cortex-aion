@@ -13,7 +13,7 @@ export function DataTable({
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
-        <thead className="text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--muted)]">
+        <thead className="text-[11px] font-medium tracking-wide text-[var(--muted)]">
           <tr>
             {columns.map((column) => (
               <th key={column} className="whitespace-nowrap py-2 pr-4 font-medium">

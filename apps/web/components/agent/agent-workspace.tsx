@@ -235,8 +235,10 @@ export function AgentWorkspace() {
             ) : (
               active.messages.map((message) => (
                 <article key={message.id} className="max-w-3xl text-sm">
-                  <p className="text-[11px] uppercase tracking-wide text-[var(--muted)]">
-                    {message.role === "assistant" ? "Aion" : "You"}
+                  <p className="text-[11px] font-medium tracking-wide text-[var(--muted)]">
+                    <span className={message.role === "assistant" ? "text-[var(--accent)]" : undefined}>
+                      {message.role === "assistant" ? "Aion" : "You"}
+                    </span>
                     {message.demonstration ? " · integration demonstration" : ""}
                   </p>
                   <p className="mt-1 whitespace-pre-wrap leading-6">{message.content}</p>
@@ -282,7 +284,7 @@ export function AgentWorkspace() {
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 rows={3}
-                className="w-full resize-none rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
+                className="w-full resize-none rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm"
                 placeholder="Ask about this workspace."
               />
               <div className="mt-2 flex justify-end">

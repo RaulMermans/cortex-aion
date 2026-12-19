@@ -10,6 +10,8 @@ import { fetchDashboard } from "@/lib/customization";
 import { ApiError } from "@/lib/api";
 import { BarChart } from "@/components/intelligence/charts";
 import { OnboardingPanel } from "@/components/onboarding-panel";
+import { Alert } from "@/components/ui/alert";
+import { PageHeader } from "@/components/ui/page-header";
 import type { DashboardWidgetResult, OverviewResponse } from "@/lib/types";
 
 export function OverviewBoard() {
@@ -35,9 +37,9 @@ export function OverviewBoard() {
   }
   if (state.kind === "error") {
     return (
-      <p role="alert" className="rounded-md border border-[var(--warn-border)] bg-[var(--warn-bg)] px-3 py-2 text-sm">
+      <Alert>
         {state.message} {state.status === 0 ? "Start the API on port 8000." : null}
-      </p>
+      </Alert>
     );
   }
 
@@ -53,30 +55,31 @@ export function OverviewBoard() {
         detail: "Enable an appropriate module in Settings to continue.",
       };
 
-  return (
-    <div className="space-y-5" data-workspace-generation={generation}>
-      <AgentScreenSync module="overview" />
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">{current.industry}</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{current.name}</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{current.description}</p>
-        </div>
-        <p className="text-xs text-[var(--muted)]">
-          {current.kind}
-          {overview?.ontology_status === "published" ? ` · Ontology r${overview.published_revision}` : " · No published ontology"}
-        </p>
-      </header>
+  const metrics = widgets?.filter((item) => item.type === "metric") ?? [];
+  const charts = widgets?.filter((item) => item.type === "metric_breakdown") ?? [];
+  const operations = widgets?.filter((item) => item.type !== "metric" && item.type !== "metric_breakdown") ?? [];
 
-      {error ? (
-        <p role="alert" className="rounded-md border border-[var(--warn-border)] bg-[var(--warn-bg)] px-3 py-2 text-sm">
-          {error}
-        </p>
-      ) : null}
+  return (
+    <div className="space-y-6" data-workspace-generation={generation}>
+      <AgentScreenSync module="overview" />
+      <PageHeader
+        title={current.name}
+        description={current.description ?? undefined}
+        actions={
+          <p className="max-w-xs text-right text-xs text-[var(--muted)]">
+            {current.kind}
+            {overview?.ontology_status === "published"
+              ? ` · Ontology r${overview.published_revision}`
+              : " · No published ontology"}
+          </p>
+        }
+      />
+
+      {error ? <Alert>{error}</Alert> : null}
 
       <OnboardingPanel workspace={current} onChanged={reload} />
 
-      <section className="space-y-3">
+      <section className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">Dashboard</h2>
           <div className="flex gap-3">
@@ -85,7 +88,7 @@ export function OverviewBoard() {
                 Open Intelligence
               </Link>
             ) : null}
-            <Link href={workspaceHref(current.slug, "settings")} className="text-sm text-[var(--accent)] hover:underline">
+            <Link href={workspaceHref(current.slug, "settings")} className="text-sm text-[var(--muted)] hover:underline">
               Configure
             </Link>
           </div>
@@ -95,21 +98,54 @@ export function OverviewBoard() {
         ) : widgets.length === 0 ? (
           <p className="text-sm text-[var(--muted)]">No dashboard widgets are configured.</p>
         ) : (
-          <div className="grid gap-3 lg:grid-cols-2">
-            {widgets.map((widget) => (
-              <WidgetCard
-                key={widget.id}
-                widget={widget}
-                intelligenceEnabled={intelligenceEnabled}
-                slug={current.slug}
-              />
-            ))}
-          </div>
+          <>
+            {metrics.length ? (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {metrics.map((widget) => (
+                  <WidgetCard
+                    key={widget.id}
+                    widget={widget}
+                    intelligenceEnabled={intelligenceEnabled}
+                    slug={current.slug}
+                    compact
+                  />
+                ))}
+              </div>
+            ) : null}
+            {charts.length ? (
+              <div className="grid gap-4 lg:grid-cols-2">
+                {charts.map((widget) => (
+                  <WidgetCard
+                    key={widget.id}
+                    widget={widget}
+                    intelligenceEnabled={intelligenceEnabled}
+                    slug={current.slug}
+                  />
+                ))}
+              </div>
+            ) : null}
+            {operations.length ? (
+              <div>
+                <h3 className="mb-2 text-xs font-medium tracking-wide text-[var(--muted)]">Operations</h3>
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  {operations.map((widget) => (
+                    <WidgetCard
+                      key={widget.id}
+                      widget={widget}
+                      intelligenceEnabled={intelligenceEnabled}
+                      slug={current.slug}
+                      compact
+                    />
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </>
         )}
       </section>
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold">Next recommended action</h2>
+        <h2 className="mb-1 text-sm font-semibold">Next recommended action</h2>
         <p className="text-sm text-[var(--muted)]">{nextAction.detail}</p>
         <Link href={nextAction.href} className="mt-2 inline-block text-sm text-[var(--accent)] hover:underline">
           {nextAction.label}
@@ -123,17 +159,25 @@ function WidgetCard({
   widget,
   intelligenceEnabled,
   slug,
+  compact = false,
 }: {
   widget: DashboardWidgetResult;
   intelligenceEnabled: boolean;
   slug: string;
+  compact?: boolean;
 }) {
   const payload = widget.payload;
   return (
-    <article className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-4">
+    <article
+      className={
+        compact
+          ? "rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-3"
+          : "rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4"
+      }
+    >
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-sm font-medium">{widget.title}</h3>
-        <span className="text-[11px] uppercase tracking-wide text-[var(--muted)]">
+        <span className="text-[11px] tracking-wide text-[var(--muted)]">
           {widget.status === "ok" ? "observed" : widget.status}
         </span>
       </div>

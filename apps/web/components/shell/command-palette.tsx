@@ -115,7 +115,7 @@ export function CommandPalette({
               >
                 <span>{item.display_name}</span>
                 {item.implementation_status !== "implemented" ? (
-                  <span className="text-[11px] uppercase tracking-wide text-[var(--muted)]">Planned</span>
+                  <span className="text-[11px] text-[var(--muted)]">soon</span>
                 ) : null}
               </button>
             </li>

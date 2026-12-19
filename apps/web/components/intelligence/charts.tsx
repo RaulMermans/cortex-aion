@@ -24,18 +24,16 @@ export function BarChart({
       <ul className="space-y-2">
         {usable.map((item) => (
           <li key={item.key}>
-            <button
-              type="button"
-              className="block w-full text-left"
-              onClick={() => onSelect?.(item)}
-            >
-              <div className="mb-1 flex justify-between text-xs">
-                <span>{item.label}</span>
-                <span className="tabular-nums">{item.value}</span>
+            <button type="button" className="block w-full text-left" onClick={() => onSelect?.(item)}>
+              <div className="mb-1 flex justify-between gap-3 text-xs">
+                <span className="min-w-0 truncate" title={item.label}>
+                  {item.label}
+                </span>
+                <span className="shrink-0 tabular-nums">{item.value}</span>
               </div>
-              <div className="h-2 rounded-full bg-[var(--surface-3)]">
+              <div className="h-1.5 rounded-full bg-[var(--surface-3)]">
                 <div
-                  className="h-2 rounded-full bg-[var(--accent)]"
+                  className="h-1.5 rounded-full bg-[var(--accent)]"
                   style={{ width: `${(Math.abs(Number(item.value)) / max) * 100}%` }}
                 />
               </div>
@@ -45,22 +43,31 @@ export function BarChart({
       </ul>
     );
   }
-  const width = Math.max(usable.length * 48, 240);
-  const height = 180;
-  const barWidth = Math.min(32, width / usable.length - 8);
+  const width = Math.max(usable.length * 56, 280);
+  const height = 200;
+  const plotBottom = height - 52;
+  const barWidth = Math.min(28, width / usable.length - 10);
   return (
-    <svg role="img" aria-label="Bar chart" viewBox={`0 0 ${width} ${height}`} className="w-full max-h-56">
+    <svg role="img" aria-label="Bar chart" viewBox={`0 0 ${width} ${height}`} className="w-full max-h-64">
       {usable.map((item, index) => {
         const value = Math.abs(Number(item.value));
-        const barHeight = (value / max) * (height - 36);
+        const barHeight = (value / max) * (plotBottom - 12);
         const x = index * (width / usable.length) + 8;
-        const y = height - 24 - barHeight;
+        const y = plotBottom - barHeight;
+        const label = item.label.length > 14 ? `${item.label.slice(0, 13)}…` : item.label;
         return (
           <g key={item.key} onClick={() => onSelect?.(item)} className="cursor-pointer">
             <title>{`${item.label}: ${item.value}`}</title>
             <rect x={x} y={y} width={barWidth} height={barHeight} fill={FILL} rx="2" />
-            <text x={x + barWidth / 2} y={height - 8} textAnchor="middle" fontSize="9" fill={MUTED}>
-              {item.label.length > 8 ? `${item.label.slice(0, 7)}…` : item.label}
+            <text
+              x={x + barWidth / 2}
+              y={plotBottom + 12}
+              textAnchor="end"
+              fontSize="10"
+              fill={MUTED}
+              transform={`rotate(-32 ${x + barWidth / 2} ${plotBottom + 12})`}
+            >
+              {label}
             </text>
           </g>
         );
@@ -74,19 +81,31 @@ export function LineChart({ points }: { points: SeriesPoint[] }) {
   if (usable.length < 2) {
     return <p className="text-sm text-[var(--muted)]">A line chart needs at least two time buckets.</p>;
   }
-  const width = 480;
-  const height = 180;
+  const width = 560;
+  const height = 200;
   const max = Math.max(...usable.map((item) => Number(item.value)), 1);
   const min = Math.min(...usable.map((item) => Number(item.value)), 0);
   const span = max - min || 1;
   const coords = usable.map((item, index) => {
-    const x = 16 + (index / (usable.length - 1)) * (width - 32);
-    const y = 16 + ((max - Number(item.value)) / span) * (height - 40);
+    const x = 40 + (index / (usable.length - 1)) * (width - 56);
+    const y = 16 + ((max - Number(item.value)) / span) * (height - 48);
     return { x, y, item };
   });
   const path = coords.map((point, index) => `${index === 0 ? "M" : "L"}${point.x},${point.y}`).join(" ");
+  const ticks = [max, min];
   return (
-    <svg role="img" aria-label="Line chart" viewBox={`0 0 ${width} ${height}`} className="w-full max-h-56">
+    <svg role="img" aria-label="Line chart" viewBox={`0 0 ${width} ${height}`} className="w-full max-h-64">
+      {ticks.map((tick) => {
+        const y = 16 + ((max - tick) / span) * (height - 48);
+        return (
+          <g key={String(tick)}>
+            <line x1={40} x2={width - 16} y1={y} y2={y} stroke="var(--border)" strokeWidth="1" />
+            <text x={36} y={y + 3} textAnchor="end" fontSize="10" fill={MUTED}>
+              {tick}
+            </text>
+          </g>
+        );
+      })}
       <path d={path} fill="none" stroke={FILL} strokeWidth="2" />
       {coords.map((point) => (
         <g key={point.item.key}>
@@ -107,10 +126,10 @@ export function ResultTable({
 }) {
   if (!points.length) return <p className="text-sm text-[var(--muted)]">No grouped rows.</p>;
   return (
-    <div className="overflow-x-auto rounded-md border border-[var(--border)]">
+    <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--border)]">
       <table className="w-full text-left text-sm">
         <thead>
-          <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
+          <tr className="border-b border-[var(--border)] text-[11px] tracking-wide text-[var(--muted)]">
             <th className="px-3 py-2">Group</th>
             <th className="px-3 py-2">Value</th>
             <th className="px-3 py-2">Records</th>

@@ -40,7 +40,7 @@ export function OnboardingPanel({
   }
 
   return (
-    <section className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-4">
+    <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-3">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">Workspace setup</h2>

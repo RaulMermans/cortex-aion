@@ -7,9 +7,9 @@ import { slugify, TEMPLATE_PRESETS, workspaceHref } from "@/lib/modules";
 import type { ModuleDefinition, WorkspaceDetail, WorkspaceTemplate } from "@/lib/types";
 import { fetchTemplates } from "@/lib/customization";
 import { Button } from "@/components/ui/button";
+import { BRAND_ORANGE, WORKSPACE_ACCENT_OPTIONS } from "@/lib/brand";
 
 const ICONS = ["building", "store", "hotel", "briefcase", "layers", "spark"] as const;
-const COLORS = ["#0f766e", "#7c3aed", "#b45309", "#1d4ed8", "#be123c", "#365314"];
 
 export function CreateWorkspaceDialog({
   open,
@@ -29,7 +29,7 @@ export function CreateWorkspaceDialog({
   const [description, setDescription] = useState("");
   const [template, setTemplate] = useState<keyof typeof TEMPLATE_PRESETS>("general");
   const [icon, setIcon] = useState("building");
-  const [accent, setAccent] = useState("#0f766e");
+  const [accent, setAccent] = useState(BRAND_ORANGE);
   const [modules, setModules] = useState<string[]>(TEMPLATE_PRESETS.general.modules);
   const [catalog, setCatalog] = useState<ModuleDefinition[]>([]);
   const [templates, setTemplates] = useState<WorkspaceTemplate[]>([]);
@@ -116,7 +116,7 @@ export function CreateWorkspaceDialog({
         className="w-full max-w-xl rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
-        <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">New workspace · step {step} of 4</p>
+        <p className="text-[11px] tracking-wide text-[var(--muted)]">New workspace · step {step} of 4</p>
         <h2 className="mt-1 text-lg font-semibold">Create a business workspace</h2>
         {step === 1 ? (
           <div className="mt-4 space-y-3">
@@ -170,7 +170,7 @@ export function CreateWorkspaceDialog({
               ))}
             </div>
             <div className="flex flex-wrap gap-2">
-              {COLORS.map((color) => (
+              {WORKSPACE_ACCENT_OPTIONS.map((color) => (
                 <button
                   key={color}
                   type="button"

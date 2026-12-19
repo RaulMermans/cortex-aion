@@ -206,14 +206,12 @@ export function IntelligenceApp() {
               <button
                 type="button"
                 onClick={() => setSelectedId(item.id)}
-                className={`w-full rounded-md border px-3 py-2 text-left text-sm ${
-                  item.id === selectedId
-                    ? "border-[var(--accent-border)] bg-[var(--accent-bg)]"
-                    : "border-[var(--border)] bg-[var(--surface)]"
+                className={`w-full rounded-md px-2 py-1.5 text-left text-sm ${
+                  item.id === selectedId ? "nav-active font-medium" : "text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
                 }`}
               >
-                <span className="block font-medium">{item.name}</span>
-                <span className="mt-1 block text-[11px] uppercase tracking-wide text-[var(--muted)]">
+                <span className="block truncate">{item.name}</span>
+                <span className="mt-0.5 block text-[11px] text-[var(--muted)]">
                   {item.aggregation} · {item.status.replaceAll("_", " ")}
                 </span>
               </button>
@@ -227,7 +225,7 @@ export function IntelligenceApp() {
         {workspace.slug === "retailsur" && workspace.role === "owner" ? <LiveGoldPanel key={workspace.id} workspaceId={workspace.id} /> : null}
         {selected ? (
           <>
-            <header className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+            <header className="border-b border-[var(--border)] pb-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h2 className="text-lg font-semibold">{selected.name}</h2>
@@ -240,7 +238,7 @@ export function IntelligenceApp() {
               ) : null}
             </header>
 
-            <div className="grid gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               <label className="text-xs">
                 Group by
                 <select
@@ -379,11 +377,11 @@ export function IntelligenceApp() {
             ) : null}
 
             {result ? (
-              <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+              <div className="space-y-3">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div>
-                    <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">Result</p>
-                    <p className="mt-1 text-3xl font-semibold tabular-nums">{formatIndicator(result)}</p>
+                    <p className="text-[11px] tracking-wide text-[var(--muted)]">Result</p>
+                    <p className="mt-1 text-2xl font-semibold tabular-nums">{formatIndicator(result)}</p>
                     <p className="mt-1 text-sm text-[var(--muted)]">
                       {result.matching_row_count} qualifying of {result.source_row_count} source rows
                     </p>
