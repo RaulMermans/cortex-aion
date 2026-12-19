@@ -25,6 +25,7 @@
 - **Investigations**: workspace-scoped cases, immutable evidence snapshots, hypotheses, findings, decisions and reports (`app/investigations/`, ADR-013). Attachment resolves sources on the server. Foundry remains unused.
 - **Aion Agent**: conversations, server-side context assembly, read-only tool dispatch, evidence citations and an optional Foundry Responses bridge (`app/agent/`, `app/providers/foundry.py`, ADR-014). Function-call continuation is gated by `CORTEX_FOUNDRY_TOOLS_ENABLED`. Streaming is not implemented.
 - **Integrations**: workspace connection registry and read-only adapters (`app/integrations/`, ADR-015). Bindings are operator-approved. Live Azure calls require `CORTEX_LIVE_INTEGRATIONS`. Status is observed, not inferred from env.
+- **Governance**: typed action registry, persistent proposals, deterministic policy, Approval Center and audit (`app/governance/`, ADR-016). Approval never starts Azure jobs. One local follow-up execute path exists after explicit approval.
 - **Providers**: `app/providers/` — process-level NYC 311 adapter (legacy) plus workspace-scoped resolver. Agent remains Foundry `not_configured` until the opt-in bridge is verified.
 - **`azure/`**: Track A definitions. The product does not execute them.
 
@@ -45,10 +46,11 @@
 | Web | `/api/v1/workspaces/{id}/investigations…` | Cases, evidence, hypotheses, findings, decisions, reports, agent context |
 | Web | `/api/v1/workspaces/{id}/agent…` | Status, tools, context resolve, conversations, turns, events |
 | Web | `/api/v1/integrations/bindings` and `/workspaces/{id}/connections…` | Operator bindings, connections, verify, assets, audit |
+| Web | `/api/v1/workspaces/{id}/actions|proposals|governance…` | Action registry, proposals, policy, Approval Center, governance audit |
 | Web / tests | `GET /api/v1/investigations/nyc311` | Legacy NYC 311 investigation report |
 | Legacy | `GET /api/investigation` | Same report as nyc311 |
 | Legacy | `GET /legacy` | Original `index.html` |
 
 ## What is not in the process
 
-No PostgreSQL, Redis, Kafka, Kubernetes, vector DB, graph database, or LLM client in the default runtime. SQLite holds application state only (ADR-006, ADR-007, ADR-008, ADR-009, ADR-012, ADR-013, ADR-014, ADR-015).
+No PostgreSQL, Redis, Kafka, Kubernetes, vector DB, graph database, or LLM client in the default runtime. SQLite holds application state only (ADR-006, ADR-007, ADR-008, ADR-009, ADR-012, ADR-013, ADR-014, ADR-015, ADR-016).

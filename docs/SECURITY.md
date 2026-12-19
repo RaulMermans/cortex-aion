@@ -98,6 +98,17 @@ Local development still has no production authentication.
 - `CORTEX_LIVE_INTEGRATIONS` defaults off. CI must not enable it.
 - Adapter errors are normalized (auth denied, not found, timeout, compute unavailable). No silent synthetic fallback.
 
+## Governance controls (Sprint 10)
+
+- Proposals are workspace-scoped. Cross-workspace ids return 404. Client-supplied origin, approval status and agent claims are not trusted.
+- The action registry is a closed set. There is no arbitrary command, SQL or HTTP execution interface.
+- Policy is deny-by-default. External execution is globally restricted. Approval does not start Azure resources.
+- Approval binds to the submitted payload hash and revision. Duplicate decisions and payload edits after submit are rejected.
+- One local execute path exists: investigation follow-up, after approval, through existing investigation services.
+- Audit events omit credentials, tokens and provider secrets.
+- Local identity is still process-configured. This is not production-grade multi-user authorization.
+- No flag enables production Azure mutation from this application.
+
 ## Workspace isolation
 
 Implemented for local development only. Isolation tests prove configuration and authorization boundaries in-process. They do **not** establish production-grade multi-tenant security.

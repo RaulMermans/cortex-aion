@@ -20,6 +20,8 @@ import {
 } from "@/lib/operations";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ProposeActionButton } from "@/components/governance/propose-dialog";
+import { PageHeader } from "@/components/ui/page-header";
 import { AttachToInvestigation } from "@/components/investigations/attach-dialog";
 import { OpsGraph } from "@/components/operations/ops-graph";
 import type {
@@ -102,14 +104,7 @@ export function PipelinesApp({ route }: { route: string }) {
             : null
         }
       />
-      <header className="space-y-1">
-        <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">Data Operations</p>
-        <h1 className="text-2xl font-semibold">Pipelines</h1>
-        <p className="max-w-3xl text-sm text-[var(--muted)]">
-          Read-only catalog of known processes. Azure executes pipelines; Cortex Aion observes, contextualizes and
-          explains. No run, retry or cancel controls.
-        </p>
-      </header>
+      <PageHeader title="Pipelines" />
       <div className="flex flex-wrap gap-2">
         {(["Overview", "Catalog", "Topology"] as const).map((item) => (
           <Button key={item} variant={tab === item ? "primary" : "secondary"} onClick={() => setTab(item)}>
@@ -188,7 +183,16 @@ export function PipelinesApp({ route }: { route: string }) {
                 </Badge>
                 <Badge tone="muted">{detail.provider_availability.replaceAll("_", " ")}</Badge>
               </div>
-              <h2 className="mt-2 text-lg font-semibold">{detail.name}</h2>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold">{detail.name}</h2>
+                <ProposeActionButton
+                  label="Propose rerun"
+                  actionId="pipeline.rerun_request"
+                  payload={{ pipeline_id: detail.id, reason: `Request a governed rerun of ${detail.name}.` }}
+                  origin={{ kind: "user", pipeline_id: detail.id }}
+                  justification="Record a pipeline rerun request. Cortex Aion will not start Azure jobs."
+                />
+              </div>
               <p className="mt-1 text-sm text-[var(--muted)]">{detail.description}</p>
               {detail.external_reference ? (
                 <p className="mt-2 font-mono text-xs text-[var(--muted)]">{detail.external_reference}</p>

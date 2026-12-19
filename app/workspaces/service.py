@@ -124,6 +124,8 @@ class WorkspaceService:
             data["metadata"] = payload.metadata
         if payload.preferences is not None:
             data["preferences"] = payload.preferences.model_dump()
+        if payload.enabled_actions is not None:
+            data["enabled_actions"] = payload.enabled_actions
         updated = WorkspaceConfiguration.model_validate(data)
         row.configuration_json = updated.model_dump()
         row.configuration_version = updated.version

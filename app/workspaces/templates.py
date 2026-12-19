@@ -23,6 +23,8 @@ TEMPLATE_MODULES: dict[str, tuple[str, ...]] = {
         "data.pipelines",
         "data.quality",
         "agent",
+        "automations",
+        "approvals",
         "settings",
     ),
     "retail": tuple(module.id for module in MODULES),
@@ -38,6 +40,7 @@ TEMPLATE_MODULES: dict[str, tuple[str, ...]] = {
         "data.quality",
         "agent",
         "automations",
+        "approvals",
         "settings",
     ),
 }

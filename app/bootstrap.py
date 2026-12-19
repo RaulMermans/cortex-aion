@@ -11,6 +11,7 @@ from app.investigations.seed import seed_investigations
 from app.operations.seed import seed_operations
 from app.workspaces.seed import seed_development_workspaces
 from app.integrations.seed import seed_integrations
+from app.governance.seed import seed_governance
 
 
 def bootstrap_application(settings: Settings) -> None:
@@ -26,3 +27,4 @@ def bootstrap_application(settings: Settings) -> None:
             seed_operations(session, identity, settings)
             seed_investigations(session, identity, settings)
             seed_integrations(session, identity, settings)
+            seed_governance(session, identity, settings)

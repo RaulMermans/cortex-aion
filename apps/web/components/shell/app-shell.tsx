@@ -156,8 +156,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </span>
             ))}
           </nav>
-          <Badge tone="neutral">{status?.environment ?? "local"}</Badge>
-          <Badge tone="accent">{status?.mode ?? "demo"}</Badge>
+          <Badge tone="muted">{status?.environment ?? "local"}</Badge>
           <Button variant="ghost" onClick={() => setCommandOpen(true)} aria-label="Open command palette">
             <Command className="size-4" />
             <span className="hidden text-xs text-[var(--muted)] lg:inline">⌘K</span>

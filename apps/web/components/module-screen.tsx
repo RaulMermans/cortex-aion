@@ -15,6 +15,8 @@ import { PipelinesApp } from "@/components/operations/pipelines-app";
 import { QualityApp } from "@/components/operations/quality-app";
 import { InvestigationsApp } from "@/components/investigations/investigations-app";
 import { AgentWorkspace } from "@/components/agent/agent-workspace";
+import { ApprovalsApp } from "@/components/governance/approvals-app";
+import { GovernanceOverviewApp } from "@/components/governance/governance-overview";
 import { findModuleByRoute, workspaceHref } from "@/lib/modules";
 
 const SPRINT_HINT: Record<string, string> = {
@@ -129,6 +131,12 @@ export function ModuleScreen({ route }: { route: string }) {
   }
   if (entry.id === "agent" && entry.availability === "enabled") {
     return <AgentWorkspace />;
+  }
+  if (entry.id === "approvals" && entry.availability === "enabled") {
+    return <ApprovalsApp />;
+  }
+  if (entry.id === "automations" && entry.availability === "enabled") {
+    return <GovernanceOverviewApp />;
   }
   return (
     <EmptyState

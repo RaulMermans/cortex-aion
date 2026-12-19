@@ -53,6 +53,7 @@ class WorkspaceRecord(Base):
     datasets: Mapped[list["DatasetRecord"]] = relationship(back_populates="workspace")
     ontologies: Mapped[list["OntologyRecord"]] = relationship(back_populates="workspace")
     connections: Mapped[list["WorkspaceConnectionRecord"]] = relationship(back_populates="workspace")
+    proposals: Mapped[list["ActionProposalRecord"]] = relationship()
 
 
 class MembershipRecord(Base):
@@ -816,3 +817,59 @@ class ConnectionAuditRecord(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
     connection: Mapped[Optional[WorkspaceConnectionRecord]] = relationship(back_populates="audits")
+
+
+class ActionProposalRecord(Base):
+    """Workspace-scoped action proposal. Approval is not Azure execution."""
+
+    __tablename__ = "action_proposals"
+    __table_args__ = (UniqueConstraint("workspace_id", "seed_key", name="uq_proposal_seed"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    action_id: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    action_version: Mapped[str] = mapped_column(String(16), nullable=False)
+    origin: Mapped[str] = mapped_column(String(32), nullable=False, default="user")
+    origin_ref_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    payload_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    payload_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    submitted_revision: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    submitted_payload_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    justification: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence_refs_json: Mapped[list[Any]] = mapped_column(JSON, nullable=False, default=list)
+    requester_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    risk: Mapped[str] = mapped_column(String(16), nullable=False)
+    policy_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    provider_type: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    connection_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="draft", index=True)
+    validation_outcome: Mapped[str] = mapped_column(String(40), nullable=False, default="none")
+    validation_json: Mapped[Optional[dict[str, Any]]] = mapped_column(JSON, nullable=True)
+    validated_revision: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    execution_outcome: Mapped[Optional[str]] = mapped_column(String(24), nullable=True)
+    executed_resource_id: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    decision_rationale: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    decided_by: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    decided_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    seed_key: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    demonstration: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class GovernanceAuditRecord(Base):
+    """Append-only governance events. Secrets must never be stored here."""
+
+    __tablename__ = "governance_audit_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    proposal_id: Mapped[Optional[str]] = mapped_column(ForeignKey("action_proposals.id"), nullable=True, index=True)
+    actor_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    category: Mapped[str] = mapped_column(String(40), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(24), nullable=False)
+    action_id: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    summary: Mapped[str] = mapped_column(String(400), nullable=False)
+    context_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)

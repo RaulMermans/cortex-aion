@@ -67,13 +67,17 @@ function ConnectionsTable() {
       <AgentScreenSync module="data.connections" />
       <PageHeader
         title="Connections"
-        description="Governed access to approved infrastructure. Saving configuration is not the same as verified connectivity."
         actions={
-          canEdit ? (
-            <Link href={workspaceHref(workspace.slug, "data/connections/new")}>
-              <Button variant="primary">Add connection</Button>
+          <div className="flex items-center gap-2">
+            <Link href={workspaceHref(workspace.slug, "automations")} className="text-sm text-[var(--muted)] hover:underline">
+              Governance
             </Link>
-          ) : null
+            {canEdit ? (
+              <Link href={workspaceHref(workspace.slug, "data/connections/new")}>
+                <Button variant="primary">Add connection</Button>
+              </Link>
+            ) : null}
+          </div>
         }
       />
       <div className="flex flex-wrap items-end gap-3">
