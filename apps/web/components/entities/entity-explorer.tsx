@@ -163,7 +163,10 @@ export function EntityExplorer({ route }: { route: string }) {
       <aside className="space-y-5">
         <div>
           <h1 className="text-lg font-semibold tracking-tight">Entities</h1>
-          <p className="mt-1 text-xs text-[var(--muted)]">Published business objects for this workspace.</p>
+          <p className="mt-1 text-xs text-[var(--muted)]">
+            Published {workspace?.terminology.customer.toLowerCase() ?? "customer"},{" "}
+            {workspace?.terminology.transaction.toLowerCase() ?? "transaction"} and related objects.
+          </p>
         </div>
         {catalog?.status !== "published" ? (
           <p className="text-sm text-[var(--muted)]">{catalog?.message}</p>

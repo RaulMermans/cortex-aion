@@ -163,7 +163,7 @@ export function WorkspaceManager() {
                   type="checkbox"
                   aria-label={`Enable ${module.display_name}`}
                   checked={module.enabled}
-                  disabled={!module.configurable}
+                  disabled={!module.configurable || Boolean(module.mandatory)}
                   onChange={(event) => {
                     const base = draftModules ?? current;
                     if (!base) return;

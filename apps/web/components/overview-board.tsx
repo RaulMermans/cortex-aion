@@ -5,26 +5,28 @@ import { useEffect, useState } from "react";
 import { AgentScreenSync } from "@/lib/agent-screen";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import { workspaceHref } from "@/lib/modules";
-import { StateChip } from "@/components/status-chip";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { fetchOverviewAnalytics, formatIndicator, statusTone } from "@/lib/intelligence";
+import { fetchOverviewAnalytics, formatIndicator } from "@/lib/intelligence";
+import { fetchDashboard } from "@/lib/customization";
 import { ApiError } from "@/lib/api";
 import { BarChart } from "@/components/intelligence/charts";
-import type { OverviewResponse } from "@/lib/types";
+import { OnboardingPanel } from "@/components/onboarding-panel";
+import type { DashboardWidgetResult, OverviewResponse } from "@/lib/types";
 
 export function OverviewBoard() {
-  const { state, generation } = useWorkspaceContext();
+  const { state, generation, reload } = useWorkspaceContext();
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
+  const [widgets, setWidgets] = useState<DashboardWidgetResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
 
   const workspace = state.kind === "ready" ? state.workspace : null;
 
   useEffect(() => {
     if (!workspace) return;
-    fetchOverviewAnalytics(workspace.id)
-      .then(setOverview)
+    Promise.all([fetchOverviewAnalytics(workspace.id), fetchDashboard(workspace.id)])
+      .then(([analytics, dashboard]) => {
+        setOverview(analytics);
+        setWidgets(dashboard.widgets);
+      })
       .catch((err: unknown) => setError(err instanceof ApiError ? err.message : "Overview analytics unavailable."));
   }, [workspace]);
 
@@ -46,34 +48,25 @@ export function OverviewBoard() {
   const nextAction = enabled.some((module) => recommendation.href === workspaceHref(current.slug, module.route))
     ? recommendation
     : {
-        href: workspaceHref(current.slug, "settings/workspaces"),
+        href: workspaceHref(current.slug, "settings"),
         label: "Review workspace configuration",
-        detail: "Enable an appropriate module in workspace management to continue.",
+        detail: "Enable an appropriate module in Settings to continue.",
       };
 
   return (
-    <div className="space-y-6" data-workspace-generation={generation}>
+    <div className="space-y-5" data-workspace-generation={generation}>
       <AgentScreenSync module="overview" />
-      <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">{current.industry}</p>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight">{current.name}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{current.description}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Badge tone={current.kind === "synthetic" ? "warn" : "accent"}>{current.kind}</Badge>
-            <Badge tone="neutral">{current.status}</Badge>
-            {overview ? (
-              <Badge tone={overview.ontology_status === "published" ? "accent" : "muted"}>
-                {overview.ontology_status === "published"
-                  ? `Ontology r${overview.published_revision}`
-                  : "No published ontology"}
-              </Badge>
-            ) : null}
-          </div>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">{current.industry}</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{current.name}</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{current.description}</p>
         </div>
-      </section>
+        <p className="text-xs text-[var(--muted)]">
+          {current.kind}
+          {overview?.ontology_status === "published" ? ` · Ontology r${overview.published_revision}` : " · No published ontology"}
+        </p>
+      </header>
 
       {error ? (
         <p role="alert" className="rounded-md border border-[var(--warn-border)] bg-[var(--warn-bg)] px-3 py-2 text-sm">
@@ -81,108 +74,44 @@ export function OverviewBoard() {
         </p>
       ) : null}
 
-      <section>
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Key indicators</h2>
-          {intelligenceEnabled ? (
-            <Link href={workspaceHref(current.slug, "intelligence")} className="text-sm text-[var(--accent)] hover:underline">
-              Open Intelligence
+      <OnboardingPanel workspace={current} onChanged={reload} />
+
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold">Dashboard</h2>
+          <div className="flex gap-3">
+            {intelligenceEnabled ? (
+              <Link href={workspaceHref(current.slug, "intelligence")} className="text-sm text-[var(--accent)] hover:underline">
+                Open Intelligence
+              </Link>
+            ) : null}
+            <Link href={workspaceHref(current.slug, "settings")} className="text-sm text-[var(--accent)] hover:underline">
+              Configure
             </Link>
-          ) : null}
+          </div>
         </div>
-        {overview?.kpis.length ? (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {overview.kpis.map((item) => (
-              <article key={item.metric_id} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-sm font-medium">{item.metric_name}</p>
-                  <Badge tone={statusTone(item.status)}>{item.status.replaceAll("_", " ")}</Badge>
-                </div>
-                <p className="mt-2 text-2xl font-semibold tabular-nums">{formatIndicator(item)}</p>
-                <p className="mt-2 text-xs text-[var(--muted)]">
-                  {item.aggregation} · {item.matching_row_count} qualifying rows
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button onClick={() => setOpenId(openId === item.metric_id ? null : item.metric_id)}>Provenance</Button>
-                  {intelligenceEnabled ? (
-                    <Link
-                      href={workspaceHref(current.slug, "intelligence")}
-                      className="inline-flex items-center text-sm text-[var(--accent)] hover:underline"
-                    >
-                      Analyse
-                    </Link>
-                  ) : null}
-                </div>
-                {openId === item.metric_id ? (
-                  <dl className="mt-3 grid gap-1 text-[11px] text-[var(--muted)]">
-                    <div>Revision {item.provenance.ontology_revision_id ?? "—"}</div>
-                    <div>Dataset version {item.provenance.dataset_version_id ?? "—"}</div>
-                    <div>Provider {item.provenance.provider}</div>
-                    <div>Hash {item.provenance.content_hash ?? "—"}</div>
-                  </dl>
-                ) : null}
-              </article>
+        {widgets === null ? (
+          <p className="text-sm text-[var(--muted)]">Loading dashboard…</p>
+        ) : widgets.length === 0 ? (
+          <p className="text-sm text-[var(--muted)]">No dashboard widgets are configured.</p>
+        ) : (
+          <div className="grid gap-3 lg:grid-cols-2">
+            {widgets.map((widget) => (
+              <WidgetCard
+                key={widget.id}
+                widget={widget}
+                intelligenceEnabled={intelligenceEnabled}
+                slug={current.slug}
+              />
             ))}
           </div>
-        ) : (
-          <p className="rounded-lg border border-dashed border-[var(--border)] bg-[var(--surface)] p-4 text-sm text-[var(--muted)]">
-            No calculated indicators yet. Publish executable metrics and connect a dataset. This overview does not invent
-            business results.
-          </p>
         )}
       </section>
 
-      {overview?.featured?.series.length ? (
-        <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
-          <h2 className="text-sm font-semibold">{overview.featured.metric_name}</h2>
-          <p className="mt-1 text-xs text-[var(--muted)]">Grouped from the published ontology. Missing groups are omitted, not shown as zero.</p>
-          <div className="mt-4">
-            <BarChart points={overview.featured.series} />
-          </div>
-        </section>
-      ) : null}
-
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          ["Data connection", current.data_provider.label, current.data_provider.notes],
-          ["Agent connection", current.agent_provider.label, current.agent_provider.notes],
-          ["Enabled modules", String(enabled.length), "Configuration controls availability, not implementation."],
-          ["Configuration", `v${current.configuration_version}`, "Versioned workspace settings in application state."],
-        ].map(([label, value, notes]) => (
-          <div key={label} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
-            <p className="text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">{label}</p>
-            <p className="mt-1 font-medium">{value}</p>
-            <p className="mt-2 text-xs text-[var(--muted)]">{notes}</p>
-          </div>
-        ))}
-      </section>
-
       <section>
-        <h2 className="mb-2 text-sm font-semibold">Workspace readiness</h2>
-        <ul className="space-y-2">
-          {(overview?.readiness ?? []).map((item) => (
-            <li key={item} className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm">
-              {item}
-            </li>
-          ))}
-          {current.modules
-            .filter((module) => module.enabled)
-            .map((module) => (
-              <li
-                key={module.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-              >
-                <span>{module.display_name}</span>
-                <StateChip state={module.availability} />
-              </li>
-            ))}
-        </ul>
-      </section>
-
-      <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
-        <h2 className="text-sm font-semibold">Next recommended action</h2>
-        <p className="mt-2 text-sm text-[var(--muted)]">{nextAction.detail}</p>
-        <Link href={nextAction.href} className="mt-3 inline-block text-sm text-[var(--accent)] hover:underline">
+        <h2 className="mb-2 text-sm font-semibold">Next recommended action</h2>
+        <p className="text-sm text-[var(--muted)]">{nextAction.detail}</p>
+        <Link href={nextAction.href} className="mt-2 inline-block text-sm text-[var(--accent)] hover:underline">
           {nextAction.label}
         </Link>
       </section>
@@ -190,12 +119,62 @@ export function OverviewBoard() {
   );
 }
 
-function nextSetupAction(
-  slug: string,
-  dataKind: string,
-  kind: string,
-  overview: OverviewResponse | null,
-) {
+function WidgetCard({
+  widget,
+  intelligenceEnabled,
+  slug,
+}: {
+  widget: DashboardWidgetResult;
+  intelligenceEnabled: boolean;
+  slug: string;
+}) {
+  const payload = widget.payload;
+  return (
+    <article className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-4">
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="text-sm font-medium">{widget.title}</h3>
+        <span className="text-[11px] uppercase tracking-wide text-[var(--muted)]">
+          {widget.status === "ok" ? "observed" : widget.status}
+        </span>
+      </div>
+      {widget.status !== "ok" ? (
+        <p className="mt-2 text-sm text-[var(--muted)]">{widget.message ?? "Unavailable"}</p>
+      ) : null}
+      {widget.status === "ok" && widget.type === "metric" && payload.status ? (
+        <div className="mt-2">
+          <p className="text-2xl font-semibold tabular-nums">{formatIndicator(payload as never)}</p>
+        </div>
+      ) : null}
+      {widget.status === "ok" && widget.type === "metric_breakdown" && Array.isArray(payload.series) ? (
+        <div className="mt-3">
+          <BarChart points={payload.series as never} />
+        </div>
+      ) : null}
+      {widget.status === "ok" && widget.type === "quality_summary" ? (
+        <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
+          <div>Datasets {String(payload.datasets_total ?? "—")}</div>
+          <div>Failed rules {String(payload.rules_failed ?? "—")}</div>
+        </dl>
+      ) : null}
+      {widget.status === "ok" && widget.type === "connection_summary" ? (
+        <p className="mt-2 text-sm">{String(payload.total ?? 0)} registered connections</p>
+      ) : null}
+      {widget.status === "ok" && widget.type === "recent_investigations" ? (
+        <p className="mt-2 text-sm">{String(payload.open_count ?? 0)} open investigations</p>
+      ) : null}
+      {widget.status === "ok" && widget.type === "pending_approvals" ? (
+        <p className="mt-2 text-sm">{String(payload.total ?? 0)} pending</p>
+      ) : null}
+      {intelligenceEnabled && (widget.type === "metric" || widget.type === "metric_breakdown") ? (
+        <Link href={workspaceHref(slug, "intelligence")} className="mt-3 inline-block text-sm text-[var(--accent)] hover:underline">
+          Analyse
+        </Link>
+      ) : null}
+    </article>
+  );
+}
+
+function nextSetupAction(slug: string, dataKind: string, kind: string, overview: OverviewResponse | null) {
   if (overview?.next_action && dataKind === "historical_evidence") {
     return {
       href: workspaceHref(slug, "intelligence"),
@@ -230,7 +209,6 @@ function nextSetupAction(
   return {
     href: workspaceHref(slug, "data/hub"),
     label: "Open Data Hub",
-    detail:
-      "Register local files or external Azure references. Local dataset management does not require an Azure connection.",
+    detail: "Register local files or external Azure references. Local dataset management does not require an Azure connection.",
   };
 }

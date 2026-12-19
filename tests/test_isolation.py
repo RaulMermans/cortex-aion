@@ -22,8 +22,9 @@ def test_workspace_configurations_are_isolated():
         )
         retail_after = client.get(f"/api/v1/workspaces/{retail['id']}").json()
         horizon_after = client.get(f"/api/v1/workspaces/{horizon['id']}").json()
-        assert set(retail_after["configuration"]["enabled_modules"]) == {"overview", "commerce", "settings"}
-        assert set(horizon_after["configuration"]["enabled_modules"]) == {"overview", "customers", "settings"}
+        mandatory = {"overview", "investigations", "automations", "approvals", "settings"}
+        assert set(retail_after["configuration"]["enabled_modules"]) == mandatory | {"commerce"}
+        assert set(horizon_after["configuration"]["enabled_modules"]) == mandatory | {"customers"}
         assert retail_after["data_provider"]["kind"] == "historical_evidence"
         assert horizon_after["data_provider"]["kind"] == "not_configured"
 

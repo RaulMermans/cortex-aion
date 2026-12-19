@@ -25,6 +25,7 @@ from app.workspaces.router import router as workspace_router
 from app.agent.router import router as agent_router
 from app.integrations.router import router as integration_router
 from app.governance.router import router as governance_router
+from app.customization.router import router as customization_router
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger(__name__)
@@ -71,6 +72,7 @@ app.include_router(investigation_router)
 app.include_router(agent_router)
 app.include_router(integration_router)
 app.include_router(governance_router)
+app.include_router(customization_router)
 
 
 @app.get("/favicon.ico", include_in_schema=False)

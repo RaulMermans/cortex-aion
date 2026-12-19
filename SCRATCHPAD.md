@@ -1,20 +1,22 @@
 # Scratchpad
 
 ## Current sprint
-Sprint 10 — Agent Actions & Governance; **offline complete**. Live Azure / Foundry execution remains operator-side. Sprint 11A not started.
+Sprint 11A — Enterprise Customization, Workspace Templates & Integration Hub; **offline complete**. Live Azure / Foundry execution remains operator-side. Sprint 11B not started.
 
 ## Decisions
-- Closed action registry; no general function, SQL or HTTP runner.
-- Approval binds to payload hash + revision. External execute is globally denied.
-- One local execute path: investigation follow-up after approval.
-- Agent proposals are `agent_event` only with a persisted execution event; otherwise `agent_context`.
-- `CORTEX_LIVE_INTEGRATIONS` stays off. No production-execution flag.
+- Configuration version 2 is normalized on read. Seed and migrations do not overwrite existing workspace configuration.
+- Templates fill empty fields only, require confirmation, and never publish ontology or create datasets.
+- Mandatory modules: overview, investigations, automations, approvals, settings. Visibility is not authorization.
+- Dashboard widgets call existing Intelligence, Operations, Integrations, Investigations and Governance services.
+- Integration Hub reports observed connection state. `CORTEX_LIVE_INTEGRATIONS` stays off.
+- First ontology bootstrap is concurrency-safe so Overview, dashboard and onboarding can load together.
 
 ## Remaining
+- Inspect remote GitHub CI on the Sprint 11A pull request.
 - Operator: Azure IAM + env bindings + `CORTEX_LIVE_INTEGRATIONS=1`, then verify one Databricks/ADLS/ADF/UC read in the app.
 - Operator: Foundry portal tools and live tool-backed turn (Sprint 09B leftover).
 - Frontend OAuth denial, persistent storage, public demo (Sprint 12).
-- Sprint 11A customization — not started.
+- Sprint 11B product-wide visual redesign — not started.
 
 ## Blockers
 UAX directory prevents manual Entra application registration. No public ingress or live enterprise data until a verified user authorization boundary exists. Live Azure data verification remains operator-side.

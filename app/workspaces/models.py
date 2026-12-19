@@ -17,7 +17,8 @@ DataProviderKind = Literal[
 AgentProviderKind = Literal["not_configured", "configured_unverified"]
 
 ALLOWED_ICONS = frozenset({"building", "store", "hotel", "briefcase", "layers", "spark"})
-CONFIGURATION_VERSION = 1
+CONFIGURATION_VERSION = 2
+TEMPLATE_REGISTRY_VERSION = 1
 RETAILSUR_ID = "a1e0c0de-0001-4000-8000-000000000001"
 HORIZON_ID = "a1e0c0de-0001-4000-8000-000000000002"
 RETAILSUR_SLUG = "retailsur"

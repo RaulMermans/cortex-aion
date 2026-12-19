@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any, Optional
 from uuid import uuid4
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.models import (
@@ -1209,7 +1210,15 @@ class OntologyService:
             description="Workspace business ontology. Definitions describe meaning; they do not copy source records.",
             current_revision=0,
         )
-        self.repo.add(record)
+        try:
+            self.repo.add(record)
+            self.session.commit()
+        except IntegrityError:
+            self.session.rollback()
+            existing = self.repo.get_ontology(workspace_id)
+            if existing is None:
+                raise
+            return existing
         return record
 
     def _document(self, ontology: OntologyRecord) -> OntologyDocument:

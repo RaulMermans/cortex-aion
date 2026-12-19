@@ -30,6 +30,9 @@ python scripts/migrate.py
 - Aion Agent: `/w/{slug}/agent` (offline by default; optional live handshake in [Foundry handoff](integrations/FOUNDRY_AGENT_HANDOFF.md))
 - Approvals: `/w/{slug}/approvals`
 - Governance: `/w/{slug}/automations`
+- Settings customization: `/w/{slug}/settings`
+- Integration Hub: `/w/{slug}/data/connections`
+- Templates: `GET /api/v1/templates`
 - Optional labelled harness: `CORTEX_AGENT_HARNESS=1` (never a Foundry fallback; ignored in container/production)
 - Optional Foundry tools: `CORTEX_FOUNDRY_TOOLS_ENABLED=1` after portal registration (see Foundry handoff)
 

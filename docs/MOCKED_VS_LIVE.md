@@ -47,5 +47,8 @@
 | Action proposals / Approval Center | available | n/a | `/w/{slug}/approvals`, `/w/{slug}/automations` |
 | Local investigation follow-up execution | available after approval | locally_observed / synthetic_demo | Application record only |
 | Azure pipeline rerun | unavailable | blocked / external_verification_required | Dry-run and approval records; app does not start ADF |
+| Workspace customization / templates | available | n/a | Settings, onboarding, configuration version 2 |
+| Overview dashboard widgets | available | synthetic_demo / historical_documented / locally_observed | Unavailable sources render as unavailable, not zero |
+| Integration Hub | available (offline) | observed connection state | `/w/{slug}/data/connections`; live Azure pending operator verification |
 
 Silent fallback from Azure to demo is a **defect**. Failed workspace requests must not substitute another workspace.

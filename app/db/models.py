@@ -81,6 +81,19 @@ class PreferenceRecord(Base):
     identity: Mapped[IdentityRecord] = relationship(back_populates="preference")
 
 
+class WorkspaceUserPreferenceRecord(Base):
+    """Per-identity workspace display preferences. Not authorization."""
+
+    __tablename__ = "workspace_user_preferences"
+    __table_args__ = (UniqueConstraint("workspace_id", "identity_id", name="uq_workspace_user_pref"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)
+    identity_id: Mapped[str] = mapped_column(ForeignKey("identities.id"), nullable=False, index=True)
+    preferences_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
 class DataSourceRecord(Base):
     __tablename__ = "data_sources"
     __table_args__ = (UniqueConstraint("workspace_id", "seed_key", name="uq_source_seed"),)

@@ -2,15 +2,16 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.modules.schemas import WorkspaceModuleState
 from app.workspaces.models import ALLOWED_ICONS, CONFIGURATION_VERSION
 
 SLUG_PATTERN = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$")
 HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
+WIDGET_ID = re.compile(r"^[a-z0-9][a-z0-9._-]{0,62}$")
 
 
 class DataProviderRef(BaseModel):
@@ -36,17 +37,65 @@ class AgentProviderRef(BaseModel):
 
 
 class WorkspacePreferences(BaseModel):
-    default_landing: Literal["overview", "settings"] = "overview"
+    default_landing: str = "overview"
+    density: Literal["comfortable", "compact"] = "comfortable"
+
+
+class TerminologyOverrides(BaseModel):
+    customer: Optional[str] = Field(default=None, max_length=40)
+    transaction: Optional[str] = Field(default=None, max_length=40)
+    location: Optional[str] = Field(default=None, max_length=40)
+    offering: Optional[str] = Field(default=None, max_length=40)
+
+
+class DashboardWidget(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(min_length=2, max_length=64)
+    type: Literal[
+        "metric",
+        "metric_breakdown",
+        "quality_summary",
+        "connection_summary",
+        "recent_investigations",
+        "pending_approvals",
+    ]
+    metric_id: Optional[str] = Field(default=None, max_length=36)
+    title: Optional[str] = Field(default=None, max_length=80)
+    route: Optional[str] = None
+    component: Optional[str] = None
+
+    @field_validator("id")
+    @classmethod
+    def _id(cls, value: str) -> str:
+        if not WIDGET_ID.match(value):
+            raise ValueError("widget id must be a stable lowercase identifier")
+        return value
+
+
+class DashboardConfiguration(BaseModel):
+    widgets: list[DashboardWidget] = Field(default_factory=list)
+
+
+class OnboardingState(BaseModel):
+    skipped_steps: list[str] = Field(default_factory=list, max_length=12)
+    dismissed: bool = False
 
 
 class WorkspaceConfiguration(BaseModel):
     version: int = CONFIGURATION_VERSION
     enabled_modules: list[str]
+    module_order: list[str] = Field(default_factory=list)
     data_provider: DataProviderRef = Field(default_factory=DataProviderRef)
     agent_provider: AgentProviderRef = Field(default_factory=AgentProviderRef)
     metadata: dict[str, str] = Field(default_factory=dict)
     preferences: WorkspacePreferences = Field(default_factory=WorkspacePreferences)
     enabled_actions: Optional[list[str]] = None
+    terminology: TerminologyOverrides = Field(default_factory=TerminologyOverrides)
+    dashboard: DashboardConfiguration = Field(default_factory=DashboardConfiguration)
+    onboarding: OnboardingState = Field(default_factory=OnboardingState)
+    template_id: Optional[str] = Field(default=None, max_length=40)
+    template_version: Optional[int] = None
 
     @field_validator("metadata")
     @classmethod
@@ -57,6 +106,13 @@ class WorkspaceConfiguration(BaseModel):
             if len(key) > 40 or len(item) > 200:
                 raise ValueError("metadata keys and values are too long")
         return value
+
+
+class WorkspaceDisplayPreferences(BaseModel):
+    default_landing: str = "overview"
+    density: Literal["comfortable", "compact"] = "comfortable"
+    dashboard: DashboardConfiguration = Field(default_factory=DashboardConfiguration)
+    source: Literal["workspace", "user"] = "workspace"
 
 
 class WorkspaceVisual(BaseModel):
@@ -112,11 +168,27 @@ class WorkspaceUpdateRequest(BaseModel):
 
 class WorkspaceConfigurationPatch(BaseModel):
     enabled_modules: Optional[list[str]] = None
+    module_order: Optional[list[str]] = None
     data_provider: Optional[DataProviderRef] = None
     agent_provider: Optional[AgentProviderRef] = None
     metadata: Optional[dict[str, str]] = None
     preferences: Optional[WorkspacePreferences] = None
     enabled_actions: Optional[list[str]] = None
+    terminology: Optional[TerminologyOverrides] = None
+    dashboard: Optional[DashboardConfiguration] = None
+    onboarding: Optional[OnboardingState] = None
+
+
+class UserPreferencePatch(BaseModel):
+    default_landing: Optional[str] = None
+    density: Optional[Literal["comfortable", "compact"]] = None
+    dashboard: Optional[DashboardConfiguration] = None
+    restore_dashboard: bool = False
+
+
+class TemplateApplyRequest(BaseModel):
+    template_id: Literal["blank", "retail", "hospitality", "general"]
+    confirm: bool = False
 
 
 class ProviderReadiness(BaseModel):
@@ -144,12 +216,22 @@ class WorkspaceSummary(BaseModel):
     role: Optional[str] = None
 
 
+class ResolvedTerminology(BaseModel):
+    customer: str
+    transaction: str
+    location: str
+    offering: str
+    source: dict[str, str] = Field(default_factory=dict)
+
+
 class WorkspaceDetail(WorkspaceSummary):
     configuration: WorkspaceConfiguration
     modules: list[WorkspaceModuleState]
     data_provider: ProviderReadiness
     agent_provider: ProviderReadiness
     seed_key: Optional[str] = None
+    terminology: ResolvedTerminology
+    user_preferences: WorkspaceDisplayPreferences
 
 
 class WorkspacesResponse(BaseModel):
@@ -179,3 +261,18 @@ class PreferencesResponse(BaseModel):
 
 class PreferencesPatch(BaseModel):
     preferred_workspace_id: Optional[str] = None
+
+
+class TemplateSummary(BaseModel):
+    id: str
+    version: int
+    name: str
+    description: str
+    industry: str
+    recommended_modules: list[str]
+    terminology: TerminologyOverrides
+    dashboard: DashboardConfiguration
+    suggested_source_categories: list[str]
+    onboarding_checklist: list[str]
+    ontology_suggestions: list[dict[str, Any]]
+    synthetic_demo: bool = False

@@ -10,6 +10,7 @@ from app.workspaces.errors import WorkspaceNotFound
 from app.workspaces.models import HORIZON_ID, HORIZON_SLUG, RETAILSUR_ID, RETAILSUR_SLUG
 from app.workspaces.repository import WorkspaceRepository
 from app.workspaces.schemas import DataProviderRef
+from app.workspaces.configuration import normalize_configuration
 from app.workspaces.templates import configuration_for_template
 
 
@@ -95,6 +96,7 @@ def _ensure_workspace(
     if by_slug is not None:
         repo.add_membership(by_slug.id, owner_id, "owner")
         return
+    configuration = normalize_configuration(configuration, industry=industry)
     configuration.enabled_modules = validate_enabled_modules(configuration.enabled_modules)
     now = utcnow()
     record = WorkspaceRecord(

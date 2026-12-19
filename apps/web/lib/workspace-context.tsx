@@ -42,7 +42,7 @@ export function WorkspaceProvider({ slug, children }: { slug: string; children: 
 
   const load = useCallback(async () => {
     const requested = slugRef.current;
-    setState({ kind: "loading" });
+    setState((current) => (current.kind === "ready" && current.workspace.slug === requested ? current : { kind: "loading" }));
     try {
       const [bootstrap, archivedList, system, workspaceResult] = await Promise.all([
         fetchJson<BootstrapResponse>("/api/v1/bootstrap"),

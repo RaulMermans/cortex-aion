@@ -11,7 +11,7 @@ function evidencePath(name: string) {
 test("Horizon overview KPIs, grouped analysis, drill-down and saved view", async ({ page }) => {
   await page.goto("/w/horizon-hospitality/overview");
   await expect(page.getByRole("heading", { name: "Horizon Hospitality" })).toBeVisible();
-  await expect(page.getByText("Total booking records")).toBeVisible();
+  await expect(page.getByText("Total booking records").first()).toBeVisible();
   await expect(page.getByText("40", { exact: true }).first()).toBeVisible();
   await page.screenshot({ path: evidencePath("ui-horizon-overview.png"), fullPage: true });
   await page.getByRole("link", { name: "Open Intelligence" }).click();

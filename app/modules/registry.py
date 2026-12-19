@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from app.modules.schemas import ModuleDefinition, WorkspaceModuleState
-from app.workspaces.errors import UnsupportedModuleError
+from app.workspaces.errors import InvalidWorkspaceError, UnsupportedModuleError
 
 MODULES: tuple[ModuleDefinition, ...] = (
     ModuleDefinition(
@@ -15,6 +15,7 @@ MODULES: tuple[ModuleDefinition, ...] = (
         implementation_status="implemented",
         configurable=False,
         always_available=True,
+        mandatory=True,
     ),
     ModuleDefinition(
         id="intelligence",
@@ -51,6 +52,9 @@ MODULES: tuple[ModuleDefinition, ...] = (
         route="investigations",
         icon="folder-search",
         implementation_status="implemented",
+        configurable=False,
+        always_available=True,
+        mandatory=True,
     ),
     ModuleDefinition(
         id="data.hub",
@@ -114,6 +118,9 @@ MODULES: tuple[ModuleDefinition, ...] = (
         route="automations",
         icon="workflow",
         implementation_status="implemented",
+        configurable=False,
+        always_available=True,
+        mandatory=True,
     ),
     ModuleDefinition(
         id="approvals",
@@ -123,6 +130,9 @@ MODULES: tuple[ModuleDefinition, ...] = (
         route="approvals",
         icon="clipboard-check",
         implementation_status="implemented",
+        configurable=False,
+        always_available=True,
+        mandatory=True,
     ),
     ModuleDefinition(
         id="settings",
@@ -134,11 +144,14 @@ MODULES: tuple[ModuleDefinition, ...] = (
         implementation_status="implemented",
         configurable=False,
         always_available=True,
+        mandatory=True,
     ),
 )
 
 _BY_ID = {module.id: module for module in MODULES}
 CORE_MODULE_IDS = ("overview", "settings")
+MANDATORY_MODULE_IDS = tuple(module.id for module in MODULES if module.mandatory)
+OPTIONAL_MODULE_IDS = tuple(module.id for module in MODULES if not module.mandatory)
 
 
 def get_module(module_id: str) -> ModuleDefinition:
@@ -152,20 +165,50 @@ def validate_enabled_modules(module_ids: list[str]) -> list[str]:
     unknown = [module_id for module_id in module_ids if module_id not in _BY_ID]
     if unknown:
         raise UnsupportedModuleError(unknown[0])
-    ordered = [module.id for module in MODULES if module.id in set(module_ids)]
-    for core in CORE_MODULE_IDS:
-        if core not in ordered:
-            ordered.insert(0 if core == "overview" else len(ordered), core)
-    # keep registry order
-    return [module.id for module in MODULES if module.id in set(ordered)]
+    enabled = set(module_ids)
+    enabled.update(MANDATORY_MODULE_IDS)
+    return [module.id for module in MODULES if module.id in enabled]
 
 
-def module_states(enabled_ids: list[str], *, provider_missing: set[str] | None = None) -> list[WorkspaceModuleState]:
+def validate_module_order(module_order: list[str] | None, enabled_ids: list[str]) -> list[str]:
+    enabled = validate_enabled_modules(enabled_ids)
+    if not module_order:
+        return enabled
+    unknown = [module_id for module_id in module_order if module_id not in _BY_ID]
+    if unknown:
+        raise UnsupportedModuleError(unknown[0])
+    seen: list[str] = []
+    for module_id in module_order:
+        if module_id in enabled and module_id not in seen:
+            seen.append(module_id)
+    for module_id in enabled:
+        if module_id not in seen:
+            seen.append(module_id)
+    return seen
+
+
+def reject_mandatory_disable(requested_ids: list[str]) -> None:
+    missing = [module_id for module_id in MANDATORY_MODULE_IDS if module_id not in set(requested_ids)]
+    if missing:
+        raise InvalidWorkspaceError(
+            f"Mandatory modules cannot be hidden: {', '.join(missing)}."
+        )
+
+
+def module_states(
+    enabled_ids: list[str],
+    *,
+    module_order: list[str] | None = None,
+    provider_missing: set[str] | None = None,
+) -> list[WorkspaceModuleState]:
     enabled = set(validate_enabled_modules(enabled_ids))
+    ordered_ids = validate_module_order(module_order, list(enabled))
+    remaining = [module.id for module in MODULES if module.id not in ordered_ids]
     missing = provider_missing or set()
     states: list[WorkspaceModuleState] = []
-    for module in MODULES:
-        is_enabled = module.id in enabled or module.always_available
+    for module_id in [*ordered_ids, *remaining]:
+        module = _BY_ID[module_id]
+        is_enabled = module.id in enabled or module.always_available or module.mandatory
         availability: str
         reason = None
         if not is_enabled:
@@ -188,9 +231,11 @@ def module_states(enabled_ids: list[str], *, provider_missing: set[str] | None =
                 route=module.route,
                 icon=module.icon,
                 implementation_status=module.implementation_status,
+                required_capabilities=list(module.required_capabilities),
                 enabled=is_enabled,
                 configurable=module.configurable,
                 always_available=module.always_available,
+                mandatory=module.mandatory,
                 availability=availability,  # type: ignore[arg-type]
                 availability_reason=reason,
             )

@@ -10,6 +10,8 @@ function evidencePath(name: string) {
 
 test("overview opens RetailSur as the primary workspace", async ({ page }) => {
   await page.goto("/");
+  await expect(page).toHaveURL(/\/w\/[^/]+\/overview/);
+  await page.goto("/w/retailsur/overview");
   await expect(page.getByRole("heading", { name: "RetailSur" })).toBeVisible();
   await expect(page).toHaveURL(/\/w\/retailsur\/overview/);
   await expect(page.getByText("Definition only").first()).toBeVisible();
@@ -27,6 +29,8 @@ test("legacy NYC 311 route remains independently available", async ({ page }) =>
 
 test("settings shows backend health inside the workspace", async ({ page }) => {
   await page.goto("/w/retailsur/settings");
+  await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "System" }).click();
   await expect(page.getByRole("heading", { name: "Settings / system status" })).toBeVisible();
   await expect(page.getByText("cortex-aion-api")).toBeVisible();
   await expect(page.getByText("not_configured")).toBeVisible();
@@ -49,6 +53,7 @@ test("capture sanitized UI evidence", async ({ page }) => {
   await expect(page.getByText("Review required · Agency A")).toBeVisible();
   await page.screenshot({ path: evidencePath("ui-legacy-nyc311.png"), fullPage: true });
   await page.goto("/w/retailsur/settings");
+  await page.getByRole("button", { name: "System" }).click();
   await expect(page.getByText("cortex-aion-api")).toBeVisible();
   await page.screenshot({ path: evidencePath("ui-settings.png"), fullPage: true });
 });

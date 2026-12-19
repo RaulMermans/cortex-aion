@@ -62,10 +62,12 @@ export type ModuleDefinition = {
   required_capabilities: string[];
   configurable: boolean;
   always_available: boolean;
+  mandatory?: boolean;
 };
 
 export type WorkspaceModuleState = ModuleDefinition & {
   enabled: boolean;
+  mandatory: boolean;
   availability: "enabled" | "disabled" | "planned" | "unavailable";
   availability_reason: string | null;
 };
@@ -87,14 +89,139 @@ export type AgentProviderRef = {
   project_reference: string | null;
 };
 
+export type TerminologyOverrides = {
+  customer: string | null;
+  transaction: string | null;
+  location: string | null;
+  offering: string | null;
+};
+
+export type DashboardWidget = {
+  id: string;
+  type:
+    | "metric"
+    | "metric_breakdown"
+    | "quality_summary"
+    | "connection_summary"
+    | "recent_investigations"
+    | "pending_approvals";
+  metric_id: string | null;
+  title: string | null;
+};
+
+export type DashboardConfiguration = {
+  widgets: DashboardWidget[];
+};
+
 export type WorkspaceConfiguration = {
   version: number;
   enabled_modules: string[];
+  module_order: string[];
   data_provider: DataProviderRef;
   agent_provider: AgentProviderRef;
   metadata: Record<string, string>;
-  preferences: { default_landing: "overview" | "settings" };
+  preferences: { default_landing: string; density: "comfortable" | "compact" };
   enabled_actions: string[] | null;
+  terminology: TerminologyOverrides;
+  dashboard: DashboardConfiguration;
+  onboarding: { skipped_steps: string[]; dismissed: boolean };
+  template_id: string | null;
+  template_version: number | null;
+};
+
+export type ResolvedTerminology = {
+  customer: string;
+  transaction: string;
+  location: string;
+  offering: string;
+  source: Record<string, string>;
+};
+
+export type WorkspaceDisplayPreferences = {
+  default_landing: string;
+  density: "comfortable" | "compact";
+  dashboard: DashboardConfiguration;
+  source: "workspace" | "user";
+};
+
+export type WorkspaceTemplate = {
+  id: string;
+  version: number;
+  name: string;
+  description: string;
+  industry: string;
+  recommended_modules: string[];
+  terminology: TerminologyOverrides;
+  dashboard: DashboardConfiguration;
+  suggested_source_categories: string[];
+  onboarding_checklist: string[];
+  ontology_suggestions: Record<string, string>[];
+  synthetic_demo: boolean;
+};
+
+export type DashboardWidgetResult = {
+  id: string;
+  type: string;
+  title: string;
+  status: "ok" | "unavailable" | "empty" | "stale";
+  message: string | null;
+  provenance: string | null;
+  payload: Record<string, unknown>;
+};
+
+export type DashboardResponse = {
+  workspace_id: string;
+  widgets: DashboardWidgetResult[];
+  configuration_source: "workspace" | "user";
+};
+
+export type OnboardingStep = {
+  id: string;
+  title: string;
+  status: "complete" | "incomplete" | "skipped" | "blocked";
+  detail: string;
+  href: string | null;
+  essential: boolean;
+};
+
+export type OnboardingResponse = {
+  workspace_id: string;
+  ready: boolean;
+  dismissed: boolean;
+  steps: OnboardingStep[];
+};
+
+export type SavedBusinessView = {
+  id: string;
+  kind: "analytical_view" | "entity_segment";
+  name: string;
+  workspace_id: string;
+  ontology_revision_id: string;
+  uses_current_revision: boolean;
+  stale: boolean;
+  notes: string[];
+  href: string;
+};
+
+export type IntegrationHubItem = {
+  provider_type: string;
+  display_name: string;
+  supported_capabilities: string[];
+  configuration_status: string;
+  verified_connectivity: string;
+  last_verified_at: string | null;
+  workspace_connections: { id: string; name: string; status: string; enabled: boolean }[];
+  authorized_operations: string[];
+  restrictions: string[];
+  setup_requirements: string[];
+  binding_ids: string[];
+};
+
+export type IntegrationHubResponse = {
+  workspace_id: string;
+  live_integrations_enabled: boolean;
+  providers: IntegrationHubItem[];
+  extension_notes: string[];
 };
 
 export type ProviderReadiness = {
@@ -128,6 +255,8 @@ export type WorkspaceDetail = WorkspaceSummary & {
   data_provider: ProviderReadiness;
   agent_provider: ProviderReadiness;
   seed_key: string | null;
+  terminology: ResolvedTerminology;
+  user_preferences: WorkspaceDisplayPreferences;
 };
 
 export type PreferencesResponse = {

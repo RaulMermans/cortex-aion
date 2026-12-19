@@ -12,6 +12,8 @@ from app.workspaces.errors import WorkspaceError
 from app.workspaces.schemas import (
     PreferencesPatch,
     PreferencesResponse,
+    TemplateApplyRequest,
+    UserPreferencePatch,
     WorkspaceConfigurationPatch,
     WorkspaceContext,
     WorkspaceCreateRequest,
@@ -140,6 +142,41 @@ def patch_configuration(
 ) -> WorkspaceDetail:
     try:
         return service.update_configuration(workspace_id, payload)
+    except WorkspaceError as exc:
+        _raise(exc)
+        raise
+
+
+@router.get("/workspaces/{workspace_id}/preferences")
+def get_workspace_user_preferences(workspace_id: str, service: WorkspaceService = Depends(get_service)):
+    try:
+        return service.get_user_preferences(workspace_id)
+    except WorkspaceError as exc:
+        _raise(exc)
+        raise
+
+
+@router.patch("/workspaces/{workspace_id}/preferences")
+def patch_workspace_user_preferences(
+    workspace_id: str,
+    payload: UserPreferencePatch,
+    service: WorkspaceService = Depends(get_service),
+):
+    try:
+        return service.patch_user_preferences(workspace_id, payload)
+    except WorkspaceError as exc:
+        _raise(exc)
+        raise
+
+
+@router.post("/workspaces/{workspace_id}/templates/apply", response_model=WorkspaceDetail)
+def apply_workspace_template(
+    workspace_id: str,
+    payload: TemplateApplyRequest,
+    service: WorkspaceService = Depends(get_service),
+) -> WorkspaceDetail:
+    try:
+        return service.apply_template(workspace_id, payload)
     except WorkspaceError as exc:
         _raise(exc)
         raise

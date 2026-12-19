@@ -5,7 +5,7 @@ from typing import Optional
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import MembershipRecord, PreferenceRecord, WorkspaceRecord, utcnow
+from app.db.models import MembershipRecord, PreferenceRecord, WorkspaceRecord, WorkspaceUserPreferenceRecord, utcnow
 from app.workspaces.errors import DuplicateSlugError, PersistenceError, WorkspaceNotFound
 
 
@@ -99,3 +99,31 @@ class WorkspaceRepository:
         )
         for row in rows:
             row.preferred_workspace_id = None
+
+    def get_user_preferences(self, workspace_id: str, identity_id: str) -> Optional[WorkspaceUserPreferenceRecord]:
+        return self.session.scalar(
+            select(WorkspaceUserPreferenceRecord).where(
+                WorkspaceUserPreferenceRecord.workspace_id == workspace_id,
+                WorkspaceUserPreferenceRecord.identity_id == identity_id,
+            )
+        )
+
+    def set_user_preferences(
+        self,
+        workspace_id: str,
+        identity_id: str,
+        preferences: dict,
+    ) -> WorkspaceUserPreferenceRecord:
+        row = self.get_user_preferences(workspace_id, identity_id)
+        if row is None:
+            row = WorkspaceUserPreferenceRecord(
+                workspace_id=workspace_id,
+                identity_id=identity_id,
+                preferences_json=preferences,
+            )
+            self.session.add(row)
+        else:
+            row.preferences_json = preferences
+            row.updated_at = utcnow()
+        self.session.flush()
+        return row

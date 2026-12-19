@@ -24,8 +24,9 @@ Prefer a small, meaningful suite over repetitive tests. Cover critical behaviour
 | Aion Agent | `tests/test_agent.py`, `tests/test_foundry_provider.py` | Ownership, tools, citations, Foundry continuation, budgets, production harness lockout |
 | Integrations | `tests/test_integrations.py` | Connection lifecycle, discovery isolation, semantic SQL safety, labelled ADF fixtures, 09B toolset regression |
 | Governance | `tests/test_governance.py` | Proposal lifecycle, deny-by-default policy, isolation, approval integrity, blocked external execute, audit |
+| Customization | `tests/test_customization.py` | Configuration compatibility, templates, mandatory modules, dashboard isolation, integration/governance preservation |
 | Frontend static | `apps/web` npm scripts | lint, typecheck, production build |
-| Smoke / e2e | `apps/web/e2e` | Workspaces, Data Hub, Connections, Ontology, Intelligence, Entity Explorer, Data Operations, Investigations, Aion, Governance journeys |
+| Smoke / e2e | `apps/web/e2e` | Workspaces, Data Hub, Connections, Ontology, Intelligence, Entity Explorer, Data Operations, Investigations, Aion, Governance, Customization journeys |
 
 Tests use isolated temporary SQLite files. CI verifies Alembic upgrade/downgrade/upgrade.
 

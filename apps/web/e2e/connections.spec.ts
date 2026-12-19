@@ -10,6 +10,7 @@ function evidencePath(name: string) {
 
 test("connection verification states and governed disabling", async ({ page }) => {
   await page.goto("/w/horizon-hospitality/data/connections");
+  await expect(page.getByRole("heading", { name: "Integration Hub" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Connections" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Horizon synthetic catalog" })).toBeVisible();
   await page.getByRole("link", { name: "Horizon synthetic catalog" }).click();
