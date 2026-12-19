@@ -12,7 +12,7 @@ Sprint 11A — Enterprise Customization, Workspace Templates & Integration Hub; 
 - First ontology bootstrap is concurrency-safe so Overview, dashboard and onboarding can load together.
 
 ## Remaining
-- Inspect remote GitHub CI on the Sprint 11A pull request.
+- Sprint 11A pull request remains open pending explicit merge authorization.
 - Operator: Azure IAM + env bindings + `CORTEX_LIVE_INTEGRATIONS=1`, then verify one Databricks/ADLS/ADF/UC read in the app.
 - Operator: Foundry portal tools and live tool-backed turn (Sprint 09B leftover).
 - Frontend OAuth denial, persistent storage, public demo (Sprint 12).

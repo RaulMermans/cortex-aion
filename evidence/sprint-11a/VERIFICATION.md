@@ -28,4 +28,11 @@ cd apps/web && npm run test:e2e
 - `ui-horizon-overview.png` — Horizon synthetic dashboard without Commerce
 - `ui-integration-hub.png` — Integration Hub with observed connection state
 
-Remote GitHub CI is inspected separately after the pull request is opened.
+## Remote CI
+
+Inspected on commit `1bb7506`:
+
+- `ci` pull-request run 50475103655: backend pytest 114 passed; frontend lint/typecheck/build succeeded; Playwright 35 passed
+- `ci` push run 50475089987: backend, frontend, smoke succeeded
+- `api-container` run 50475103631: build-smoke succeeded; publish/deploy skipped
+- `web-container` run 50475103604: build-smoke succeeded; publish skipped

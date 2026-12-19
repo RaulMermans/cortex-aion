@@ -39,6 +39,15 @@ Local identity remains process-configured (`CORTEX_LOCAL_IDENTITY_ID`). Workspac
 | Playwright | 35 passed (including 2 Sprint 11A journeys) |
 | lint, typecheck, production build | passed |
 
+Remote GitHub CI on commit `1bb7506` was inspected:
+
+| Workflow | Run | Result |
+|---|---|---|
+| `ci` (pull request) | [50475103655](https://github.com/RaulMermans/cortex-aion/actions/runs/50475103655) | backend, frontend, smoke succeeded; pytest 114 passed; Playwright 35 passed |
+| `ci` (push) | [50475089987](https://github.com/RaulMermans/cortex-aion/actions/runs/50475089987) | backend, frontend, smoke succeeded |
+| `api-container` | [50475103631](https://github.com/RaulMermans/cortex-aion/actions/runs/50475103631) | build-smoke succeeded; publish and deploy skipped |
+| `web-container` | [50475103604](https://github.com/RaulMermans/cortex-aion/actions/runs/50475103604) | build-smoke succeeded; publish skipped |
+
 Evidence: `evidence/sprint-11a/`.
 
 ## Known limitations
