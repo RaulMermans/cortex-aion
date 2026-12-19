@@ -34,9 +34,16 @@ Inspiration (not clones): Palantir Foundry (ontology and operational data), Atti
 - RetailSur historical lakehouse execution in Databricks (documented aggregates only).
 - NYC 311 ADF Bronze/Silver/Quarantine pipeline (v0.1).
 
+## Implemented workflows (Sprint 11A)
+
+- Configure workspace modules, terminology, landing page and Overview widgets without code changes.
+- Create a workspace from a blank, retail or hospitality template.
+- Follow onboarding from persisted connections, datasets, ontology and views.
+- Inspect supported integrations and observed verification state in the Integration Hub.
+
 ## Planned (later sprints)
 
-Foundry-backed agent chat, action governance, extensibility, release hardening, Azure public demo (Sprint 12 planning).
+Product-wide visual redesign (Sprint 11B), release hardening and Azure public demo (Sprint 12 planning). Live Foundry and Azure acceptance remain operator-side.
 
 ## Out of product scope (Track A/B or never in core)
 

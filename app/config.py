@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from typing import Optional
 
-APP_VERSION = "0.8.4"
+APP_VERSION = "0.9.0"
 ALLOWED_MODES = ("demo", "azure")
 ALLOWED_AUTH = ("cli", "managed_identity")
 PRODUCTION_LIKE_ENVIRONMENTS = frozenset({"production", "prod", "cloud", "container"})

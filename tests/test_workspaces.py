@@ -119,7 +119,7 @@ def test_configuration_validation_and_module_registry():
         )
         assert patched.status_code == 200
         enabled = {item["id"] for item in patched.json()["modules"] if item["enabled"]}
-        assert enabled == {"overview", "customers", "settings"}
+        assert enabled == {"overview", "customers", "investigations", "automations", "approvals", "settings"}
 
 
 def test_unknown_workspace_does_not_substitute_another():

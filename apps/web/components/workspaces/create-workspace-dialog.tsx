@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError, fetchJson, sendJson } from "@/lib/api";
 import { slugify, TEMPLATE_PRESETS, workspaceHref } from "@/lib/modules";
-import type { ModuleDefinition, WorkspaceDetail } from "@/lib/types";
+import type { ModuleDefinition, WorkspaceDetail, WorkspaceTemplate } from "@/lib/types";
+import { fetchTemplates } from "@/lib/customization";
 import { Button } from "@/components/ui/button";
 
 const ICONS = ["building", "store", "hotel", "briefcase", "layers", "spark"] as const;
@@ -31,6 +32,7 @@ export function CreateWorkspaceDialog({
   const [accent, setAccent] = useState("#0f766e");
   const [modules, setModules] = useState<string[]>(TEMPLATE_PRESETS.general.modules);
   const [catalog, setCatalog] = useState<ModuleDefinition[]>([]);
+  const [templates, setTemplates] = useState<WorkspaceTemplate[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -41,6 +43,7 @@ export function CreateWorkspaceDialog({
     void fetchJson<{ modules: ModuleDefinition[] }>("/api/v1/modules").then((body) => {
       setCatalog(body.modules);
     });
+    void fetchTemplates().then((body) => setTemplates(body.templates)).catch(() => setTemplates([]));
   }, [open]);
 
   useEffect(() => {
@@ -51,7 +54,22 @@ export function CreateWorkspaceDialog({
     const preset = TEMPLATE_PRESETS[template];
     setIndustry(preset.industry);
     if (template === "retail") {
-      setModules(catalog.map((item) => item.id));
+      setModules(catalog.length ? catalog.map((item) => item.id) : [
+        "overview",
+        "intelligence",
+        "customers",
+        "commerce",
+        "investigations",
+        "data.hub",
+        "data.connections",
+        "data.ontology",
+        "data.pipelines",
+        "data.quality",
+        "agent",
+        "automations",
+        "approvals",
+        "settings",
+      ]);
     } else {
       setModules(preset.modules);
     }
@@ -70,7 +88,7 @@ export function CreateWorkspaceDialog({
         slug,
         industry,
         description: description || undefined,
-        kind: template === "hospitality" ? "synthetic" : "general",
+        kind: "general",
         template,
         visual: { icon, accent_color: accent, short_label: name.slice(0, 2).toUpperCase() },
         enabled_modules: modules,
@@ -167,12 +185,23 @@ export function CreateWorkspaceDialog({
         ) : null}
         {step === 2 ? (
           <ul className="mt-4 space-y-2">
-            {Object.entries(TEMPLATE_PRESETS).map(([id, preset]) => (
-              <li key={id}>
+            {(templates.length
+              ? templates.map((item) => ({
+                  id: item.id,
+                  label: item.id === "blank" ? "Blank workspace" : item.id === "general" ? "General business" : item.name,
+                  description: item.description,
+                }))
+              : Object.entries(TEMPLATE_PRESETS).map(([id, preset]) => ({
+                  id,
+                  label: preset.label,
+                  description: preset.description,
+                }))
+            ).map((preset) => (
+              <li key={preset.id}>
                 <button
                   type="button"
-                  onClick={() => setTemplate(id as keyof typeof TEMPLATE_PRESETS)}
-                  className={`w-full rounded-md border px-3 py-3 text-left ${template === id ? "border-[var(--accent)] bg-[var(--accent-bg)]" : "border-[var(--border)]"}`}
+                  onClick={() => setTemplate(preset.id as keyof typeof TEMPLATE_PRESETS)}
+                  className={`w-full rounded-md border px-3 py-3 text-left ${template === preset.id ? "border-[var(--accent)] bg-[var(--accent-bg)]" : "border-[var(--border)]"}`}
                 >
                   <span className="font-medium">{preset.label}</span>
                   <span className="mt-1 block text-sm text-[var(--muted)]">{preset.description}</span>
@@ -223,7 +252,11 @@ export function CreateWorkspaceDialog({
             </div>
             <div>
               <dt className="text-[var(--muted)]">Modules</dt>
-              <dd className="mt-1 text-[var(--muted)]">{modules.join(", ")}</dd>
+              <dd className="mt-1 text-[var(--muted)]">
+                {modules
+                  .map((id) => catalog.find((item) => item.id === id)?.display_name ?? id)
+                  .join(", ")}
+              </dd>
             </div>
           </dl>
         ) : null}

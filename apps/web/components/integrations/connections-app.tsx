@@ -23,7 +23,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
-import type { BindingSummary, ConnectionDetail, ConnectionSummary, IntegrationAsset } from "@/lib/types";
+import type { BindingSummary, ConnectionDetail, ConnectionSummary, IntegrationAsset, IntegrationHubItem } from "@/lib/types";
+import { fetchIntegrationHub } from "@/lib/customization";
 
 export function ConnectionsApp({ route }: { route: string }) {
   const rest = route.replace(/^data\/connections\/?/, "");
@@ -41,12 +42,16 @@ function ConnectionsTable() {
   const [provider, setProvider] = useState("all");
   const [status, setStatus] = useState("all");
   const [error, setError] = useState<string | null>(null);
+  const [hub, setHub] = useState<IntegrationHubItem[]>([]);
 
   useEffect(() => {
     if (!workspace) return;
     fetchConnections(workspace.id, search)
       .then((payload) => setConnections(payload.connections))
       .catch((err: unknown) => setError(err instanceof ApiError ? err.message : "Unable to load connections."));
+    fetchIntegrationHub(workspace.id)
+      .then((payload) => setHub(payload.providers))
+      .catch(() => setHub([]));
   }, [search, workspace]);
 
   const filtered = useMemo(
@@ -66,7 +71,8 @@ function ConnectionsTable() {
     <div className="space-y-5">
       <AgentScreenSync module="data.connections" />
       <PageHeader
-        title="Connections"
+        title="Integration Hub"
+        description="Supported providers, observed connectivity and workspace connections. Status is never inferred from configuration alone."
         actions={
           <div className="flex items-center gap-2">
             <Link href={workspaceHref(workspace.slug, "automations")} className="text-sm text-[var(--muted)] hover:underline">
@@ -80,6 +86,43 @@ function ConnectionsTable() {
           </div>
         }
       />
+      <div className="overflow-x-auto rounded-md border border-[var(--border)]">
+        <table className="w-full min-w-[720px] text-left text-sm">
+          <thead className="border-b border-[var(--border)] text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
+            <tr>
+              {["Provider", "Capabilities", "Configuration", "Verified", "Last verification", "Workspace"].map((heading) => (
+                <th key={heading} className="px-3 py-2 font-medium">
+                  {heading}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {hub.map((item) => (
+              <tr key={item.provider_type} className="border-t border-[var(--border)]">
+                <td className="px-3 py-2">
+                  <p className="font-medium">{item.display_name}</p>
+                  <p className="text-xs text-[var(--muted)]">{item.restrictions[0]}</p>
+                </td>
+                <td className="px-3 py-2 text-[var(--muted)]">{item.supported_capabilities.join(", ")}</td>
+                <td className="px-3 py-2">{item.configuration_status.replaceAll("_", " ")}</td>
+                <td className="px-3 py-2">{item.verified_connectivity.replaceAll("_", " ")}</td>
+                <td className="px-3 py-2 text-[var(--muted)]">
+                  {item.last_verified_at ? item.last_verified_at.slice(0, 16).replace("T", " ") : "Never"}
+                </td>
+                <td className="px-3 py-2 text-[var(--muted)]">
+                  {item.workspace_connections.length
+                    ? item.workspace_connections.map((connection) => connection.name).join(", ")
+                    : item.configuration_status === "not_configured"
+                      ? item.setup_requirements[0]
+                      : "No workspace connection"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <h2 className="text-sm font-semibold">Connections</h2>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col text-xs text-[var(--muted)]">
           Search

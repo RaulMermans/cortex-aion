@@ -29,6 +29,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { resolvedTheme, setTheme } = useTheme();
   const { state, status } = useWorkspaceContext();
   const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const apply = () => {
+      if (media.matches) setCollapsed(true);
+    };
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, []);
   const [commandOpen, setCommandOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelWidth, setPanelWidth] = useState(320);
@@ -66,7 +76,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const accent = workspace?.accent_color ?? "#0f766e";
 
   return (
-    <div className="flex min-h-screen bg-[var(--bg)] text-[var(--text)]" style={{ ["--accent" as string]: accent }}>
+    <div className="flex min-h-screen overflow-x-hidden bg-[var(--bg)] text-[var(--text)]" style={{ ["--accent" as string]: accent }}>
       <aside
         className={cn(
           "sticky top-0 flex h-screen shrink-0 flex-col border-r border-[var(--border)] bg-[var(--surface)]",
@@ -115,7 +125,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           <>
                             <span className="flex-1 truncate">{item.display_name}</span>
                             {item.implementation_status !== "implemented" ? (
-                              <span className="text-[10px] text-[var(--muted)]">soon</span>
+                              <span className="text-[10px] text-[var(--muted)]" aria-hidden>
+                                soon
+                              </span>
                             ) : null}
                           </>
                         ) : null}

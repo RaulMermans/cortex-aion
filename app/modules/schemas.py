@@ -19,6 +19,7 @@ class ModuleDefinition(BaseModel):
     required_capabilities: list[str] = Field(default_factory=list)
     configurable: bool = True
     always_available: bool = False
+    mandatory: bool = False
 
 
 class ModuleCatalogResponse(BaseModel):
@@ -36,5 +37,6 @@ class WorkspaceModuleState(BaseModel):
     enabled: bool
     configurable: bool
     always_available: bool
+    mandatory: bool = False
     availability: Literal["enabled", "disabled", "planned", "unavailable"]
     availability_reason: Optional[str] = None

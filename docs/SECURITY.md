@@ -109,6 +109,15 @@ Local development still has no production authentication.
 - Local identity is still process-configured. This is not production-grade multi-user authorization.
 - No flag enables production Azure mutation from this application.
 
+## Customization controls (Sprint 11A)
+
+- Configuration patches are schema-validated. Unknown modules, widget types, injected routes and components are rejected.
+- Mandatory modules cannot be removed. Module visibility is not an authorization mechanism.
+- Template application requires confirmation and cannot publish ontology, create datasets, provision cloud resources or change operator bindings.
+- Dashboard widgets execute only through existing workspace services. Unavailable data is not replaced with zeros.
+- Integration Hub never returns secrets. Live provider flags and Sprint 10 approval rules stay in force.
+- Local identity remains process-configured. This is not production-grade multi-user authorization.
+
 ## Workspace isolation
 
 Implemented for local development only. Isolation tests prove configuration and authorization boundaries in-process. They do **not** establish production-grade multi-tenant security.
