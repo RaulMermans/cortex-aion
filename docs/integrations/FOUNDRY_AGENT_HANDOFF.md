@@ -43,7 +43,7 @@ Streaming is not finalized until Foundry's native event model is known.
 - Project endpoint and agent identity.
 - Authentication (Entra / managed identity / Foundry-native).
 - Invocation API and conversation-state mapping.
-- Portal registration of the generated function tools (or inline request tools).
+- Register generated function tools in an agent version using Foundry SDK or REST (operator-owned).
 - Explicit version pinning of the named agent (SDK resolves the latest named version).
 - Foundry-native streaming events.
 - Paid Foundry evaluation jobs.
@@ -61,7 +61,7 @@ A stored project label is not connectivity.
 
 ## 09B first handshake — existing prompt agent
 
-The application can opt in to an existing named prompt agent using the Azure AI Projects 2.x SDK. The agent remains authored in the Foundry portal; the application does not create, publish, overwrite or deploy it. Follow the [Microsoft prompt agent quickstart](https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/prompt-agent).
+The application can opt in to an existing named prompt agent using the Azure AI Projects 2.x SDK. The agent remains operator-authored in Foundry; the application does not create, publish, overwrite or deploy it. Follow the [Microsoft prompt agent quickstart](https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/prompt-agent).
 
 1. Install requirements-app.txt; authenticate using Azure CLI on the development machine.
 2. Copy the project endpoint from Foundry's Home page. Set the following in the backend process environment (do not commit actual values):
@@ -85,8 +85,8 @@ INTEGRATION HANDOFF
 Service: Microsoft Foundry prompt agent + Cortex Aion read-only tools
 Current implementation: Azure AI Projects 2.x agent-scoped Responses client;
   bounded function-call continuation with call_id correlation
-Required agent or Azure configuration: register generated function tools on the
-  existing named prompt agent, or enable request-inline tools
+Required agent or Azure configuration: register generated function tools in a
+  version of the existing named prompt agent via Foundry SDK or REST
 Required tool definitions: azure/foundry/tools.readonly.json
   (python -m scripts.export_foundry_tools). strict must be false
 Authentication method: Azure CLI locally; system-assigned managed identity in Azure
@@ -96,21 +96,25 @@ Environment variable names:
   FOUNDRY_PROJECT_ENDPOINT
   FOUNDRY_AGENT_NAME
   CORTEX_FOUNDRY_TOOLS_ENABLED
-  CORTEX_FOUNDRY_INLINE_TOOLS (optional)
+  CORTEX_FOUNDRY_INLINE_TOOLS=0 (legacy setting; named-agent runtime never sends inline tools)
   CORTEX_FOUNDRY_TOOLSET=core|all
   CORTEX_AGENT_MAX_TOOL_CALLS / CORTEX_AGENT_MAX_CONTINUATION_ROUNDS /
   CORTEX_AGENT_MAX_TURN_SECONDS / CORTEX_AGENT_MAX_RESPONSE_TOKENS
 Expected verification procedure:
-  1. Keep CORTEX_FOUNDRY_TOOLS_ENABLED unset until portal tools (or inline) are ready.
-  2. Register the core toolset on the portal agent (do not publish from Git).
+  1. Keep CORTEX_FOUNDRY_TOOLS_ENABLED unset until agent-version tools are registered.
+  2. Register the core toolset via Foundry SDK or REST (do not publish from Git).
   3. Set CORTEX_FOUNDRY_TOOLS_ENABLED=1 on the API process only.
   4. Horizon: "How many booking records do we have?" → query_metric → 40, synthetic provenance.
   5. RetailSur: October completeness → investigation evidence, 30/40 coverage, historical.
   6. python -m scripts.eval_foundry_agent (operator-invoked; consumes tokens).
 Cost considerations: each continuation round is a billed Responses call; budgets cap rounds.
-Remaining blockers: portal tool registration; live verification; live Databricks serving (09C adapters implemented, live read pending).
+Remaining blockers: operator tool registration and end-to-end live verification; live Databricks serving (09C adapters implemented, live read pending).
 ```
 
 Rollback: unset `CORTEX_FOUNDRY_TOOLS_ENABLED`. Text-only Foundry turns remain available. Unset `CORTEX_FOUNDRY_ENABLED` to stop invocation.
 
 Software implementation: complete. Offline verification: complete. Azure configuration: pending. Live integration: not verified in this sprint.
+
+## Named-agent Responses compatibility
+
+Live Azure acceptance identified HTTP 400 when request-level tools are sent with a named agent, and when message input items omit explicit types. The bridge sends typed message/input_text items and uses the native conversation for function outputs without supplying previous_response_id. Tool definitions belong to the Foundry agent version; the application still enforces the active allowlist and budgets. Operator validation of a complete tool-backed turn is required.

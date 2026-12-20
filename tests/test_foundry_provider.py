@@ -71,8 +71,22 @@ def test_function_call_continuation_correlates_call_id(monkeypatch):
     )
     assert result.status == "completed"
     assert executed == [("query_metric", {"metric_id": "m1"})]
+    initial = client.responses.create.call_args_list[0].kwargs
+    assert initial["conversation"] == "conv_demo"
+    assert "tools" not in initial  # named agents reject request-level tools
+    assert initial["input"][0]["type"] == "message"
+    assert initial["input"][0]["role"] == "developer"
+    assert initial["input"][0]["content"][0]["type"] == "input_text"
+    assert "horizon" in initial["input"][0]["content"][0]["text"]
+    assert initial["input"][1] == {
+        "type": "message",
+        "role": "user",
+        "content": [{"type": "input_text", "text": "How many bookings?"}],
+    }
     continuation = client.responses.create.call_args_list[1].kwargs
-    assert continuation["previous_response_id"] == "resp_1"
+    assert continuation["conversation"] == "conv_demo"
+    assert "previous_response_id" not in continuation
+    assert "tools" not in continuation
     assert continuation["input"][0]["call_id"] == "call_abc"
     assert continuation["input"][0]["type"] == "function_call_output"
     assert "40" in continuation["input"][0]["output"]

@@ -146,8 +146,8 @@ class FoundryAgentProvider(AgentProvider):
             "input": self._input(request),
             "max_output_tokens": self.settings.agent_max_response_tokens,
         }
-        if self.settings.foundry_tools_enabled and self.settings.foundry_inline_tools:
-            payload["tools"] = foundry_function_tools(self.settings.foundry_toolset)
+        # A named Foundry agent owns its versioned tool definitions. Its endpoint
+        # rejects a request-level "tools" field (even if legacy inline config is set).
         return payload
 
     def _input(self, request: AgentTurnRequest) -> Any:
@@ -155,8 +155,16 @@ class FoundryAgentProvider(AgentProvider):
             return request.user_message
         context = self._bounded_context(request.context)
         return [
-            {"role": "developer", "content": context},
-            {"role": "user", "content": request.user_message},
+            {
+                "type": "message",
+                "role": "developer",
+                "content": [{"type": "input_text", "text": context}],
+            },
+            {
+                "type": "message",
+                "role": "user",
+                "content": [{"type": "input_text", "text": request.user_message}],
+            },
         ]
 
     def _bounded_context(self, context: dict[str, Any]) -> str:
@@ -328,7 +336,8 @@ class FoundryAgentProvider(AgentProvider):
                 )
             continuation = self._request_payload(request)
             continuation["input"] = outputs
-            continuation["previous_response_id"] = getattr(response, "id", None)
+            # The native conversation already contains the function calls. Submit
+            # their outputs to that same conversation, without response-id chaining.
             response = client.responses.create(**continuation, conversation=reference, timeout=max(1.0, deadline - time.monotonic()))
         if getattr(response, "status", None) != "completed" or not getattr(response, "output_text", None):
             return self._fail(
