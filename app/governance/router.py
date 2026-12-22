@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.config import load_settings
 from app.datasets.service import DatasetService
-from app.db.session import session_dependency
+from app.db.session import SessionDep
 from app.entities.service import EntityService
 from app.governance.schemas import ProposalCreateRequest, ProposalDecisionRequest, ProposalPatchRequest
 from app.governance.service import GovernanceService
@@ -28,7 +28,7 @@ def get_identity() -> LocalIdentity:
 
 
 def get_service(
-    session: Session = Depends(session_dependency),
+    session: Session = SessionDep,
     identity: LocalIdentity = Depends(get_identity),
 ) -> GovernanceService:
     settings = load_settings()

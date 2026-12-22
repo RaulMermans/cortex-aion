@@ -1,7 +1,13 @@
 # Scratchpad
 
 ## Current sprint
-Sprint 11B — Product Design, Enterprise UX & Visual Consolidation; **offline complete**. Live Azure / Foundry execution remains operator-side. Sprint 12 not started.
+Sprint 12A — Security, Persistence & Reliability; **software complete offline, Azure activation pending**. Pull request open; do not merge without explicit authorization (main deploys to Azure). Sprint 12B not started.
+
+## Sprint 12A handoff
+- Findings: `docs/SECURITY_RELIABILITY_ASSESSMENT.md`. Report: `docs/sprints/SPRINT_12A_COMPLETION_REPORT.md`. Recovery: `docs/integrations/PERSISTENCE_RECOVERY.md`.
+- PostgreSQL plus a mounted dataset folder is the durable topology (ADR-018). SQLite stays the local default and is refused on network filesystems.
+- Any `CORTEX_ENV` other than local, development, dev or test counts as deployed. Unsafe settings stop startup: review the pre-merge list in the runbook first.
+- Until the operator provisions PostgreSQL, the deployed API still runs on ephemeral SQLite and `/api/v1/health/ready` reports `degraded`.
 
 ## Decisions
 - Product chrome uses the mark palette (charcoal, silver, `#f84800`). Light theme uses a deeper orange (`#c43200`) for AA contrast on buttons.
@@ -12,8 +18,8 @@ Sprint 11B — Product Design, Enterprise UX & Visual Consolidation; **offline c
 ## Remaining
 - Operator: Azure IAM + env bindings + `CORTEX_LIVE_INTEGRATIONS=1`, then verify one Databricks/ADLS/ADF/UC read in the app.
 - Operator: Foundry portal tools and live tool-backed turn (Sprint 09B leftover).
-- Frontend OAuth denial, persistent storage, public demo (Sprint 12).
-- Sprint 11B pull request remains open pending explicit merge authorization.
+- Operator: provision durable state and run the recovery drill (Sprint 12A handoff). Public demo is Sprint 12D.
+- 12B: ADF bindings authorize the factory name but runs are filtered by pipeline name, so live runs never appear.
 
 ## Blockers
 UAX directory prevents manual Entra application registration. No public ingress or live enterprise data until a verified user authorization boundary exists. Live Azure data verification remains operator-side.

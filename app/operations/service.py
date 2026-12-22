@@ -64,7 +64,7 @@ from app.operations.schemas import (
     TopologyEdge,
     TopologyNode,
 )
-from app.workspaces.errors import WorkspaceForbidden
+from app.workspaces.errors import ArchivedWorkspaceError, WorkspaceForbidden
 from app.workspaces.service import WorkspaceService
 from app.security.local_identity import ROLE_RANK
 
@@ -288,7 +288,7 @@ class OperationsService:
                 )
             )
         for dataset in datasets:
-            current = self.session.get(DatasetVersionRecord, dataset.current_version_id) if dataset.current_version_id else None
+            current = self.datasets.repo.get_version(workspace.id, dataset.id, dataset.current_version_id) if dataset.current_version_id else None
             add_node(
                 LineageNode(
                     id=f"dataset:{dataset.id}",
@@ -801,7 +801,7 @@ class OperationsService:
         results: list[FreshnessStatus] = []
         for dataset in datasets:
             policy = policies.get(dataset.id)
-            version = self.session.get(DatasetVersionRecord, dataset.current_version_id) if dataset.current_version_id else None
+            version = self.datasets.repo.get_version(workspace.id, dataset.id, dataset.current_version_id) if dataset.current_version_id else None
             if policy is None or not policy.enabled:
                 results.append(
                     FreshnessStatus(
@@ -902,7 +902,7 @@ class OperationsService:
             )
         )
         for dataset in datasets:
-            version = self.session.get(DatasetVersionRecord, dataset.current_version_id) if dataset.current_version_id else None
+            version = self.datasets.repo.get_version(workspace.id, dataset.id, dataset.current_version_id) if dataset.current_version_id else None
             if version and version.availability == "missing_local_file":
                 derived.append(
                     self._alert(
@@ -1064,7 +1064,7 @@ class OperationsService:
                 configuration_status="configured",
                 connectivity="verified",
                 provenance="locally_observed",
-                notes="SQLite application state. Not the enterprise lakehouse.",
+                notes="Application state database. Not the enterprise lakehouse.",
             ),
             ProviderHealthItem(
                 id="local.analytical_execution",
@@ -1382,6 +1382,8 @@ class OperationsService:
         workspace = self.workspaces.get(workspace_id)
         if ROLE_RANK.get(workspace.role or "viewer", 0) < ROLE_RANK["editor"]:
             raise WorkspaceForbidden("Viewers cannot change operational configuration.")
+        if workspace.status == "archived":
+            raise ArchivedWorkspaceError("Archived workspaces cannot be modified until restored.")
         return workspace
 
     def _reject_secrets(self, payload: dict[str, Any]) -> None:

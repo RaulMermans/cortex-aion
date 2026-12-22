@@ -33,7 +33,7 @@ python scripts/migrate.py
 - Settings customization: `/w/{slug}/settings`
 - Integration Hub: `/w/{slug}/data/connections`
 - Templates: `GET /api/v1/templates`
-- Optional labelled harness: `CORTEX_AGENT_HARNESS=1` (never a Foundry fallback; ignored in container/production)
+- Optional labelled harness: `CORTEX_AGENT_HARNESS=1` (never a Foundry fallback; a deployed environment refuses to start with it)
 - Optional Foundry tools: `CORTEX_FOUNDRY_TOOLS_ENABLED=1` after portal registration (see Foundry handoff)
 
 Separate processes:

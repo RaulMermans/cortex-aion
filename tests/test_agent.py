@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
@@ -321,7 +322,7 @@ def test_configured_foundry_turn_persists_response(monkeypatch):
     monkeypatch.setenv("FOUNDRY_AGENT_NAME", "example-agent")
     calls = []
 
-    def fake_turn(self, request, execute_tool=None):
+    def fake_turn(self, request, execute_tool=None, emit_event=None):
         calls.append(request)
         return AgentTurnOutcome(status="completed", assistant_content="Provider response", external_conversation_ref="conv_demo")
 
@@ -351,7 +352,7 @@ def test_foundry_tools_authorized_context_and_citations(monkeypatch):
     monkeypatch.setenv("FOUNDRY_PROJECT_ENDPOINT", "https://example.services.ai.azure.com/api/projects/demo")
     monkeypatch.setenv("FOUNDRY_AGENT_NAME", "example-agent")
 
-    def fake_turn(self, request, execute_tool=None):
+    def fake_turn(self, request, execute_tool=None, emit_event=None):
         assert request.context["workspace"]["workspace_slug"] == "horizon-hospitality"
         assert request.context["control"]["actor_identity"]
         result = execute_tool("query_metric", {"metric_id": request.context["resource"]["selected_resource_reference"]})
@@ -414,6 +415,9 @@ def test_preflight_security_harness_pagination_and_version_integrity(monkeypatch
         assert huge.status_code == 422
     monkeypatch.setenv("CORTEX_ENV", "container")
     monkeypatch.setenv("CORTEX_AGENT_HARNESS", "1")
+    with pytest.raises(ValueError, match="CORTEX_AGENT_HARNESS"), TestClient(app):
+        pass
+    monkeypatch.delenv("CORTEX_AGENT_HARNESS")
     with TestClient(app) as client:
         horizon = _ws(client, HORIZON_SLUG)
         status = client.get(f"/api/v1/workspaces/{horizon['id']}/agent/status").json()

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import io
+import logging
 import re
 from typing import Any, Optional
 from uuid import uuid4
@@ -39,12 +40,15 @@ from app.intelligence.schemas import (
     ViewPatchRequest,
     ViewWriteRequest,
 )
+from app.limits import LimitExceeded, expensive
+from app.observability import log_event
 from app.ontology.models import NUMERIC_SEMANTIC
 from app.ontology.service import OntologyService, _slugify
 from app.ontology.validation import filter_operator_compatible
 from app.security.local_identity import ROLE_RANK
 from app.workspaces.errors import ArchivedWorkspaceError, WorkspaceForbidden
 
+logger = logging.getLogger("cortex.intelligence")
 FORMULA_PREFIX = ("=", "+", "-", "@", "\t", "\r")
 
 
@@ -68,14 +72,21 @@ class IntelligenceService:
         if self.settings.auth != "managed_identity" or not self.settings.retailsur_storage_account:
             return live_gold.unavailable("not_configured", "Managed Identity and a storage account are required.")
         try:
-            return live_gold.read_azure_gold(
-                self.settings.retailsur_storage_account,
-                max_rows=min(self.settings.max_tabular_rows, live_gold.MAX_ROWS),
-            )
+            with expensive("live_gold", self.settings):
+                result = live_gold.read_azure_gold(
+                    self.settings.retailsur_storage_account,
+                    max_rows=min(self.settings.max_tabular_rows, live_gold.MAX_ROWS),
+                )
+            log_event(logger, "live_gold_read", outcome=result["status"], delta_version=result["delta_version"])
+            return result
+        except LimitExceeded as exc:
+            return live_gold.unavailable("unavailable", exc.message)
         except live_gold.LiveGoldUnavailable as exc:
+            log_event(logger, "live_gold_read", level=logging.WARNING, outcome="refused")
             return live_gold.unavailable("unavailable", str(exc))
-        except Exception:
+        except Exception as exc:
             # SDK exceptions can contain endpoints and credentials. Do not expose them.
+            log_event(logger, "live_gold_read", level=logging.WARNING, outcome="failed", error=type(exc).__name__)
             return live_gold.unavailable("unavailable", "Live Delta query failed. Check identity, permissions and table compatibility.")
 
     def list_metrics(self, workspace_id: str, revision_id: str | None = None) -> list[PublishedMetric]:
@@ -281,6 +292,7 @@ class IntelligenceService:
             base.status = "provider_unavailable"
             base.message = provider_reason
             return base
+        properties = {item["id"]: item for item in entity.get("properties") or []}
         if version.storage_kind == "connection_asset":
             return self._query_connection_asset(
                 workspace, base, query, metric, entity, properties, version, context, for_agent=for_agent
@@ -295,7 +307,6 @@ class IntelligenceService:
             base.source_row_count = len(records)
             base.message = "Dataset exceeds the bounded local analytics row limit."
             return base
-        properties = {item["id"]: item for item in entity.get("properties") or []}
         resolved_filters, error = self._resolve_filters(metric, query, properties)
         if error:
             base.status = error[0]  # type: ignore[assignment]
@@ -922,7 +933,7 @@ class IntelligenceService:
             return base
         try:
             data = integrations.execute_published_metric(workspace.id, version.dataset_id, version.id, spec)
-        except IntegrationError as exc:
+        except (IntegrationError, LimitExceeded) as exc:
             base.status = "provider_unavailable"
             base.message = exc.message
             return base
@@ -930,7 +941,10 @@ class IntelligenceService:
             base.status = "provider_unavailable"
             base.message = "No authorized connection backs this dataset."
             return base
-        aggregation = metric["aggregation"]
+        if "matching_row_count" not in data:
+            base.status = "provider_unavailable"
+            base.message = "The connection did not return a usable result for this metric."
+            return base
         value = data.get("value")
         base.source_row_count = int(data.get("source_row_count") or 0)
         base.matching_row_count = int(data.get("matching_row_count") or 0)
@@ -948,7 +962,6 @@ class IntelligenceService:
         base.warnings = ["Executed through an authorized connection adapter. Published metric revision is unchanged."]
         if data.get("provenance") == "synthetic_demo":
             base.warnings.append("Result is labelled synthetic. It is not live Azure data.")
-        _ = entity, aggregation
         return base
 
     def _member(self, workspace_id: str):

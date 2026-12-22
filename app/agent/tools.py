@@ -234,7 +234,7 @@ class ToolDispatcher:
             result.limitations = ["Tool result exceeded the configured size limit."]
         return result
 
-    def _failed(self, name: str, code: str, detail: str, *, status: str = "failed") -> ToolResult:
+    def failed(self, name: str, code: str, detail: str, *, status: str = "failed") -> ToolResult:
         return ToolResult(
             tool_name=name,
             execution_id=str(uuid4()),
@@ -520,7 +520,7 @@ class ToolDispatcher:
             try:
                 version_row = self.service.datasets.repo.get_version(workspace_id, dataset.id, requested)
             except VersionNotFound:
-                return self._failed(
+                return self.failed(
                     "inspect_dataset",
                     "dataset_version_not_found",
                     "The requested dataset version is missing or unauthorized. The current version was not substituted.",

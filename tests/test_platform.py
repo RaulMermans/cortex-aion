@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -65,10 +66,8 @@ def test_v1_investigation_matches_legacy(monkeypatch):
 
 def test_invalid_mode_on_status(monkeypatch):
     monkeypatch.setenv("CORTEX_MODE", "prod")
-    with TestClient(app) as client:
-        response = client.get("/api/v1/system/status")
-        assert response.status_code == 500
-        assert "demo or azure" in response.json()["detail"]
+    with pytest.raises(ValueError, match="demo or azure"), TestClient(app):
+        pass
 
 
 def test_azure_mode_failure_never_returns_demo(monkeypatch):

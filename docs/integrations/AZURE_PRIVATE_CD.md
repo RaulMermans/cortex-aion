@@ -11,6 +11,6 @@ Run api-container on main with the deploy input checked. A successful main CI fo
 
 After the first successful deployment and operator verification, set repository variable AZURE_CD_ENABLED=true to enable deployment after successful main push CI. Unset it or set false to stop automatic CD. Stale main commits are refused. Do not enable automatic CD before verifying the first deployment.
 
-For rollback, record the previous image in the job summary and use az containerapp update -g <resource-group> -n <container-app> --image <previous-image> after checking that ingress remains internal. Revisions and image rollback do not restore ephemeral application data.
+For rollback, record the previous image in the job summary and use az containerapp update -g <resource-group> -n <container-app> --image <previous-image> after checking that ingress remains internal. Revisions and image rollback do not restore application data, and never undo a migration: an image older than the database schema refuses to start. Take a backup before a release that adds a migration (`PERSISTENCE_RECOVERY.md`).
 
 Public access, persistent storage, application identity/authorization, Foundry tool execution and business data connectors remain separate gates.

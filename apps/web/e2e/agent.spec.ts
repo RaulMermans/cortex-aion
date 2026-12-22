@@ -56,3 +56,24 @@ test("harness evidence, timeline, persistence and workspace isolation", async ({
   await page.getByRole("button", { name: "Run demonstration" }).click();
   await expect(page.getByRole("status")).toContainText("controlled provider-unavailable");
 });
+
+test("a message whose answer was lost is resent once, not duplicated", async ({ page }) => {
+  await page.goto("/w/horizon-hospitality/agent");
+  await expect(page.getByRole("heading", { name: "Aion Agent" })).toBeVisible();
+  const keys: string[] = [];
+  await page.route("**/agent/conversations/*/turns", async (route) => {
+    keys.push(route.request().postDataJSON().idempotency_key);
+    if (keys.length > 1) return route.continue();
+    // The server stores the turn, but the browser never receives the response.
+    await route.fetch();
+    await route.abort("connectionreset");
+  });
+  await page.locator("#aion-composer").fill("Is the provider down?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("The connection was lost.")).toBeVisible();
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("The connection was lost.")).toHaveCount(0);
+  await expect(page.locator("#aion-composer")).toHaveValue("");
+  await expect(page.getByRole("article").filter({ hasText: "Is the provider down?" })).toHaveCount(1);
+  expect(keys[1]).toBe(keys[0]);
+});

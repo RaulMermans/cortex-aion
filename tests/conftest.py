@@ -2,9 +2,13 @@ from __future__ import annotations
 
 import pytest
 
+from app import limits
+
 
 @pytest.fixture(autouse=True)
 def isolated_application_database(tmp_path, monkeypatch):
+    limits._active.clear()
+    limits._started.clear()
     monkeypatch.setenv("CORTEX_DATABASE_URL", f"sqlite:///{tmp_path / 'cortex-test.sqlite'}")
     monkeypatch.setenv("CORTEX_DATA_STORAGE_PATH", str(tmp_path / "dataset-files"))
     monkeypatch.setenv("CORTEX_LOCAL_IDENTITY_ID", "dev-local-owner")

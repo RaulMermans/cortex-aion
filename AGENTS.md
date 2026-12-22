@@ -30,7 +30,7 @@ Default development runs locally with **no Azure credentials, cloud provisioning
 
 1. This file.
 2. `SCRATCHPAD.md` — current sprint and handoff.
-3. `ROADMAP.md` — twelve-sprint map.
+3. `ROADMAP.md` — sprint map.
 4. The active sprint specification under `docs/sprints/`.
 5. `docs/ARCHITECTURE.md`, `docs/MOCKED_VS_LIVE.md`, `docs/SECURITY.md`, `docs/DATA_POLICY.md`.
 6. Relevant ADRs in `docs/adr/` before changing boundaries.

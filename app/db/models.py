@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
 
@@ -717,6 +717,16 @@ class ConversationMessageRecord(Base):
 
 class AgentTurnRecord(Base):
     __tablename__ = "agent_turns"
+    __table_args__ = (
+        Index("uq_agent_turn_idempotency", "conversation_id", "idempotency_key", unique=True),
+        Index(
+            "uq_agent_turn_open",
+            "conversation_id",
+            unique=True,
+            sqlite_where=text("status IN ('created', 'awaiting_provider', 'processing')"),
+            postgresql_where=text("status IN ('created', 'awaiting_provider', 'processing')"),
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), nullable=False, index=True)

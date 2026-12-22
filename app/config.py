@@ -5,11 +5,13 @@ from dataclasses import dataclass
 import os
 from pathlib import Path
 from typing import Optional
+from urllib.parse import parse_qs, urlsplit
 
 APP_VERSION = "0.9.0"
 ALLOWED_MODES = ("demo", "azure")
 ALLOWED_AUTH = ("cli", "managed_identity")
-PRODUCTION_LIKE_ENVIRONMENTS = frozenset({"production", "prod", "cloud", "container"})
+# Anything not listed here is treated as deployed, so a typo or "staging" fails closed.
+DEVELOPMENT_ENVIRONMENTS = frozenset({"local", "development", "dev", "test", "ci"})
 CORE_FOUNDRY_TOOLS = (
     "get_workspace_overview",
     "list_business_metrics",
@@ -36,6 +38,9 @@ DEFAULT_MAX_PREVIEW_PAGE = 100
 DEFAULT_MAX_CELL_LENGTH = 4_096
 DEFAULT_MAX_JSON_DEPTH = 4
 DEFAULT_MAX_STORAGE_BYTES = 512 * 1024 * 1024
+DEFAULT_AGENT_TURNS_PER_DAY = 200
+DEFAULT_EXPENSIVE_CONCURRENCY = 2
+DEFAULT_EXPENSIVE_PER_MINUTE = 30
 
 
 @dataclass(frozen=True)
@@ -87,12 +92,33 @@ class Settings:
     adf_factory_name: Optional[str] = None
     retailsur_live_enabled: bool = False
     retailsur_storage_account: Optional[str] = None
+    require_durable_state: bool = False
+    agent_max_turns_per_day: int = DEFAULT_AGENT_TURNS_PER_DAY
+    expensive_concurrency: int = DEFAULT_EXPENSIVE_CONCURRENCY
+    expensive_per_minute: int = DEFAULT_EXPENSIVE_PER_MINUTE
+
+    @property
+    def deployed(self) -> bool:
+        return self.environment not in DEVELOPMENT_ENVIRONMENTS
 
     def harness_permitted(self) -> bool:
-        return self.agent_harness_enabled and self.environment not in PRODUCTION_LIKE_ENVIRONMENTS
+        return self.agent_harness_enabled and not self.deployed
 
     def development_tool_endpoint_permitted(self) -> bool:
-        return self.environment not in PRODUCTION_LIKE_ENVIRONMENTS
+        return not self.deployed
+
+    @property
+    def foundry_configured(self) -> bool:
+        endpoint = urlsplit(self.foundry_project_endpoint or "")
+        return bool(
+            self.foundry_enabled
+            and self.foundry_agent_name
+            and endpoint.scheme == "https"
+            and (endpoint.hostname or "").endswith(".services.ai.azure.com")
+            and not endpoint.username and not endpoint.password and not endpoint.query and not endpoint.fragment
+            and endpoint.path.startswith("/api/projects/")
+            and len(endpoint.path.rstrip("/").split("/")) == 4
+        )
 
     @property
     def azure_configured(self) -> bool:
@@ -117,6 +143,11 @@ def resolve_database_url() -> str:
             raw = explicit.removeprefix("sqlite:///")
             if raw not in {":memory:"} and not raw.startswith("/"):
                 return sqlite_url_for_path(Path(raw))
+        for prefix in ("postgresql://", "postgres://"):
+            if explicit.startswith(prefix):
+                return "postgresql+psycopg://" + explicit.removeprefix(prefix)
+        if not explicit.startswith(("sqlite://", "postgresql+psycopg://")):
+            raise ValueError("CORTEX_DATABASE_URL must be a sqlite or postgresql URL")
         return explicit
     path_value = os.getenv("CORTEX_DB_PATH")
     path = Path(path_value) if path_value else DEFAULT_DB_PATH
@@ -127,11 +158,14 @@ def resolve_data_storage_path() -> Path:
     raw = os.getenv("CORTEX_DATA_STORAGE_PATH")
     path = Path(raw) if raw else DEFAULT_DATA_STORAGE_PATH
     resolved = path if path.is_absolute() else (REPO_ROOT / path)
-    resolved.mkdir(parents=True, exist_ok=True)
+    try:
+        resolved.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise ValueError("CORTEX_DATA_STORAGE_PATH cannot be created") from exc
     return resolved
 
 
-def _int_env(name: str, default: int) -> int:
+def _int_env(name: str, default: int, maximum: int) -> int:
     raw = os.getenv(name)
     if not raw:
         return default
@@ -141,6 +175,8 @@ def _int_env(name: str, default: int) -> int:
         raise ValueError(f"{name} must be an integer") from exc
     if value <= 0:
         raise ValueError(f"{name} must be positive")
+    if value > maximum:
+        raise ValueError(f"{name} must not exceed {maximum}")
     return value
 
 
@@ -152,9 +188,9 @@ def load_settings() -> Settings:
     if auth not in ALLOWED_AUTH:
         raise ValueError("Unsupported authentication mode")
     seed_raw = os.getenv("CORTEX_SEED_ON_STARTUP", "1").strip().lower()
-    return Settings(
+    settings = Settings(
         mode=mode,
-        environment=os.getenv("CORTEX_ENV", "local"),
+        environment=os.getenv("CORTEX_ENV", "local").strip().lower() or "local",
         auth=auth,
         storage_account=os.getenv("CORTEX_STORAGE_ACCOUNT") or None,
         silver_path=os.getenv("CORTEX_SILVER_PATH") or None,
@@ -165,41 +201,91 @@ def load_settings() -> Settings:
         local_identity_id=os.getenv("CORTEX_LOCAL_IDENTITY_ID", DEFAULT_IDENTITY_ID),
         local_identity_name=os.getenv("CORTEX_LOCAL_IDENTITY_NAME", DEFAULT_IDENTITY_NAME),
         seed_on_startup=seed_raw not in {"0", "false", "no"},
-        max_upload_bytes=_int_env("CORTEX_MAX_UPLOAD_BYTES", DEFAULT_MAX_UPLOAD_BYTES),
-        max_tabular_rows=_int_env("CORTEX_MAX_TABULAR_ROWS", DEFAULT_MAX_TABULAR_ROWS),
-        max_columns=_int_env("CORTEX_MAX_COLUMNS", DEFAULT_MAX_COLUMNS),
-        max_preview_page=_int_env("CORTEX_MAX_PREVIEW_PAGE", DEFAULT_MAX_PREVIEW_PAGE),
-        max_cell_length=_int_env("CORTEX_MAX_CELL_LENGTH", DEFAULT_MAX_CELL_LENGTH),
-        max_json_depth=_int_env("CORTEX_MAX_JSON_DEPTH", DEFAULT_MAX_JSON_DEPTH),
-        max_storage_bytes=_int_env("CORTEX_MAX_STORAGE_BYTES", DEFAULT_MAX_STORAGE_BYTES),
-        agent_harness_enabled=os.getenv("CORTEX_AGENT_HARNESS", "").strip().lower() in {"1", "true", "yes"},
+        max_upload_bytes=_int_env("CORTEX_MAX_UPLOAD_BYTES", DEFAULT_MAX_UPLOAD_BYTES, 100 * 1024 * 1024),
+        max_tabular_rows=_int_env("CORTEX_MAX_TABULAR_ROWS", DEFAULT_MAX_TABULAR_ROWS, 1_000_000),
+        max_columns=_int_env("CORTEX_MAX_COLUMNS", DEFAULT_MAX_COLUMNS, 1_000),
+        max_preview_page=_int_env("CORTEX_MAX_PREVIEW_PAGE", DEFAULT_MAX_PREVIEW_PAGE, 500),
+        max_cell_length=_int_env("CORTEX_MAX_CELL_LENGTH", DEFAULT_MAX_CELL_LENGTH, 65_536),
+        max_json_depth=_int_env("CORTEX_MAX_JSON_DEPTH", DEFAULT_MAX_JSON_DEPTH, 16),
+        max_storage_bytes=_int_env("CORTEX_MAX_STORAGE_BYTES", DEFAULT_MAX_STORAGE_BYTES, 50 * 1024**3),
+        agent_harness_enabled=_flag("CORTEX_AGENT_HARNESS"),
         foundry_project_endpoint=os.getenv("FOUNDRY_PROJECT_ENDPOINT") or None,
         foundry_agent_name=os.getenv("FOUNDRY_AGENT_NAME") or None,
-        foundry_enabled=os.getenv("CORTEX_FOUNDRY_ENABLED", "").strip().lower() in {"1", "true", "yes"},
-        foundry_tools_enabled=os.getenv("CORTEX_FOUNDRY_TOOLS_ENABLED", "").strip().lower() in {"1", "true", "yes"},
-        foundry_inline_tools=os.getenv("CORTEX_FOUNDRY_INLINE_TOOLS", "").strip().lower() in {"1", "true", "yes"},
+        foundry_enabled=_flag("CORTEX_FOUNDRY_ENABLED"),
+        foundry_tools_enabled=_flag("CORTEX_FOUNDRY_TOOLS_ENABLED"),
+        foundry_inline_tools=_flag("CORTEX_FOUNDRY_INLINE_TOOLS"),
         foundry_toolset=_toolset_env(),
-        agent_max_tool_calls=_int_env("CORTEX_AGENT_MAX_TOOL_CALLS", DEFAULT_MAX_TOOL_CALLS),
-        agent_max_continuation_rounds=_int_env("CORTEX_AGENT_MAX_CONTINUATION_ROUNDS", DEFAULT_MAX_CONTINUATION_ROUNDS),
-        agent_max_turn_seconds=_int_env("CORTEX_AGENT_MAX_TURN_SECONDS", DEFAULT_MAX_TURN_SECONDS),
-        agent_max_tool_result_bytes=_int_env("CORTEX_AGENT_MAX_TOOL_RESULT_BYTES", DEFAULT_MAX_TOOL_RESULT_BYTES),
-        agent_max_response_tokens=_int_env("CORTEX_AGENT_MAX_RESPONSE_TOKENS", DEFAULT_MAX_RESPONSE_TOKENS),
-        agent_conversation_page_size=_int_env("CORTEX_AGENT_CONVERSATION_PAGE", DEFAULT_CONVERSATION_PAGE),
-        agent_message_page_size=_int_env("CORTEX_AGENT_MESSAGE_PAGE", DEFAULT_MESSAGE_PAGE),
-        live_integrations_enabled=os.getenv("CORTEX_LIVE_INTEGRATIONS", "").strip().lower() in {"1", "true", "yes"},
+        agent_max_tool_calls=_int_env("CORTEX_AGENT_MAX_TOOL_CALLS", DEFAULT_MAX_TOOL_CALLS, 20),
+        agent_max_continuation_rounds=_int_env("CORTEX_AGENT_MAX_CONTINUATION_ROUNDS", DEFAULT_MAX_CONTINUATION_ROUNDS, 10),
+        agent_max_turn_seconds=_int_env("CORTEX_AGENT_MAX_TURN_SECONDS", DEFAULT_MAX_TURN_SECONDS, 120),
+        agent_max_tool_result_bytes=_int_env("CORTEX_AGENT_MAX_TOOL_RESULT_BYTES", DEFAULT_MAX_TOOL_RESULT_BYTES, 65_536),
+        agent_max_response_tokens=_int_env("CORTEX_AGENT_MAX_RESPONSE_TOKENS", DEFAULT_MAX_RESPONSE_TOKENS, 8_000),
+        agent_conversation_page_size=_int_env("CORTEX_AGENT_CONVERSATION_PAGE", DEFAULT_CONVERSATION_PAGE, 100),
+        agent_message_page_size=_int_env("CORTEX_AGENT_MESSAGE_PAGE", DEFAULT_MESSAGE_PAGE, 500),
+        live_integrations_enabled=_flag("CORTEX_LIVE_INTEGRATIONS"),
         databricks_host=_optional_host("CORTEX_DATABRICKS_HOST", (".azuredatabricks.net", ".databricks.azure.cn")),
         databricks_http_path=os.getenv("CORTEX_DATABRICKS_HTTP_PATH") or None,
         databricks_warehouse_id=os.getenv("CORTEX_DATABRICKS_WAREHOUSE_ID") or None,
         databricks_allowed_catalogs=_csv_env("CORTEX_DATABRICKS_ALLOWED_CATALOGS"),
-        databricks_allow_compute=os.getenv("CORTEX_DATABRICKS_ALLOW_COMPUTE", "").strip().lower() in {"1", "true", "yes"},
+        databricks_allow_compute=_flag("CORTEX_DATABRICKS_ALLOW_COMPUTE"),
         adls_account=_optional_name("CORTEX_ADLS_ACCOUNT"),
         adls_allowed_containers=_csv_env("CORTEX_ADLS_ALLOWED_CONTAINERS"),
         adf_subscription_id=_optional_name("CORTEX_ADF_SUBSCRIPTION_ID"),
         adf_resource_group=_optional_name("CORTEX_ADF_RESOURCE_GROUP"),
         adf_factory_name=_optional_name("CORTEX_ADF_FACTORY_NAME"),
-        retailsur_live_enabled=os.getenv("CORTEX_RETAILSUR_LIVE_ENABLED", "").strip().lower() in {"1", "true", "yes"},
+        retailsur_live_enabled=_flag("CORTEX_RETAILSUR_LIVE_ENABLED"),
         retailsur_storage_account=os.getenv("CORTEX_RETAILSUR_STORAGE_ACCOUNT") or None,
+        require_durable_state=_flag("CORTEX_REQUIRE_DURABLE_STATE"),
+        agent_max_turns_per_day=_int_env("CORTEX_AGENT_MAX_TURNS_PER_DAY", DEFAULT_AGENT_TURNS_PER_DAY, 5_000),
+        expensive_concurrency=_int_env("CORTEX_EXPENSIVE_CONCURRENCY", DEFAULT_EXPENSIVE_CONCURRENCY, 16),
+        expensive_per_minute=_int_env("CORTEX_EXPENSIVE_PER_MINUTE", DEFAULT_EXPENSIVE_PER_MINUTE, 600),
     )
+    validate_settings(settings)
+    return settings
+
+
+def validate_settings(settings: Settings) -> None:
+    """Reject unsafe or contradictory combinations. Messages name variables, never values."""
+    problems: list[str] = []
+    azure_features = (
+        settings.mode == "azure"
+        or settings.foundry_enabled
+        or settings.live_integrations_enabled
+        or settings.retailsur_live_enabled
+    )
+    if settings.deployed:
+        if settings.agent_harness_enabled:
+            problems.append("CORTEX_AGENT_HARNESS cannot be enabled outside local development")
+        if azure_features and settings.auth != "managed_identity":
+            problems.append("CORTEX_AUTH must be managed_identity when Azure features are enabled in a deployed environment")
+        if ":memory:" in settings.database_url or settings.database_url == "sqlite://":
+            problems.append("CORTEX_DATABASE_URL cannot be in-memory in a deployed environment")
+        if settings.database_url.startswith("postgresql"):
+            sslmode = parse_qs(urlsplit(settings.database_url).query).get("sslmode", [""])[0]
+            if sslmode not in {"require", "verify-ca", "verify-full"}:
+                problems.append("CORTEX_DATABASE_URL must set sslmode=require or stricter in a deployed environment")
+    if settings.require_durable_state and not settings.database_url.startswith("postgresql"):
+        problems.append("CORTEX_REQUIRE_DURABLE_STATE needs a PostgreSQL CORTEX_DATABASE_URL")
+    if settings.foundry_enabled and not settings.foundry_configured:
+        problems.append("CORTEX_FOUNDRY_ENABLED needs a valid FOUNDRY_PROJECT_ENDPOINT and FOUNDRY_AGENT_NAME")
+    if settings.retailsur_live_enabled and not settings.retailsur_storage_account:
+        problems.append("CORTEX_RETAILSUR_LIVE_ENABLED needs CORTEX_RETAILSUR_STORAGE_ACCOUNT")
+    if settings.live_integrations_enabled:
+        adf = (settings.adf_subscription_id, settings.adf_resource_group, settings.adf_factory_name)
+        if not (settings.databricks_host or settings.adls_account or all(adf)):
+            problems.append("CORTEX_LIVE_INTEGRATIONS needs at least one trusted operator binding")
+        if any(adf) and not all(adf):
+            problems.append("CORTEX_ADF_SUBSCRIPTION_ID, CORTEX_ADF_RESOURCE_GROUP and CORTEX_ADF_FACTORY_NAME must be set together")
+        if settings.databricks_host and not settings.databricks_allowed_catalogs:
+            problems.append("CORTEX_DATABRICKS_HOST needs CORTEX_DATABRICKS_ALLOWED_CATALOGS")
+        if settings.adls_account and not settings.adls_allowed_containers:
+            problems.append("CORTEX_ADLS_ACCOUNT needs CORTEX_ADLS_ALLOWED_CONTAINERS")
+    if problems:
+        raise ValueError("Unsafe configuration: " + "; ".join(problems))
+
+
+def _flag(name: str) -> bool:
+    return os.getenv(name, "").strip().lower() in {"1", "true", "yes"}
 
 
 def _toolset_env() -> str:

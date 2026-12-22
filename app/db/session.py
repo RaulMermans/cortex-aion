@@ -5,6 +5,7 @@ from collections.abc import Generator, Iterator
 from contextlib import contextmanager
 from typing import Optional
 
+from fastapi import Depends
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -27,10 +28,15 @@ def _enable_sqlite_foreign_keys(engine: Engine) -> None:
 def init_engine(database_url: str) -> Engine:
     global _engine, _SessionLocal
     reset_engine()
-    connect_args = {}
     if database_url.startswith("sqlite"):
-        connect_args["check_same_thread"] = False
-    _engine = create_engine(database_url, future=True, connect_args=connect_args)
+        options = {"connect_args": {"check_same_thread": False, "timeout": 15}}
+    else:
+        options = {
+            "pool_pre_ping": True,
+            "connect_args": {"connect_timeout": 10, "options": "-c statement_timeout=60000"},
+        }
+    # hide_parameters: bound values include conversation text and must not reach logs.
+    _engine = create_engine(database_url, hide_parameters=True, **options)
     _enable_sqlite_foreign_keys(_engine)
     _SessionLocal = sessionmaker(bind=_engine, autoflush=False, expire_on_commit=False, future=True)
     return _engine
@@ -79,3 +85,7 @@ def session_dependency() -> Generator[Session, None, None]:
         raise
     finally:
         session.close()
+
+
+# scope="function" commits before the response is sent; the default would report success first.
+SessionDep = Depends(session_dependency, scope="function")

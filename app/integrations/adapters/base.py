@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from time import monotonic
 from typing import Any, Protocol
 
-from app.integrations.errors import CapabilityUnsupported, ProviderUnavailable
+from app.integrations.errors import CapabilityUnsupported, ProviderTimeout, ProviderUnavailable
 from app.integrations.schemas import AssetDetail, AssetSummary, SemanticQuerySpec
 
 
@@ -21,6 +22,14 @@ class AdapterContext:
     live_enabled: bool = False
     allow_compute: bool = False
     auth: str = "cli"
+    # Whole-operation limit; max_duration_ms bounds each request inside it.
+    deadline: float = field(default_factory=lambda: monotonic() + 60)
+
+    def request_timeout(self) -> float:
+        left = self.deadline - monotonic()
+        if left <= 0:
+            raise ProviderTimeout("The provider operation exceeded its time limit.")
+        return max(1.0, min(left, self.max_duration_ms / 1000))
 
 
 @dataclass

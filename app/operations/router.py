@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.config import load_settings
 from app.datasets.service import DatasetService
-from app.db.session import session_dependency
+from app.db.session import SessionDep
 from app.operations.schemas import AlertAckRequest, FreshnessPolicyWrite, PipelinePatchRequest, PipelineWriteRequest
 from app.operations.service import OperationsService
 from app.security.local_identity import LocalIdentity, resolve_local_identity
@@ -23,7 +23,7 @@ def get_identity() -> LocalIdentity:
 
 
 def get_service(
-    session: Session = Depends(session_dependency),
+    session: Session = SessionDep,
     identity: LocalIdentity = Depends(get_identity),
 ) -> OperationsService:
     settings = load_settings()

@@ -1,0 +1,14 @@
+== image refuses unsafe settings
+1
+refused
+== anonymous 403, wrong owner 403, foreign origin write 403
+== readiness
+{"status":"ready","database":{"status":"ok","backend":"postgresql","schema_revision":"0013_agent_turn_integrity"},"storage":{"status":"ok","durability":"durable"},"degraded":[]}
+== after container recreation: Survives recreation, rows [{"id":"1","name":"alpha"}]
+{"ok":true,"rows":350,"files":7}
+{"ok":true}
+== database stopped
+liveness 200 ready 503 data {"detail":{"code":"database_unavailable","message":"Application state is temporarily unavailable. Nothing was saved."}}
+recovered 200
+7
+0

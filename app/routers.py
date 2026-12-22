@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 
 from app.config import APP_VERSION, load_settings
-from app.providers.agent import UnavailableFoundryProvider
+from app.health import readiness
 from app.providers.data import Nyc311DataProvider
+from app.providers.foundry import resolve_foundry_runtime
 from app.schemas import CapabilitiesResponse, HealthResponse, ProviderStatus, SystemStatus
 
 logger = logging.getLogger(__name__)
@@ -29,7 +30,17 @@ def _investigation_or_503() -> dict:
 
 @router.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
+    """Liveness: the process answers. Touches no dependency."""
     return HealthResponse(version=APP_VERSION)
+
+
+@router.get("/health/ready")
+def ready(response: Response) -> dict:
+    """503 only when the database cannot serve this release; everything else degrades."""
+    report = readiness(load_settings())
+    if report["status"] == "not_ready":
+        response.status_code = 503
+    return report
 
 
 @router.get("/system/status", response_model=SystemStatus)
@@ -38,7 +49,7 @@ def system_status() -> SystemStatus:
         settings = load_settings()
     except ValueError as exc:
         raise HTTPException(500, str(exc)) from None
-    agent = UnavailableFoundryProvider().availability()
+    agent = resolve_foundry_runtime(settings).availability()
     data_id = "demo" if settings.mode == "demo" else "azure-adls"
     return SystemStatus(
         environment=settings.environment,
@@ -76,7 +87,7 @@ def nyc311_investigation() -> dict:
 
 @router.get("/agent/availability")
 def agent_availability() -> dict:
-    return UnavailableFoundryProvider().availability().model_dump()
+    return resolve_foundry_runtime(load_settings()).availability().model_dump()
 
 
 def run_legacy_investigation() -> dict:

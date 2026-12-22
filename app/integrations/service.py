@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
+import logging
+from time import monotonic
 from typing import Any, Optional
 from uuid import uuid4
 
@@ -19,7 +23,7 @@ from app.db.models import (
     utcnow,
 )
 from app.integrations.adapters import adapter_for
-from app.integrations.adapters.base import AdapterContext
+from app.integrations.adapters.base import AdapterContext, AdapterResult
 from app.integrations.bindings import binding_summary, sync_operator_bindings
 from app.integrations.errors import (
     AssetNotFound,
@@ -30,6 +34,7 @@ from app.integrations.errors import (
     ConnectionNotFound,
     InvalidConnectionConfig,
     ProviderUnavailable,
+    normalize_provider_error,
 )
 from app.integrations.schemas import (
     AssetDetail,
@@ -44,11 +49,16 @@ from app.integrations.schemas import (
     RegisterAssetRequest,
     SemanticQuerySpec,
 )
+from app.limits import expensive
+from app.observability import log_event
 from app.security.local_identity import ROLE_RANK
-from app.workspaces.errors import WorkspaceForbidden
+from app.workspaces.errors import ArchivedWorkspaceError, WorkspaceError, WorkspaceForbidden
 from app.workspaces.service import WorkspaceService
 
+logger = logging.getLogger("cortex.integrations")
+
 STALE_AFTER = timedelta(hours=24)
+LIVE_PROVIDERS = {"databricks_sql", "unity_catalog", "adls_gen2", "azure_data_factory"}
 
 
 class IntegrationService:
@@ -96,7 +106,7 @@ class IntegrationService:
         binding = self._binding(row.binding_id)
         summary = self._summary(row)
         limitations = []
-        if row.provider_type in {"databricks_sql", "unity_catalog", "adls_gen2", "azure_data_factory"} and not self.settings.live_integrations_enabled:
+        if row.provider_type in LIVE_PROVIDERS and not self.settings.live_integrations_enabled:
             limitations.append("Adapter is implemented. Live Azure calls are disabled in this environment.")
         if binding.compute_sensitive and not self.settings.databricks_allow_compute:
             limitations.append("Compute-sensitive operations require an explicit operator policy.")
@@ -173,24 +183,16 @@ class IntegrationService:
     def verify_connection(self, workspace_id: str, connection_id: str) -> ConnectionDetail:
         workspace = self._editor(workspace_id)
         row = self._require_enabled(workspace.id, connection_id)
-        context = self._context(row)
-        started = utcnow()
+        started = monotonic()
+        data: dict[str, Any] = {}
         try:
-            result = adapter_for(row.provider_type).verify(context)
-        except Exception as exc:
-            result_ok = False
-            category = getattr(exc, "code", None) or "not_configured"
-            notes = str(exc)
-            data: dict[str, Any] = {}
-        else:
-            result_ok = result.ok
-            category = result.failure_category
-            notes = result.notes
-            data = result.data
-        duration = int((utcnow() - started).total_seconds() * 1000)
-        observation = self._record_observation(row, "verify", "ok" if result_ok else "failed", category, duration, notes)
+            result = self._call(row, "verify", lambda adapter, context: adapter.verify(context))
+            result_ok, category, notes, data = result.ok, result.failure_category, result.notes, result.data
+        except WorkspaceError as exc:
+            result_ok, category, notes = False, exc.code, exc.message
+        duration = round((monotonic() - started) * 1000)
         payload = {
-            "observed_at": observation.observed_at.isoformat(),
+            "observed_at": utcnow().isoformat(),
             "outcome": "ok" if result_ok else "failed",
             "capability": "verify",
             "data": data,
@@ -209,22 +211,16 @@ class IntegrationService:
         workspace = self._member(workspace_id)
         row = self._require_enabled(workspace.id, connection_id)
         self._require_capability(row, "discover")
-        started = utcnow()
-        try:
-            assets = adapter_for(row.provider_type).discover(self._context(row))
-            self._record_observation(row, "discover", "ok", None, int((utcnow() - started).total_seconds() * 1000), "Authorized discovery only.")
-            row.last_success_json = {"capability": "discover", "observed_at": utcnow().isoformat()}
-            return assets
-        except Exception as exc:
-            self._record_observation(row, "discover", "failed", getattr(exc, "code", "authorization_denied"), int((utcnow() - started).total_seconds() * 1000), str(exc))
-            raise
+        assets = self._call(row, "discover", lambda adapter, context: adapter.discover(context))
+        row.last_success_json = {"capability": "discover", "observed_at": utcnow().isoformat()}
+        return assets
 
     def inspect(self, workspace_id: str, connection_id: str, asset_id: str) -> AssetDetail:
         workspace = self._member(workspace_id)
         row = self._require_enabled(workspace.id, connection_id)
         self._require_capability(row, "inspect")
         self._require_resource(row, asset_id)
-        return adapter_for(row.provider_type).inspect(self._context(row), asset_id)
+        return self._call(row, "inspect", lambda adapter, context: adapter.inspect(context, asset_id))
 
     def register_asset(self, workspace_id: str, connection_id: str, payload: RegisterAssetRequest):
         workspace = self._editor(workspace_id)
@@ -283,12 +279,7 @@ class IntegrationService:
         row = self._require_enabled(workspace.id, connection_id)
         self._require_capability(row, "semantic_query")
         self._require_resource(row, asset_id)
-        if not row.agent_access and spec.metric_id:
-            # business services may query; agent tools must pass agent_access separately
-            pass
-        result = adapter_for(row.provider_type).semantic_query(self._context(row), asset_id, spec)
-        outcome = "ok" if result.ok else "failed"
-        self._record_observation(row, "semantic_query", outcome, result.failure_category, result.duration_ms, result.notes)
+        result = self._call(row, "semantic_query", lambda adapter, context: adapter.semantic_query(context, asset_id, spec))
         if not result.ok:
             raise ProviderUnavailable(result.notes or "Provider did not execute the semantic query.")
         return result.data
@@ -297,8 +288,7 @@ class IntegrationService:
         workspace = self._member(workspace_id)
         row = self._require_enabled(workspace.id, connection_id)
         self._require_capability(row, "operations_observe")
-        result = adapter_for(row.provider_type).operations(self._context(row))
-        self._record_observation(row, "operations_observe", "ok" if result.ok else "failed", result.failure_category, result.duration_ms, result.notes)
+        result = self._call(row, "operations_observe", lambda adapter, context: adapter.operations(context))
         if not result.ok:
             raise ProviderUnavailable(result.notes or "Operational observations are unavailable.")
         return result.data
@@ -360,16 +350,70 @@ class IntegrationService:
         )
         collected: list[dict[str, Any]] = []
         for row in rows:
-            if "operations_observe" not in (row.capabilities_json or []):
+            if "operations_observe" not in self._capabilities(row):
                 continue
             try:
-                payload = adapter_for(row.provider_type).operations(self._context(row))
-            except Exception:
-                continue
+                payload = self._call(row, "operations_observe", lambda adapter, context: adapter.operations(context), record=False)
+            except WorkspaceError:
+                continue  # logged by _call; other connections still report
             labelled = "synthetic_demonstration" if row.provider_type == "synthetic" else "verified_live"
             for item in payload.data.get("runs") or []:
                 collected.append({**item, "connection_id": row.id, "provenance": labelled, "labelled_synthetic": row.provider_type == "synthetic"})
         return collected
+
+    def _call(
+        self,
+        row: WorkspaceConnectionRecord,
+        capability: str,
+        operation: Callable[[Any, AdapterContext], Any],
+        *,
+        record: bool = True,
+    ) -> Any:
+        """Every provider call goes through here: budget, normalized errors, observation and log."""
+        context = self._context(row)
+        live = row.provider_type in LIVE_PROVIDERS and self.settings.live_integrations_enabled
+        started = monotonic()
+        failure: WorkspaceError | None = None
+        result: Any = None
+        self.session.commit()  # hold no database lock while waiting for the provider
+        try:
+            with expensive("provider_read", self.settings) if live else nullcontext():
+                result = operation(adapter_for(row.provider_type), context)
+        except Exception as exc:
+            failure = normalize_provider_error(exc)
+        duration = round((monotonic() - started) * 1000)
+        ok, category, notes = failure is None, None, None
+        if failure is not None:
+            category, notes = failure.code, failure.message
+        elif isinstance(result, AdapterResult):
+            ok, category, notes = result.ok, result.failure_category, result.notes
+        log_event(
+            logger,
+            "provider_call",
+            level=logging.INFO if ok else logging.WARNING,
+            provider=row.provider_type,
+            capability=capability,
+            connection_id=row.id,
+            workspace_id=row.workspace_id,
+            outcome="ok" if ok else "failed",
+            error=category,
+            duration_ms=duration,
+        )
+        if record:
+            self._record_observation(row, capability, "ok" if ok else "failed", category, duration, notes)
+            self.session.commit()  # a raised failure rolls the request back; the observation must survive
+        if failure is not None:
+            raise failure
+        return result
+
+    def _capabilities(self, row: WorkspaceConnectionRecord) -> list[str]:
+        """Limited to what the operator approves now, not when the connection was created."""
+        approved = self._binding(row.binding_id).capabilities_json or []
+        return [item for item in row.capabilities_json or [] if item in approved]
+
+    def _resources(self, row: WorkspaceConnectionRecord) -> list[str]:
+        approved = self._binding(row.binding_id).eligible_resources_json or []
+        return [item for item in row.authorized_resources_json or [] if item in approved]
 
     def _summary(self, row: WorkspaceConnectionRecord) -> ConnectionSummary:
         status = self._status(row)
@@ -404,9 +448,9 @@ class IntegrationService:
         if not row.enabled:
             return "disabled"
         binding = self.session.get(OperatorBindingRecord, row.binding_id)
-        if binding is None:
+        if binding is None or not binding.capabilities_json:
             return "not_configured"
-        if row.provider_type in {"databricks_sql", "unity_catalog", "adls_gen2", "azure_data_factory"} and not self.settings.live_integrations_enabled:
+        if row.provider_type in LIVE_PROVIDERS and not self.settings.live_integrations_enabled:
             if not row.last_verification_json:
                 return "unverified"
         if not row.last_verification_json:
@@ -437,20 +481,20 @@ class IntegrationService:
             notes=row.notes,
         )
 
-    def _record_observation(self, row: WorkspaceConnectionRecord, capability: str, outcome: str, failure: str | None, duration: int | None, notes: str | None) -> ConnectionObservationRecord:
-        observation = ConnectionObservationRecord(
-            id=str(uuid4()),
-            workspace_id=row.workspace_id,
-            connection_id=row.id,
-            capability=capability,
-            outcome=outcome,
-            failure_category=failure,
-            duration_ms=duration,
-            notes=notes,
+    def _record_observation(self, row: WorkspaceConnectionRecord, capability: str, outcome: str, failure: str | None, duration: int | None, notes: str | None) -> None:
+        self.session.add(
+            ConnectionObservationRecord(
+                id=str(uuid4()),
+                workspace_id=row.workspace_id,
+                connection_id=row.id,
+                capability=capability,
+                outcome=outcome,
+                failure_category=failure,
+                duration_ms=duration,
+                notes=notes,
+            )
         )
-        self.session.add(observation)
         self.session.flush()
-        return observation
 
     def _audit(self, row: WorkspaceConnectionRecord, category: str, outcome: str, *, capability: str | None = None, failure: str | None = None, duration: int | None = None, evidence: str | None = None) -> None:
         self.session.add(
@@ -475,14 +519,15 @@ class IntegrationService:
             workspace_id=row.workspace_id,
             provider_type=row.provider_type,
             binding_config=dict(binding.config_json or {}),
-            authorized_resources=list(row.authorized_resources_json or []),
-            capabilities=list(row.capabilities_json or []),
+            authorized_resources=self._resources(row),
+            capabilities=self._capabilities(row),
             max_duration_ms=row.max_duration_ms,
             max_result_bytes=row.max_result_bytes,
             max_rows=row.max_rows,
             live_enabled=self.settings.live_integrations_enabled,
             allow_compute=self.settings.databricks_allow_compute,
             auth=self.settings.auth,
+            deadline=monotonic() + min(4 * row.max_duration_ms / 1000, 90),
         )
 
     def _require_enabled(self, workspace_id: str, connection_id: str) -> WorkspaceConnectionRecord:
@@ -492,11 +537,11 @@ class IntegrationService:
         return row
 
     def _require_capability(self, row: WorkspaceConnectionRecord, capability: str) -> None:
-        if capability not in (row.capabilities_json or []):
+        if capability not in self._capabilities(row):
             raise CapabilityUnsupported(f"Capability {capability} is not enabled on this connection.")
 
     def _require_resource(self, row: WorkspaceConnectionRecord, asset_id: str) -> None:
-        allowed = list(row.authorized_resources_json or [])
+        allowed = self._resources(row)
         if not allowed:
             raise AuthorizationDenied("No authorized resources are configured for this connection.")
         if any(asset_id == item or asset_id.startswith(f"{item}.") or asset_id.startswith(f"{item}/") for item in allowed):
@@ -530,4 +575,6 @@ class IntegrationService:
         detail = self.workspaces.get(workspace_id)
         if ROLE_RANK[detail.role or "viewer"] < ROLE_RANK["editor"]:
             raise WorkspaceForbidden("Editor access is required to change connections.")
+        if detail.status == "archived":
+            raise ArchivedWorkspaceError("Archived workspaces cannot be modified until restored.")
         return detail

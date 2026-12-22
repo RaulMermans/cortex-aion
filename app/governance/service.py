@@ -6,7 +6,7 @@ from typing import Any, Optional
 from uuid import uuid4
 
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session
 
 from app.db.models import (
@@ -51,7 +51,7 @@ from app.governance.schemas import (
 from app.investigations.schemas import FollowUpWriteRequest
 from app.investigations.service import InvestigationService
 from app.security.local_identity import ROLE_RANK
-from app.workspaces.errors import WorkspaceForbidden
+from app.workspaces.errors import ArchivedWorkspaceError, WorkspaceForbidden
 from app.workspaces.schemas import WorkspaceConfiguration, WorkspaceDetail
 from app.workspaces.service import WorkspaceService
 
@@ -348,13 +348,28 @@ class GovernanceService:
         if not policy.can_execute or action.execution_category != "application_local":
             record.execution_outcome = "failed"
             self._audit(record, "execution_blocked", "blocked", "External execution is not available.", {})
+            self.session.commit()  # keep the audit event; the raised error rolls back the request
             raise ExecutionBlocked("This action cannot execute. Azure mutations are not started by Cortex Aion.")
+        # Claimed in the same transaction as the effect, so two requests cannot both execute.
+        claimed = self.session.execute(
+            update(ActionProposalRecord)
+            .where(
+                ActionProposalRecord.id == record.id,
+                or_(ActionProposalRecord.execution_outcome.is_(None), ActionProposalRecord.execution_outcome != "executed"),
+            )
+            .values(execution_outcome="executed")
+            .execution_options(synchronize_session=False)
+        )
+        if claimed.rowcount != 1:
+            raise ApprovalIntegrityError("Proposal already executed.")
         try:
             follow_up = self._execute_follow_up(workspace.id, record)
         except Exception as exc:
+            self.session.rollback()
             record.execution_outcome = "failed"
             record.updated_at = utcnow()
             self._audit(record, "executed", "failed", "Local execution failed.", {"error": type(exc).__name__})
+            self.session.commit()
             raise
         record.execution_outcome = "executed"
         record.executed_resource_id = follow_up.id
@@ -511,6 +526,9 @@ class GovernanceService:
             turn = self.session.get(AgentTurnRecord, claim.turn_id)
             if event is None or turn is None or event.workspace_id != workspace_id or turn.workspace_id != workspace_id:
                 raise InvalidProposal("Structured agent event was not found in this workspace.")
+            owner = self.session.get(ConversationRecord, turn.conversation_id)
+            if owner is None or owner.owner_identity != self.workspaces.identity.id:
+                raise InvalidProposal("Structured agent event was not found in this workspace.")
             if event.turn_id != turn.id:
                 raise InvalidProposal("Agent event does not belong to the claimed turn.")
             ref["event_id"] = event.id
@@ -559,6 +577,14 @@ class GovernanceService:
         allowed = TRANSITIONS.get(record.status, set())
         if target not in allowed:
             raise InvalidProposalTransition(f"Cannot move from {record.status} to {target}.")
+        moved = self.session.execute(
+            update(ActionProposalRecord)
+            .where(ActionProposalRecord.id == record.id, ActionProposalRecord.status == record.status)
+            .values(status=target)
+            .execution_options(synchronize_session=False)
+        )
+        if moved.rowcount != 1:
+            raise InvalidProposalTransition("This proposal changed while you were deciding. Reload it first.")
         record.status = target
         record.updated_at = utcnow()
 
@@ -706,4 +732,6 @@ class GovernanceService:
         workspace = self.workspaces.get(workspace_id)
         if ROLE_RANK.get(workspace.role or "viewer", 0) < ROLE_RANK["editor"]:
             raise WorkspaceForbidden("Viewers cannot mutate governance records.")
+        if workspace.status == "archived":
+            raise ArchivedWorkspaceError("Archived workspaces cannot be modified until restored.")
         return workspace

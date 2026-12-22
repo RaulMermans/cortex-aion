@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 from hashlib import sha256
+import os
 from pathlib import Path
-from typing import BinaryIO
 from uuid import uuid4
 
 from app.config import Settings
@@ -58,41 +58,16 @@ class LocalDatasetStorage:
         target = directory / object_id
         tmp = directory / f".{object_id}.partial"
         try:
-            tmp.write_bytes(payload)
+            with tmp.open("wb") as handle:
+                handle.write(payload)
+                handle.flush()
+                os.fsync(handle.fileno())
             tmp.replace(target)
         except Exception as exc:
             tmp.unlink(missing_ok=True)
             raise StorageError("Failed to persist uploaded bytes.") from exc
         _ = filename_hint
         return object_id, digest, len(payload)
-
-    def write_stream(self, workspace_id: str, stream: BinaryIO) -> tuple[str, str, int]:
-        hasher = sha256()
-        size = 0
-        object_id = str(uuid4())
-        directory = self._workspace_dir(workspace_id)
-        tmp = directory / f".{object_id}.partial"
-        target = directory / object_id
-        try:
-            with tmp.open("wb") as handle:
-                while True:
-                    chunk = stream.read(1024 * 1024)
-                    if not chunk:
-                        break
-                    size += len(chunk)
-                    if size > self.max_upload_bytes:
-                        raise UploadLimitError(f"Upload exceeds the {self.max_upload_bytes} byte limit.")
-                    hasher.update(chunk)
-                    handle.write(chunk)
-            if size == 0:
-                raise UploadLimitError("Empty uploads are not accepted.")
-            if self.used_bytes() + size > self.max_storage_bytes:
-                raise UploadLimitError("Local dataset storage quota would be exceeded.")
-            tmp.replace(target)
-        except Exception:
-            tmp.unlink(missing_ok=True)
-            raise
-        return object_id, hasher.hexdigest(), size
 
     def resolve(self, workspace_id: str, storage_key: str) -> Path:
         if not self._safe_id(workspace_id) or not self._safe_id(storage_key):

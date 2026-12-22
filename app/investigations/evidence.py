@@ -439,7 +439,7 @@ class EvidenceResolver:
         dataset = self.datasets.get_dataset(workspace_id, dataset_id)
         version = None
         if dataset.current_version_id:
-            version = self.session.get(DatasetVersionRecord, dataset.current_version_id)
+            version = self.datasets.repo.get_version(workspace_id, dataset.id, dataset.current_version_id)
         return ResolvedEvidence(
             kind="dataset",
             title=payload.title or dataset.name,

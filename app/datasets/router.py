@@ -3,6 +3,8 @@ from __future__ import annotations
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.config import load_settings
@@ -16,7 +18,8 @@ from app.datasets.schemas import (
     ValidateRequest,
 )
 from app.datasets.service import DatasetService
-from app.db.session import session_dependency
+from app.db.session import SessionDep
+from app.limits import expensive
 from app.security.local_identity import LocalIdentity, resolve_local_identity
 from app.workspaces.errors import WorkspaceError
 from app.workspaces.service import WorkspaceService
@@ -32,7 +35,7 @@ def get_identity() -> LocalIdentity:
 
 
 def get_service(
-    session: Session = Depends(session_dependency),
+    session: Session = SessionDep,
     identity: LocalIdentity = Depends(get_identity),
 ) -> DatasetService:
     settings = load_settings()
@@ -50,6 +53,15 @@ def _run(fn):
     except WorkspaceError as exc:
         _raise(exc)
         raise
+
+
+def _run_upload(file: UploadFile, service: DatasetService, fn):
+    def upload():
+        with expensive("upload", service.settings):
+            # One byte over the limit is enough for storage to refuse it.
+            return fn(file.file.read(service.settings.max_upload_bytes + 1))
+
+    return _run(upload)
 
 
 @router.get("/workspaces/{workspace_id}/sources")
@@ -99,7 +111,7 @@ def create_dataset(workspace_id: str, payload: DatasetCreateRequest, service: Da
 
 
 @router.post("/workspaces/{workspace_id}/datasets/import", status_code=201)
-async def import_dataset(
+def import_dataset(
     workspace_id: str,
     file: UploadFile = File(...),
     name: str = Form(...),
@@ -110,17 +122,21 @@ async def import_dataset(
     data_policy_acknowledged: bool = Form(default=False),
     service: DatasetService = Depends(get_service),
 ):
-    payload = DatasetCreateRequest(
-        name=name,
-        slug=slug,
-        description=description,
-        source_id=source_id,
-        classification=classification,  # type: ignore[arg-type]
-        data_policy_acknowledged=data_policy_acknowledged,
-    )
-    content = await file.read()
-    return _run(
-        lambda: service.import_file(
+    try:
+        payload = DatasetCreateRequest(
+            name=name,
+            slug=slug,
+            description=description,
+            source_id=source_id,
+            classification=classification,  # type: ignore[arg-type]
+            data_policy_acknowledged=data_policy_acknowledged,
+        )
+    except ValidationError as exc:
+        raise RequestValidationError(exc.errors(include_context=False)) from None
+    return _run_upload(
+        file,
+        service,
+        lambda content: service.import_file(
             workspace_id,
             payload=payload,
             file_bytes=content,
@@ -162,16 +178,17 @@ def list_versions(workspace_id: str, dataset_id: str, service: DatasetService = 
 
 
 @router.post("/workspaces/{workspace_id}/datasets/{dataset_id}/versions", status_code=201)
-async def add_version(
+def add_version(
     workspace_id: str,
     dataset_id: str,
     file: UploadFile = File(...),
     data_policy_acknowledged: bool = Form(default=False),
     service: DatasetService = Depends(get_service),
 ):
-    content = await file.read()
-    return _run(
-        lambda: service.add_version(
+    return _run_upload(
+        file,
+        service,
+        lambda content: service.add_version(
             workspace_id,
             dataset_id,
             file_bytes=content,

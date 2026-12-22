@@ -45,7 +45,7 @@ class Nyc311DataProvider:
                 title="Workspace engine",
                 state="available",
                 provenance="n/a",
-                notes="Persistent SQLite application state. Not the enterprise lakehouse.",
+                notes="Application state database. Not the enterprise lakehouse.",
             ),
             Capability(
                 id="data.hub",

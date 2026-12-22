@@ -1,6 +1,6 @@
 # Product engineering roadmap
 
-Canonical twelve-sprint map for Track C (Cortex Aion product). Azure Data Platform and Microsoft Foundry remain separate tracks.
+Canonical sprint map for Track C (Cortex Aion product). Azure Data Platform and Microsoft Foundry remain separate tracks.
 
 Sprint specifications: `docs/sprints/`. This file is the overview; sprint docs are the execution detail.
 
@@ -16,7 +16,7 @@ Sprint specifications: `docs/sprints/`. This file is the overview; sprint docs a
 | v0.6 | Enterprise intelligence (Sprint 05) |
 | v0.7 | Entity explorer (Sprint 06) and Data Operations (Sprint 07) |
 | v0.8 | Investigations (Sprint 08) then agent-ready OS (09A foundation; 09B Foundry tools; 09C Integration Control Plane; 10 actions) |
-| v0.9 | Integration-ready product (11A customization, 11B design, 12 release), including a planned Azure-native public demo |
+| v0.9 | Integration-ready product (11A customization, 11B design, 12A–12D release), including a planned Azure-native public demo |
 | v1.0 | Validated Azure + Microsoft Foundry integration, governed workflows and a verified public demonstration |
 
 ## Sprints
@@ -37,8 +37,11 @@ Sprint specifications: `docs/sprints/`. This file is the overview; sprint docs a
 | 10 | Agent Actions & Governance | Action proposals, Approval Center, deny-by-default, dry-run, audit (implemented locally; Azure execution remains blocked) |
 | 11A | Customization & Integration Hub | Modules, dashboards, templates, source onboarding, integrations (implemented locally; live Azure pending) |
 | 11B | Product Design & UX Refinement | OS-wide visual audit and design-system consolidation (logo palette) |
-| 12 | Release Engineering & Public Deployment | Persistence, authz, CI/CD, cost controls, isolated public demo URL |
+| 12A | Security, Persistence & Reliability | Fail-closed configuration, durable state, backup, bounded consumption, observability (implemented offline; Azure activation pending) |
+| 12B | End-to-End Enterprise Integration | Verified live integrations across the platform (planned) |
+| 12C | Executive Intelligence & Agentic Experience | Executive dashboards, statistical intelligence, contextual agent experience (planned) |
+| 12D | Public Demo & Final Release | Isolated public demonstration and v1.0 decision (planned) |
 
 ## Explicitly not in these sprints
 
-Azure resource provisioning, new ADF pipelines, Foundry agent authoring, production auth, unrestricted cloud actions, billing. Sprint 12 distinguishes deployment preparation, actual deployment and public-URL verification. Sprint 09B is integration-ready until the operator verifies a live tool-backed Foundry turn. Sprint 09C is offline-complete until the operator verifies a live authorized data read. v1.0 is not declared from offline tests.
+Azure resource provisioning, new ADF pipelines, Foundry agent authoring, production auth, unrestricted cloud actions, billing. Sprint 12D distinguishes deployment preparation, actual deployment and public-URL verification. Sprint 09B is integration-ready until the operator verifies a live tool-backed Foundry turn. Sprint 09C is offline-complete until the operator verifies a live authorized data read. v1.0 is not declared from offline tests.

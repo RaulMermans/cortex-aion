@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.config import load_settings
 from app.datasets.service import DatasetService
-from app.db.session import session_dependency
+from app.db.session import SessionDep
 from app.intelligence.schemas import (
     AnalyticalQuery,
     BatchQueryRequest,
@@ -32,7 +32,7 @@ def get_identity() -> LocalIdentity:
 
 
 def get_service(
-    session: Session = Depends(session_dependency),
+    session: Session = SessionDep,
     identity: LocalIdentity = Depends(get_identity),
 ) -> IntelligenceService:
     settings = load_settings()

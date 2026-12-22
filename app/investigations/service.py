@@ -53,7 +53,7 @@ from app.investigations.schemas import (
     TransitionRequest,
 )
 from app.security.local_identity import ROLE_RANK
-from app.workspaces.errors import WorkspaceForbidden
+from app.workspaces.errors import ArchivedWorkspaceError, WorkspaceForbidden
 
 ALLOWED_TRANSITIONS = {
     "open": {"investigating", "awaiting_evidence", "resolved", "archived"},
@@ -778,4 +778,6 @@ class InvestigationService:
         workspace = self.workspaces.get(workspace_id)
         if ROLE_RANK.get(workspace.role or "viewer", 0) < ROLE_RANK["editor"]:
             raise WorkspaceForbidden("Viewers cannot mutate investigations.")
+        if workspace.status == "archived":
+            raise ArchivedWorkspaceError("Archived workspaces cannot be modified until restored.")
         return workspace
