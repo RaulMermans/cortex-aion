@@ -46,9 +46,9 @@ export const ICON_MAP: Record<string, LucideIcon> = {
 };
 
 export const NAV_GROUP_LABEL: Record<string, string> = {
-  workspace: "Workspace",
-  data: "Data Platform",
-  agentic: "Agentic OS",
+  workspace: "Business",
+  data: "Data",
+  agentic: "Administration",
 };
 
 export function iconFor(id: string): LucideIcon {

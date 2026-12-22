@@ -4,6 +4,8 @@ from __future__ import annotations
 import csv
 import io
 from datetime import date, timedelta
+from math import cos, pi
+from random import Random
 
 GUEST_SEGMENTS = ("leisure", "corporate", "loyalty")
 COUNTRIES = ("ES", "FR", "DE", "PT", "IT", "GB", "US", "NL")
@@ -124,6 +126,56 @@ def service_transactions_csv(count: int = 30) -> bytes:
     )
 
 
+# rooms, usual occupancy, usual rate, peak month, seasonal swing
+OPERATIONS = {
+    "P-001": (120, 0.72, 128, 5, 0.10),
+    "P-002": (140, 0.76, 142, 7, 0.14),
+    "P-003": (90, 0.64, 118, 8, 0.24),
+    "P-004": (60, 0.70, 134, 4, 0.16),
+    "P-005": (80, 0.66, 108, 8, 0.10),
+    "P-006": (110, 0.62, 156, 8, 0.30),
+}
+OPERATIONS_FROM, OPERATIONS_THROUGH = date(2024, 4, 1), date(2025, 4, 30)
+UNREPORTED_DAYS = {date(2024, 10, 14), date(2024, 10, 15), date(2025, 4, 23)}
+
+
+def daily_operations_csv() -> bytes:
+    """One row per property and day, with enough history for period comparison and statistics.
+
+    Three events are planted so that analysis has something true to find:
+    - Valencia (P-003) sells about a third of its usual rooms from 8 to 17 April 2025, as if refurbishing.
+    - Seville (P-004) sells out at a higher rate from 16 to 19 April 2025, as in a festival week.
+    - No property reported on the UNREPORTED_DAYS. Those rows are absent, not zero.
+    """
+    noise = Random(20250430)
+    rows = []
+    for offset in range((OPERATIONS_THROUGH - OPERATIONS_FROM).days + 1):
+        day = OPERATIONS_FROM + timedelta(days=offset)
+        for index, (name, city, category) in enumerate(CITIES, start=1):
+            key = f"P-{index:03d}"
+            rooms, usual, rate, peak, swing = OPERATIONS[key]
+            season = cos((day.month - peak) / 12 * 2 * pi) * swing
+            weekend = (0.08 if category == "resort" else 0.03) if day.weekday() in {4, 5} else -0.05 if day.weekday() == 6 else 0
+            occupancy = usual + season + weekend + (noise.random() - 0.5) * 0.06
+            price = rate * (1 + season * 0.6 + (0.06 if day.weekday() in {4, 5} else 0) + (noise.random() - 0.5) * 0.04)
+            if key == "P-003" and date(2025, 4, 8) <= day <= date(2025, 4, 17):
+                occupancy *= 0.35
+            if key == "P-004" and date(2025, 4, 16) <= day <= date(2025, 4, 19):
+                occupancy, price = 1.0, price * 1.6
+            if day in UNREPORTED_DAYS:
+                continue
+            sold = round(rooms * min(max(occupancy, 0.05), 1.0))
+            rows.append(
+                [f"{key}-{day.isoformat()}", day.isoformat(), key, name, city, category, rooms, sold,
+                 f"{sold / rooms * 100:.1f}", f"{sold * price:.2f}", "EUR"]
+            )
+    return _csv(
+        ["operating_day_id", "stay_date", "property_id", "property_name", "city", "property_category",
+         "rooms_available", "rooms_sold", "occupancy_pct", "room_revenue", "currency"],
+        rows,
+    )
+
+
 def quality_issues_csv() -> bytes:
     """Intentionally imperfect fixture for profiling and contract tests."""
     rows = [
@@ -191,5 +243,13 @@ HORIZON_DATASETS = (
         "filename": "quality_issues.csv",
         "description": "Intentionally imperfect synthetic fixture for profiling and contract validation.",
         "builder": quality_issues_csv,
+    },
+    {
+        "seed_key": "horizon:daily-operations",
+        "name": "Daily operations",
+        "slug": "daily-operations",
+        "filename": "daily_operations.csv",
+        "description": "Synthetic rooms and room revenue by property and day, April 2024 to April 2025. Contains three planted events for demonstration.",
+        "builder": daily_operations_csv,
     },
 )

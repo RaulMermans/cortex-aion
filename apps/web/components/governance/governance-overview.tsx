@@ -1,5 +1,6 @@
 "use client";
 
+import { AskAion } from "@/components/ask-aion";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AgentScreenSync } from "@/lib/agent-screen";
@@ -42,9 +43,12 @@ export function GovernanceOverviewApp() {
       <PageHeader
         title="Governance"
         actions={
+          <>
+          <AskAion prompt="Which open investigations may need a governed follow-up, and what evidence supports that?" />
           <Link href={workspaceHref(workspace.slug, "approvals")} className="text-sm text-[var(--accent)] hover:underline">
             Approval Center
           </Link>
+          </>
         }
       />
       <dl className="grid max-w-xl grid-cols-2 gap-x-8 gap-y-2 text-sm">

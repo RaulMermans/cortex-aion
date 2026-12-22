@@ -4,6 +4,9 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from app.intelligence.schemas import Insight, Period
+from app.workspaces.schemas import PresetId
+
 
 class WidgetResult(BaseModel):
     id: str
@@ -15,9 +18,38 @@ class WidgetResult(BaseModel):
     payload: dict[str, Any] = Field(default_factory=dict)
 
 
+class PresetSummary(BaseModel):
+    id: PresetId
+    name: str
+    description: str
+    available: bool = True
+    reason: Optional[str] = None
+
+
+class AttentionItem(BaseModel):
+    """Something a person should look at. The level is the one its own module recorded, never a calculated score."""
+
+    id: str
+    kind: Literal["data_quality", "pipeline", "connection", "investigation", "approval", "definition"]
+    level: Literal["error", "warning", "info"]
+    title: str
+    detail: str
+    route: str
+    provenance: Optional[str] = None
+    count: int = 1
+
+
 class DashboardResponse(BaseModel):
     workspace_id: str
     widgets: list[WidgetResult]
+    preset: Optional[PresetId] = None
+    presets: list[PresetSummary] = Field(default_factory=list)
+    period: Optional[Period] = None
+    period_note: Optional[str] = None
+    attention: list[AttentionItem] = Field(default_factory=list)
+    insights: list[Insight] = Field(default_factory=list)
+    ontology_status: str = "unpublished"
+    published_revision: Optional[int] = None
     configuration_source: Literal["workspace", "user"] = "workspace"
 
 

@@ -30,7 +30,7 @@ import type {
 
 export function AgentWorkspace() {
   const { state } = useWorkspaceContext();
-  const { screen, detached } = useAgentScreen();
+  const { screen, attachment } = useAgentScreen();
   const workspace = state.kind === "ready" ? state.workspace : null;
   const [status, setStatus] = useState<AgentStatusResponse | null>(null);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
@@ -42,7 +42,6 @@ export function AgentWorkspace() {
   const [timelineTurn, setTimelineTurn] = useState<AgentTurn | null>(null);
   const [harness, setHarness] = useState<"" | "horizon_metric" | "retailsur_investigation" | "provider_unavailable">("");
 
-  const attachment = detached ? null : screen.attachment;
   const resource = useMemo<AgentResourceAttachment>(() => attachment ?? { resource_type: "none" }, [attachment]);
   const providerLabel = providerStatusLabel(status);
 

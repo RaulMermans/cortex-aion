@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, field_validator
 from app.workspaces.schemas import SLUG_PATTERN
 
 FilterOperator = Literal["eq", "neq", "contains", "gt", "gte", "lt", "lte", "is_null", "is_not_null"]
-ChartType = Literal["kpi", "line", "bar", "bar_horizontal", "table"]
+ChartType = Literal["kpi", "line", "bar", "bar_horizontal", "table", "bar_stacked", "heatmap"]
 TimeGranularity = Literal["day", "week", "month"]
 AnalyticalStatus = Literal[
     "ok",
@@ -40,6 +40,7 @@ class AnalyticalQuery(BaseModel):
     metric_id: str
     ontology_revision_id: Optional[str] = None
     group_by_property_ids: list[str] = Field(default_factory=list, max_length=2)
+    split_by_property_id: Optional[str] = None
     filters: list[AnalyticalFilter] = Field(default_factory=list, max_length=16)
     date_property_id: Optional[str] = None
     date_from: Optional[date] = None
@@ -77,11 +78,14 @@ class GoldConnectRequest(BaseModel):
 class SeriesPoint(BaseModel):
     key: str
     label: str
+    split: Optional[str] = None
     value: Optional[str] = None
     matching_row_count: int = 0
     null_count: int = 0
     evaluated_row_count: int = 0
     currency: Optional[str] = None
+    # Days with rows inside a time bucket. None for categories and for sources that aggregate remotely.
+    recorded_days: Optional[int] = None
 
 
 class AnalyticalProvenance(BaseModel):
@@ -133,6 +137,128 @@ class AnalyticalResult(BaseModel):
     definition_status: Optional[str] = None
     truncated: bool = False
     evidence_reference: Optional[str] = None
+    # Days inside the requested range that have rows in the source, and how much of the source's whole range has rows.
+    recorded_days: Optional[int] = None
+    recorded_share: Optional[float] = None
+
+
+PeriodPreset = Literal["7d", "28d", "91d", "364d", "all"]
+CompareWith = Literal["none", "previous_period", "previous_year"]
+
+
+class AnalysisRequest(AnalyticalQuery):
+    """A metric query plus the questions people ask about it."""
+
+    period: Optional[PeriodPreset] = None
+    compare: CompareWith = "none"
+    drivers_property_id: Optional[str] = None
+    population: Literal["series", "records"] = "series"
+
+
+class RelationshipRequest(BaseModel):
+    x: AnalyticalQuery
+    y: AnalyticalQuery
+
+
+class Period(BaseModel):
+    date_from: Optional[date] = None
+    date_to: Optional[date] = None
+    days: Optional[int] = None
+    data_from: Optional[date] = None
+    data_through: Optional[date] = None
+
+
+class Comparison(BaseModel):
+    status: Literal["ok", "not_requested", "not_comparable"] = "not_requested"
+    basis: CompareWith = "none"
+    reason: Optional[str] = None
+    date_from: Optional[date] = None
+    date_to: Optional[date] = None
+    previous_value: Optional[str] = None
+    change: Optional[str] = None
+    change_pct: Optional[float] = None
+    limitations: list[str] = Field(default_factory=list)
+
+
+class Driver(BaseModel):
+    key: str
+    current: Optional[str] = None
+    previous: Optional[str] = None
+    change: Optional[str] = None
+    share_of_total: Optional[float] = None
+
+
+class Drivers(BaseModel):
+    status: Literal["ok", "unavailable"] = "ok"
+    message: Optional[str] = None
+    property_id: str
+    property_name: str
+    additive: bool = True
+    groups: list[Driver] = Field(default_factory=list)
+
+
+class SeriesAnomaly(BaseModel):
+    key: str
+    label: str
+    split: Optional[str] = None
+    value: float
+    expected: float
+    times_typical: float
+
+
+class StatisticsBlock(BaseModel):
+    status: Literal["ok", "insufficient_data", "unsupported"]
+    message: Optional[str] = None
+    population: Optional[str] = None
+    summary: Optional[dict[str, Optional[float]]] = None
+    histogram: list[dict[str, float]] = Field(default_factory=list)
+    moving_window: Optional[int] = None
+    moving_average: list[dict[str, Any]] = Field(default_factory=list)
+    trend: Optional[dict[str, Any]] = None
+    anomalies: Optional[list[SeriesAnomaly]] = None
+    anomaly_note: Optional[str] = None
+    excluded_partial: list[str] = Field(default_factory=list)
+
+
+class Insight(BaseModel):
+    """A calculated observation. It never states a cause and never carries a risk score."""
+
+    id: str
+    type: Literal["period_change", "unusual_observation", "largest_driver", "concentration", "reporting_gap"]
+    title: str
+    metric_id: str
+    metric_name: Optional[str] = None
+    observed: str
+    basis: str
+    method: str
+    query: AnalyticalQuery
+    execution_mode: ExecutionMode
+    source: Optional[str] = None
+    observed_at: datetime
+    limitations: list[str] = Field(default_factory=list)
+
+
+class AnalysisResponse(BaseModel):
+    result: AnalyticalResult
+    period: Period
+    comparison: Comparison
+    previous: Optional[AnalyticalResult] = None
+    drivers: Optional[Drivers] = None
+    statistics: StatisticsBlock
+    insights: list[Insight] = Field(default_factory=list)
+    query: AnalyticalQuery
+
+
+class RelationshipResponse(BaseModel):
+    status: Literal["ok", "insufficient_data", "unavailable"]
+    message: Optional[str] = None
+    x: AnalyticalResult
+    y: AnalyticalResult
+    points: list[dict[str, Any]] = Field(default_factory=list)
+    unmatched: int = 0
+    correlation: Optional[float] = None
+    reading: Optional[str] = None
+    limitations: list[str] = Field(default_factory=list)
 
 
 class CompatibleProperty(BaseModel):
@@ -161,6 +287,7 @@ class PublishedMetric(BaseModel):
     execution_mode: ExecutionMode = "unavailable"
     availability_reason: Optional[str] = None
     ontology_revision_id: Optional[str] = None
+    source_rows: Optional[int] = None  # rows in the mapped local version, None for connected sources
     compatible_dimensions: list[CompatibleProperty] = Field(default_factory=list)
     compatible_date_properties: list[CompatibleProperty] = Field(default_factory=list)
 

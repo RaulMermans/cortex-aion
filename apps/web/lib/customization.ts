@@ -1,5 +1,6 @@
 import { fetchJson, sendJson } from "@/lib/api";
 import type {
+  CompareWith,
   DashboardResponse,
   IntegrationHubResponse,
   OnboardingResponse,
@@ -13,8 +14,10 @@ export function fetchTemplates() {
   return fetchJson<{ templates: WorkspaceTemplate[]; registry_version: number }>("/api/v1/templates");
 }
 
-export function fetchDashboard(workspaceId: string) {
-  return fetchJson<DashboardResponse>(`/api/v1/workspaces/${workspaceId}/dashboard`);
+export function fetchDashboard(workspaceId: string, options: { period: string; compare: CompareWith; refresh?: boolean }) {
+  const query = new URLSearchParams({ period: options.period, compare: options.compare });
+  if (options.refresh) query.set("refresh", "true");
+  return fetchJson<DashboardResponse>(`/api/v1/workspaces/${workspaceId}/dashboard?${query}`);
 }
 
 export function fetchOnboarding(workspaceId: string) {

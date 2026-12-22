@@ -1,5 +1,6 @@
 "use client";
 
+import { AskAion } from "@/components/ask-aion";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AgentScreenSync } from "@/lib/agent-screen";
@@ -107,7 +108,10 @@ export function PipelinesApp({ route }: { route: string }) {
             : null
         }
       />
-      <PageHeader title="Pipelines" />
+      <PageHeader
+        title="Pipelines"
+        actions={<AskAion prompt="Explain the most recent pipeline failure. Say what is recorded, what is historical and what is unknown." />}
+      />
       <div className="flex flex-wrap gap-2">
         {(["Overview", "Catalog", "Topology"] as const).map((item) => (
           <Button key={item} variant={tab === item ? "primary" : "secondary"} onClick={() => setTab(item)}>

@@ -104,13 +104,20 @@ export type DashboardWidget = {
     | "quality_summary"
     | "connection_summary"
     | "recent_investigations"
-    | "pending_approvals";
+    | "pending_approvals"
+    | "metric_trend"
+    | "metric_distribution"
+    | "pipeline_summary"
+    | "saved_views";
   metric_id: string | null;
   title: string | null;
 };
 
+export type PresetId = "executive" | "finance" | "operations" | "analyst";
+
 export type DashboardConfiguration = {
   widgets: DashboardWidget[];
+  preset?: PresetId | null;
 };
 
 export type WorkspaceConfiguration = {
@@ -169,9 +176,28 @@ export type DashboardWidgetResult = {
   payload: Record<string, unknown>;
 };
 
+export type AttentionItem = {
+  id: string;
+  kind: "data_quality" | "pipeline" | "connection" | "investigation" | "approval" | "definition";
+  level: "error" | "warning" | "info";
+  title: string;
+  detail: string;
+  route: string;
+  provenance: string | null;
+  count: number;
+};
+
 export type DashboardResponse = {
   workspace_id: string;
   widgets: DashboardWidgetResult[];
+  preset: PresetId | null;
+  presets: { id: PresetId; name: string; description: string; available: boolean; reason: string | null }[];
+  period: AnalysisPeriod | null;
+  period_note: string | null;
+  attention: AttentionItem[];
+  insights: Insight[];
+  ontology_status: string;
+  published_revision: number | null;
   configuration_source: "workspace" | "user";
 };
 
@@ -645,6 +671,7 @@ export type AnalyticalQuery = {
   metric_id: string;
   ontology_revision_id?: string | null;
   group_by_property_ids?: string[];
+  split_by_property_id?: string | null;
   filters?: AnalyticalFilter[];
   date_property_id?: string | null;
   date_from?: string | null;
@@ -657,6 +684,8 @@ export type AnalyticalQuery = {
 export type SeriesPoint = {
   key: string;
   label: string;
+  split: string | null;
+  recorded_days: number | null;
   value: string | null;
   matching_row_count: number;
   null_count: number;
@@ -722,6 +751,164 @@ export type AnalyticalResult = {
   warnings: string[];
   message: string | null;
   definition_status: string | null;
+  recorded_days: number | null;
+  recorded_share: number | null;
+};
+
+export type PeriodPreset = "7d" | "28d" | "91d" | "364d" | "all";
+export type CompareWith = "none" | "previous_period" | "previous_year";
+export type ChartType = "kpi" | "line" | "bar" | "bar_horizontal" | "table" | "bar_stacked" | "heatmap";
+
+export type AnalysisRequest = AnalyticalQuery & {
+  period?: PeriodPreset | null;
+  compare?: CompareWith;
+  drivers_property_id?: string | null;
+  population?: "series" | "records";
+};
+
+export type AnalysisPeriod = {
+  date_from: string | null;
+  date_to: string | null;
+  days: number | null;
+  data_from: string | null;
+  data_through: string | null;
+};
+
+export type Comparison = {
+  status: "ok" | "not_requested" | "not_comparable";
+  basis: CompareWith;
+  reason: string | null;
+  date_from: string | null;
+  date_to: string | null;
+  previous_value: string | null;
+  change: string | null;
+  change_pct: number | null;
+  limitations: string[];
+};
+
+export type Drivers = {
+  status: "ok" | "unavailable";
+  message: string | null;
+  property_id: string;
+  property_name: string;
+  additive: boolean;
+  groups: { key: string; current: string | null; previous: string | null; change: string | null; share_of_total: number | null }[];
+};
+
+export type SeriesAnomaly = {
+  key: string;
+  label: string;
+  split: string | null;
+  value: number;
+  expected: number;
+  times_typical: number;
+};
+
+export type StatisticsBlock = {
+  status: "ok" | "insufficient_data" | "unsupported";
+  message: string | null;
+  population: string | null;
+  summary: Record<string, number | null> | null;
+  histogram: { from: number; to: number; count: number }[];
+  moving_window: number | null;
+  moving_average: { key: string; value: number }[];
+  trend: Record<string, number | string | null> | null;
+  anomalies: SeriesAnomaly[] | null;
+  anomaly_note: string | null;
+  excluded_partial: string[];
+};
+
+export type Insight = {
+  id: string;
+  type: "period_change" | "unusual_observation" | "largest_driver" | "concentration" | "reporting_gap";
+  title: string;
+  metric_id: string;
+  metric_name: string | null;
+  observed: string;
+  basis: string;
+  method: string;
+  query: AnalyticalQuery;
+  execution_mode: ExecutionMode;
+  source: string | null;
+  observed_at: string;
+  limitations: string[];
+};
+
+export type AnalysisResponse = {
+  result: AnalyticalResult;
+  period: AnalysisPeriod;
+  comparison: Comparison;
+  previous: AnalyticalResult | null;
+  drivers: Drivers | null;
+  statistics: StatisticsBlock;
+  insights: Insight[];
+  query: AnalyticalQuery;
+};
+
+export type RelationshipResponse = {
+  status: "ok" | "insufficient_data" | "unavailable";
+  message: string | null;
+  x: AnalyticalResult;
+  y: AnalyticalResult;
+  points: { key: string; label: string; x: number; y: number }[];
+  unmatched: number;
+  correlation: number | null;
+  reading: string | null;
+  limitations: string[];
+};
+
+/** What a metric widget carries: the canonical result plus the answers around it. */
+export type MetricPayload = AnalyticalResult & {
+  query: AnalyticalQuery;
+  comparison: Comparison;
+  previous_series: SeriesPoint[];
+  drivers: Drivers | null;
+  statistics: StatisticsBlock;
+  dimension: string | null;
+};
+
+export type ReportItem = (
+  | { kind: "analysis"; query: AnalysisRequest; chart_type: ChartType; note?: string }
+  | { kind: "investigation"; investigation_id: string }
+  | { kind: "operations" }
+  | { kind: "note"; text: string }
+  | { kind: "aion"; message_id: string }
+) & { heading?: string };
+
+export type ReportSection = {
+  kind: ReportItem["kind"];
+  author: "calculated" | "recorded" | "person" | "aion";
+  heading: string;
+  available: boolean;
+  message: string | null;
+  text: string | null;
+  chart_type: ChartType | null;
+  analysis: AnalysisResponse | null;
+  investigation: {
+    id: string;
+    reference: string;
+    status: string;
+    priority: string;
+    business_question: string | null;
+    demonstration: boolean;
+    findings: { statement: string; assessment: string }[];
+    decisions: { statement: string; status: string; rationale: string | null }[];
+    follow_ups: { description: string; status: string }[];
+  } | null;
+  attention: AttentionItem[];
+  evidence: string[];
+  limitations: string[];
+};
+
+export type ReportDocument = {
+  workspace_id: string;
+  workspace_name: string;
+  title: string;
+  objective: string | null;
+  period: string | null;
+  generated_at: string;
+  data_kinds: string[];
+  sections: ReportSection[];
 };
 
 export type CompatibleProperty = {
@@ -750,6 +937,7 @@ export type PublishedMetric = {
   execution_mode: ExecutionMode;
   availability_reason: string | null;
   ontology_revision_id: string | null;
+  source_rows: number | null;
   compatible_dimensions: CompatibleProperty[];
   compatible_date_properties: CompatibleProperty[];
 };
@@ -777,7 +965,7 @@ export type AnalyticalView = {
   current_revision_id: string | null;
   uses_current_revision: boolean;
   query: AnalyticalQuery;
-  chart_type: "kpi" | "line" | "bar" | "bar_horizontal" | "table";
+  chart_type: ChartType;
   status: string;
   created_at: string;
   updated_at: string;
@@ -1475,6 +1663,10 @@ export type AgentResourceAttachment = {
   pipeline_id?: string | null;
   investigation_id?: string | null;
   label?: string | null;
+  query?: AnalyticalQuery | null;
+  compare?: CompareWith;
+  point_key?: string | null;
+  point_split?: string | null;
 };
 
 export type AgentToolDefinition = {
@@ -1529,6 +1721,7 @@ export type AssembledContext = {
   };
   freshness: Record<string, string>;
   control: Record<string, unknown>;
+  untrusted?: Record<string, unknown>;
 };
 
 export type ConversationSummary = {

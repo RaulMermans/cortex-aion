@@ -6,6 +6,7 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
 from app.datasets.models import SECRET_KEYS
+from app.intelligence.schemas import AnalyticalQuery, CompareWith
 
 ConversationStatus = Literal["active", "archived"]
 MessageRole = Literal["user", "assistant", "system"]
@@ -52,6 +53,11 @@ class ResourceAttachment(BaseModel):
     pipeline_id: Optional[str] = Field(default=None, max_length=36)
     investigation_id: Optional[str] = Field(default=None, max_length=36)
     label: Optional[str] = Field(default=None, max_length=200)
+    # For analytical_query: what to calculate, never a value. The server runs it with the agent's own permissions.
+    query: Optional[AnalyticalQuery] = None
+    compare: CompareWith = "none"
+    point_key: Optional[str] = Field(default=None, max_length=200)
+    point_split: Optional[str] = Field(default=None, max_length=200)
 
 
 class ContextResolveRequest(BaseModel):

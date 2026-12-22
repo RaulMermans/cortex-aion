@@ -15,8 +15,8 @@ test("contextual Aion panel attaches Horizon metric context and persists a conve
   await page.getByRole("button", { name: "Toggle Aion panel" }).click();
   await expect(page.getByRole("complementary", { name: "Aion panel" })).toBeVisible();
   await expect(page.getByText("Foundry not connected")).toBeVisible();
-  await expect(page.getByText("Total booking records")).toBeVisible();
   const panel = page.getByRole("complementary", { name: "Aion panel" });
+  await expect(panel.getByText("Room revenue").first()).toBeVisible();
   await page.locator("#aion-panel-composer").fill("What are the main business metrics?");
   await panel.getByRole("button", { name: "Send" }).click();
   await expect(panel.getByRole("article").filter({ hasText: "What are the main business metrics?" })).toBeVisible({

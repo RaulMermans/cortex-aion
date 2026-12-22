@@ -1,15 +1,20 @@
 from __future__ import annotations
 
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import PlainTextResponse
 from sqlalchemy.orm import Session
 
 from app.config import load_settings
+from app.customization.reports import ReportRequest, to_markdown
 from app.customization.service import CustomizationService
 from app.datasets.service import DatasetService
 from app.db.session import SessionDep
 from app.entities.service import EntityService
 from app.governance.service import GovernanceService
 from app.integrations.service import IntegrationService
+from app.intelligence.schemas import CompareWith, PeriodPreset
 from app.intelligence.service import IntelligenceService
 from app.investigations.service import InvestigationService
 from app.ontology.service import OntologyService
@@ -71,8 +76,25 @@ def templates():
 
 
 @router.get("/workspaces/{workspace_id}/dashboard")
-def dashboard(workspace_id: str, service: CustomizationService = Depends(get_service)):
-    return _run(lambda: service.dashboard(workspace_id).model_dump(mode="json"))
+def dashboard(
+    workspace_id: str,
+    period: PeriodPreset = "28d",
+    compare: CompareWith = "previous_period",
+    date_from: date | None = None,
+    date_to: date | None = None,
+    refresh: bool = False,
+    service: CustomizationService = Depends(get_service),
+):
+    options = {"period": period, "compare": compare, "date_from": date_from, "date_to": date_to, "refresh": refresh}
+    return _run(lambda: service.dashboard(workspace_id, **options).model_dump(mode="json"))
+
+
+@router.post("/workspaces/{workspace_id}/reports/render")
+def render_report(workspace_id: str, payload: ReportRequest, service: CustomizationService = Depends(get_service)):
+    document = _run(lambda: service.report(workspace_id, payload))
+    if payload.format == "markdown":
+        return PlainTextResponse(to_markdown(document), media_type="text/markdown")
+    return document.model_dump(mode="json")
 
 
 @router.get("/workspaces/{workspace_id}/onboarding")

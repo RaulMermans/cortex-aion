@@ -1,5 +1,6 @@
 "use client";
 
+import { AskAion } from "@/components/ask-aion";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AgentScreenSync } from "@/lib/agent-screen";
@@ -102,7 +103,10 @@ export function QualityApp({ route }: { route: string }) {
             : null
         }
       />
-      <PageHeader title="Data Quality" />
+      <PageHeader
+        title="Data Quality"
+        actions={<AskAion prompt="Which datasets have quality issues now, and which business metrics could they affect?" />}
+      />
       <div className="flex flex-wrap gap-2">
         {(["Overview", "Contracts", "Quarantine", "Freshness", "Alerts", "Lineage", "Providers"] as const).map((item) => (
           <Button key={item} variant={tab === item ? "primary" : "secondary"} onClick={() => setTab(item)}>

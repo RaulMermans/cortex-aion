@@ -1,5 +1,6 @@
 "use client";
 
+import { AskAion } from "@/components/ask-aion";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AgentScreenSync } from "@/lib/agent-screen";
 import { ApiError } from "@/lib/api";
@@ -59,7 +60,10 @@ export function ApprovalsApp() {
   return (
     <div className="flex min-h-[calc(100vh-6rem)] flex-col">
       <AgentScreenSync module="approvals" />
-      <PageHeader title="Approvals" />
+      <PageHeader
+        title="Approvals"
+        actions={<AskAion prompt="Summarise the evidence behind the investigations that have proposals waiting for a decision." />}
+      />
       <div className="mb-3 flex flex-wrap gap-2">
         <select aria-label="Filter by status" className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 text-sm" value={status} onChange={(event) => setStatus(event.target.value)}>
           <option value="">All statuses</option>

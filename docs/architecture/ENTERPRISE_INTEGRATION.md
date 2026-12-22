@@ -35,6 +35,19 @@ Every consumer receives the same `AnalyticalResult`: metric and definition, onto
 
 `unavailable` and `blocked` never carry a value.
 
+## Analysis on top of the result
+
+`AnalysisService` (`POST /intelligence/analyze`) runs the same metric query for the period and the one before it, then adds the comparison, contributing groups, statistics and findings. It has no data access of its own, so permissions, limits and source labels stay those of the query. Rules: `docs/STATISTICAL_METHODS.md`.
+
+| Capability | Local datasets | Connected sources |
+|---|---|---|
+| Period comparison, trend, unusual values, correlation | Yes | Yes, when the source has a date |
+| Contributing groups | Yes | Yes, one grouping at a time on Databricks |
+| Split by a second category | Yes | Gold only |
+| Distribution of individual records, record list | Yes | No, totals only |
+
+Answers from connected sources are reused for two minutes within one process, after authorization. Refresh always reads again. The command center, Studio, reports and Aion's context use the same service. Reports (`POST /reports/render`) are calculated on request and not stored.
+
 ## What each provider can do
 
 | Provider | Describe tables | Run metrics | Browse records | Observe runs |
@@ -72,3 +85,5 @@ An owner adds these definitions with one action in Intelligence. They go into th
 ## Agent
 
 Tool names and input schemas did not change, so the registered Foundry agent needs no new version. Tool results now add the mode, reason, source and version, plus connection readiness. A connection must allow agent access before the agent can use it or see its runs. The agent has no tool to approve or execute a proposal.
+
+When a person selects something on screen and sends a question, the browser sends only the reference: metric, filters, period and point. The server calculates the observation again under the agent's permission and gives Aion the value, the comparison, up to 14 values around it and the findings, with an evidence id it can cite.

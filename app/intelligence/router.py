@@ -7,12 +7,15 @@ from sqlalchemy.orm import Session
 from app.config import load_settings
 from app.datasets.service import DatasetService
 from app.db.session import SessionDep
+from app.intelligence.analysis import AnalysisService
 from app.intelligence.schemas import (
+    AnalysisRequest,
     AnalyticalQuery,
     BatchQueryRequest,
     DrilldownRequest,
     ExportRequest,
     GoldConnectRequest,
+    RelationshipRequest,
     ViewPatchRequest,
     ViewWriteRequest,
 )
@@ -83,6 +86,20 @@ def query_metric(workspace_id: str, payload: AnalyticalQuery, service: Intellige
 @router.post("/workspaces/{workspace_id}/intelligence/batch")
 def batch_query(workspace_id: str, payload: BatchQueryRequest, service: IntelligenceService = Depends(get_service)):
     return _run(lambda: {"results": [item.model_dump(mode="json") for item in service.batch(workspace_id, payload.queries)]})
+
+
+@router.post("/workspaces/{workspace_id}/intelligence/analyze")
+def analyze(
+    workspace_id: str, payload: AnalysisRequest, refresh: bool = False, service: IntelligenceService = Depends(get_service)
+):
+    service.reuse_recent = not refresh
+    return _run(lambda: AnalysisService(service).analyze(workspace_id, payload).model_dump(mode="json"))
+
+
+@router.post("/workspaces/{workspace_id}/intelligence/relationship")
+def relationship(workspace_id: str, payload: RelationshipRequest, service: IntelligenceService = Depends(get_service)):
+    service.reuse_recent = True
+    return _run(lambda: AnalysisService(service).relationship(workspace_id, payload).model_dump(mode="json"))
 
 
 @router.post("/workspaces/{workspace_id}/intelligence/drilldown")

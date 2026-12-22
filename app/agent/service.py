@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import timedelta
 import logging
 from time import monotonic
+from typing import Any
 from uuid import uuid4
 
 from sqlalchemy import func, select
@@ -63,6 +64,23 @@ FOUNDRY_UNAVAILABLE_DETAIL = (
     "Microsoft Foundry agent is not connected. The user message was stored. "
     "No assistant answer was generated."
 )
+
+
+def _selected_evidence(snapshot: dict[str, Any]) -> list[EvidenceReference]:
+    """The observation the person selected can be cited like anything a tool returned."""
+    return [
+        EvidenceReference(
+            id=item["cite_as"],
+            kind=item["kind"],
+            title=item.get("metric_name"),
+            resource_id=item.get("metric_id"),
+            ontology_revision_id=item.get("ontology_revision_id"),
+            dataset_version_id=item.get("dataset_version_id"),
+            provenance=item.get("data_kind"),
+        )
+        for item in snapshot["resource"]["relevant_evidence"]
+        if item.get("cite_as")
+    ]
 
 
 class AgentService:
@@ -384,7 +402,7 @@ class AgentService:
         # Store the turn before calling out: a crash stays visible and no database lock spans the call.
         self.session.commit()
         started = monotonic()
-        retrieved: list[EvidenceReference] = []
+        retrieved = _selected_evidence(turn.context_snapshot_json)
         persisted_provider_events = 0
 
         def persist_provider_event(item: dict) -> None:

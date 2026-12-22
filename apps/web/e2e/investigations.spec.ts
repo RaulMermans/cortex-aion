@@ -15,7 +15,8 @@ test("Horizon quality observation becomes a persistent investigation", async ({ 
   await expect(page.getByText("fail").first()).toBeVisible();
   await page.getByRole("button", { name: "Add to investigation" }).first().click();
   await expect(page.getByRole("heading", { name: "Add to investigation" })).toBeVisible();
-  await page.getByLabel("Existing investigation").selectOption({ index: 1 });
+  const seeded = page.getByLabel("Existing investigation").locator("option", { hasText: "Investigate structural data contract violations" });
+  await page.getByLabel("Existing investigation").selectOption((await seeded.getAttribute("value"))!);
   await page.getByRole("button", { name: "Attach evidence" }).click();
   await expect(page.getByRole("link", { name: "Open investigation" })).toBeVisible();
   await page.getByRole("link", { name: "Open investigation" }).click();

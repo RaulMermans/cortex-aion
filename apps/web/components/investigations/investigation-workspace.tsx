@@ -1,5 +1,7 @@
 "use client";
 
+import { AskAion } from "@/components/ask-aion";
+import { AddCaseToReport } from "@/components/intelligence/add-case-to-report";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AgentScreenSync } from "@/lib/agent-screen";
@@ -154,6 +156,11 @@ export function InvestigationWorkspace({ investigationId }: { investigationId: s
               <a className="text-sm text-[var(--accent)] hover:underline" href={reportUrl(workspace.id, detail.id, "json")}>
                 Export JSON
               </a>
+              <AskAion
+                label="Summarise with Aion"
+                prompt="Summarise the evidence in this investigation. Say what it supports, what is missing and what a person could decide next."
+              />
+              <AddCaseToReport workspaceId={workspace.id} investigationId={detail.id} title={detail.title} />
               <ProposeActionButton
                 label="Propose follow-up"
                 actionId="investigation.follow_up"

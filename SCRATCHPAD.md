@@ -1,7 +1,13 @@
 # Scratchpad
 
 ## Current sprint
-Sprint 12B — End-to-End Enterprise Integration; **software complete offline, live Azure acceptance pending**. Pull request open; do not merge without explicit authorization (main deploys to Azure). Sprint 12C not started.
+Sprint 12C — Executive Intelligence & Agentic Experience; **software complete offline, live Azure and Foundry acceptance pending**. Do not merge without explicit authorization (main deploys to Azure). Sprint 12D not started.
+
+## Sprint 12C handoff
+- Report: `docs/sprints/SPRINT_12C_COMPLETION_REPORT.md`. Design: `docs/design/EXECUTIVE_EXPERIENCE.md`. Statistics: `docs/STATISTICAL_METHODS.md`.
+- `AnalysisService` adds periods, comparisons, statistics and findings on top of `IntelligenceService.query`. Dashboard, Studio, Aion context and reports all use it.
+- Horizon gains synthetic daily operations data. An existing workspace is extended only if its ontology was never edited.
+- No migration, no new required setting, no Foundry tool schema change.
 
 ## Sprint 12B handoff
 - Flows and mappings: `docs/architecture/ENTERPRISE_INTEGRATION.md`. Live checks: `docs/integrations/LIVE_ACCEPTANCE_MATRIX.md`. Report: `docs/sprints/SPRINT_12B_COMPLETION_REPORT.md`.

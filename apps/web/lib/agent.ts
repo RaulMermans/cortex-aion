@@ -95,20 +95,30 @@ export function executeAgentTool(workspaceId: string, toolName: string, args: Re
   });
 }
 
+/** Starting points for each module. They only fill the message box. */
 export function suggestedQuestions(moduleId: string): string[] {
-  const common = [
-    "What are the main business metrics?",
-    "Which datasets have quality issues?",
-    "What is the current state of our data pipelines?",
-  ];
-  if (moduleId === "investigations") {
-    return ["What evidence supports this investigation?", ...common];
-  }
-  if (moduleId === "customers") {
-    return ["Which entities are related to this record?", ...common];
-  }
-  if (moduleId === "intelligence") {
-    return ["What are the main business metrics?", "Which entities are related to this record?", ...common.slice(1)];
-  }
-  return common;
+  const byModule: Record<string, string[]> = {
+    overview: [
+      "Explain how the business performed in this period.",
+      "What changed most, and where did it happen?",
+      "What should we investigate next, and why?",
+      "Which operational or data issues could affect these numbers?",
+    ],
+    intelligence: [
+      "Explain this metric and how it is calculated.",
+      "Compare this period with the earlier one.",
+      "Which groups contributed most to the change?",
+    ],
+    customers: ["Which entities are related to this record?", "What can we measure for this entity?"],
+    "data.quality": ["Which datasets have quality issues?", "Which metrics could be affected by these issues?"],
+    "data.pipelines": ["What is the current state of our data pipelines?", "Explain the last failed pipeline run."],
+    investigations: [
+      "What evidence supports this investigation?",
+      "What evidence is missing before we can decide?",
+      "Suggest a follow-up that a person can review.",
+    ],
+    approvals: ["What would these proposals change, and what evidence supports them?"],
+    automations: ["Which actions are allowed in this workspace, and which need approval?"],
+  };
+  return byModule[moduleId] ?? ["What are the main business metrics?", "Which datasets have quality issues?", "What is the current state of our data pipelines?"];
 }
