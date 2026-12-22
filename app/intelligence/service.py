@@ -11,7 +11,7 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.compare import apply_typed_filter, cell_key, parse_decimal
+from app.compare import apply_typed_filter, cell_key, parse_decimal, parse_source_date
 from app.config import Settings
 from app.datasets.preview import preview_records
 from app.datasets.service import AGGREGATE_ONLY
@@ -29,7 +29,7 @@ from app.intelligence.execution import (
     time_bucket,
 )
 from app.intelligence.providers import provider_for_availability
-from app.intelligence import live_gold
+from app.intelligence import live_gold, reuse
 from app.workspaces.models import RETAILSUR_ID
 from app.intelligence.schemas import (
     AnalyticalFilter,
@@ -56,6 +56,12 @@ from app.workspaces.errors import ArchivedWorkspaceError, WorkspaceError, Worksp
 
 logger = logging.getLogger("cortex.intelligence")
 CURRENCY_CODE = re.compile(r"[A-Z]{3}")
+MAX_BUCKETS = 400
+# Six colours stay distinguishable; everything after that is combined.
+MAX_SPLITS = 6
+OTHER = "Other"
+# The one connected source that returns rows, which this engine then aggregates.
+ROW_SOURCE = "delta_gold"
 FORMULA_PREFIX = ("=", "+", "-", "@", "\t", "\r")
 
 
@@ -68,6 +74,9 @@ class IntelligenceService:
         self.settings = settings
         # One instance serves one request or agent turn, so a dashboard of several metrics reads each source once.
         self._source_results: dict[str, dict[str, Any] | WorkspaceError] = {}
+        self._records: dict[str, tuple[str, list[dict[str, Any]] | None]] = {}
+        # Dashboards and exploration may reuse a recent provider answer. Evidence and agent tools always read again.
+        self.reuse_recent = False
 
     def connect_live_gold(self, workspace_id: str, *, agent_access: bool) -> dict[str, Any]:
         from app.intelligence import gold_semantics
@@ -186,6 +195,7 @@ class IntelligenceService:
                     ),
                     availability_reason=reason,
                     ontology_revision_id=context.ontology_revision_id,
+                    source_rows=version.row_count if version else None,
                     compatible_dimensions=dimensions,
                     compatible_date_properties=dates,
                 )
@@ -266,6 +276,8 @@ class IntelligenceService:
             raise InvalidAnalyticalQuery("Choose either a categorical grouping or a time series, not both.")
         if query.time_granularity and not query.date_property_id:
             raise InvalidAnalyticalQuery("time_granularity requires date_property_id.")
+        if query.split_by_property_id and not (query.time_granularity or query.group_by_property_ids):
+            raise InvalidAnalyticalQuery("A split needs a time or category grouping.")
         if (query.date_from or query.date_to) and not query.date_property_id:
             raise InvalidAnalyticalQuery("Date bounds require an explicit date_property_id.")
         context = self.ontology.context(workspace_id, query.ontology_revision_id)
@@ -353,12 +365,16 @@ class IntelligenceService:
             # The definition states the currency instead of a column.
             base.currency = base.unit if CURRENCY_CODE.fullmatch(base.unit or "") else None
         if access:
+            if query.split_by_property_id and access.connection and access.connection.provider_type != ROW_SOURCE:
+                base.status = "filter_incompatible"
+                base.message = "This source answers one grouping at a time, so a second grouping is not available."
+                return base
             data = self._read_source(base, query, metric, properties, version, context)
             if data is None or "records" not in data:
                 return base if data is None else self._pushdown_result(base, query, metric, measure, data)
             availability, records = "available", data["records"]
         else:
-            availability, records = self.datasets.try_load_records(workspace.id, dataset_id, version_id)
+            availability, records = self._local_records(workspace.id, dataset_id, version_id)
         if records is None:
             base.status = "provider_unavailable" if availability != "missing_local_file" else "missing_dataset"
             base.message = f"Records are not available ({availability})."
@@ -378,6 +394,8 @@ class IntelligenceService:
         if query.date_property_id:
             required_ids.append(query.date_property_id)
         required_ids.extend(query.group_by_property_ids)
+        if query.split_by_property_id:
+            required_ids.append(query.split_by_property_id)
         if metric.get("measure_property_id"):
             required_ids.append(metric["measure_property_id"])
         if metric.get("currency_property_id"):
@@ -387,6 +405,13 @@ class IntelligenceService:
             base.message = "A required property is not mapped on the published entity."
             _ = missing_map
             return base
+        if query.date_property_id:
+            days = [day for day in (parse_source_date(row.get(column_by_prop[query.date_property_id])) for row in records) if day]
+            if days:
+                first, last, recorded = min(days), max(days), set(days)
+                base.provenance.data_from, base.provenance.data_through = first.isoformat(), last.isoformat()
+                base.recorded_share = len(recorded) / ((last - first).days + 1)
+                base.recorded_days = sum(in_date_range(day, query.date_from, query.date_to) for day in recorded)
         filtered = []
         for row in records:
             if not self._row_matches(row, resolved_filters, properties, column_by_prop):
@@ -426,100 +451,79 @@ class IntelligenceService:
         monetary = bool(measure_prop and measure_prop.get("semantic_type") == "currency_amount")
         aggregation = metric["aggregation"]
         null_treatment = metric.get("null_treatment") or "skip"
-        if query.time_granularity:
-            warnings.append(ISO_WEEK_NOTE)
+        if query.time_granularity or query.group_by_property_ids:
+            over_time = query.time_granularity
+            key_col = column_by_prop[query.date_property_id if over_time else query.group_by_property_ids[0]]  # type: ignore[index]
+            split_col = column_by_prop[query.split_by_property_id] if query.split_by_property_id else None
+
+            def total(rows: list[dict[str, Any]]):
+                return aggregate_group(
+                    rows, aggregation=aggregation, measure_name=measure_name, null_treatment=null_treatment, monetary=monetary
+                )
+
             grouped: dict[str, list[dict[str, Any]]] = {}
             labels: dict[str, str] = {}
-            date_col = column_by_prop[query.date_property_id]  # type: ignore[index]
+            splits: dict[str, list[dict[str, Any]]] = {}
+            bucket_days: dict[str, set[date]] = {}
             skipped = 0
             for row in filtered:
-                parsed = in_date_range(row.get(date_col), None, None)
-                from app.compare import parse_source_date
-
-                day = parse_source_date(row.get(date_col))
-                if day is None:
-                    skipped += 1
-                    continue
-                key, label = time_bucket(day, query.time_granularity)
+                if over_time:
+                    day = parse_source_date(row.get(key_col))
+                    if day is None:
+                        skipped += 1
+                        continue
+                    key, label = time_bucket(day, over_time)
+                    bucket_days.setdefault(key, set()).add(day)
+                else:
+                    key = label = cell_key(row.get(key_col)) or "(null)"
                 grouped.setdefault(key, []).append(row)
                 labels[key] = label
+                if split_col:
+                    splits.setdefault(cell_key(row.get(split_col)) or "(null)", []).append(row)
+            if over_time == "week":
+                warnings.append(ISO_WEEK_NOTE)
             if skipped:
                 warnings.append(f"{skipped} row(s) had an unparsable date and were excluded from time buckets.")
-            series = []
-            for key in sorted(grouped):
-                value, matching, evaluated, nulls = aggregate_group(
-                    grouped[key],
-                    aggregation=aggregation,
-                    measure_name=measure_name,
-                    null_treatment=null_treatment,
-                    monetary=monetary,
+            named = sorted(splits, key=lambda name: (-(total(splits[name])[0] or 0), name))
+            if len(named) > MAX_SPLITS:
+                warnings.append(f"Showing the {MAX_SPLITS} largest of {len(named)} groups. The rest are combined as Other.")
+                named = [*named[:MAX_SPLITS], OTHER]
+
+            def point(key: str, rows: list[dict[str, Any]], split: str | None = None) -> SeriesPoint:
+                value, matching, evaluated, nulls = total(rows)
+                return SeriesPoint(
+                    key=key,
+                    label=labels[key],
+                    split=split,
+                    value=format_value(value, aggregation=aggregation, monetary=monetary),
+                    matching_row_count=matching,
+                    evaluated_row_count=evaluated,
+                    null_count=nulls,
+                    currency=currency,
+                    recorded_days=len(bucket_days[key]) if over_time else None,
                 )
-                series.append(
-                    SeriesPoint(
-                        key=key,
-                        label=labels[key],
-                        value=format_value(value, aggregation=aggregation, monetary=monetary),
-                        matching_row_count=matching,
-                        evaluated_row_count=evaluated,
-                        null_count=nulls,
-                        currency=currency,
-                    )
-                )
-            series = self._sort_series(series, query.sort or "key_asc")
-            if query.limit and len(series) > query.limit:
-                base.truncated = True
-                series = series[: query.limit]
-            if len(series) > 400:
-                base.status = "limit_exceeded"
-                base.message = "Time-series bucket limit exceeded."
-                return base
-            return self._finish_result(
-                base,
-                aggregation=aggregation,
-                monetary=monetary,
-                filtered=filtered,
-                series=series,
-                warnings=warnings,
-                null_treatment=null_treatment,
-                measure_name=measure_name,
+
+            series = self._sort_series(
+                [point(key, rows) for key, rows in grouped.items()], query.sort or ("key_asc" if over_time else "value_desc")
             )
-        if query.group_by_property_ids:
-            group_id = query.group_by_property_ids[0]
-            group_col = column_by_prop[group_id]
-            grouped = {}
-            labels = {}
-            for row in filtered:
-                key = cell_key(row.get(group_col))
-                if key is None:
-                    key = "(null)"
-                grouped.setdefault(key, []).append(row)
-                labels[key] = key
-            series = []
-            for key, group_rows in grouped.items():
-                value, matching, evaluated, nulls = aggregate_group(
-                    group_rows,
-                    aggregation=aggregation,
-                    measure_name=measure_name,
-                    null_treatment=null_treatment,
-                    monetary=monetary,
-                )
-                series.append(
-                    SeriesPoint(
-                        key=key,
-                        label=labels[key],
-                        value=format_value(value, aggregation=aggregation, monetary=monetary),
-                        matching_row_count=matching,
-                        evaluated_row_count=evaluated,
-                        null_count=nulls,
-                        currency=currency,
-                    )
-                )
-            series = self._sort_series(series, query.sort or "value_desc")
-            limit = query.limit or 250
+            limit = query.limit or (MAX_BUCKETS if over_time else 250)
+            if over_time and not query.limit and len(series) > limit:
+                base.status = "limit_exceeded"
+                base.message = f"This range has {len(series)} time buckets; the limit is {MAX_BUCKETS}. Choose a longer time unit or a shorter range."
+                return base
             if len(series) > limit:
                 base.truncated = True
                 warnings.append(f"Returning the first {limit} groups of {len(series)}.")
                 series = series[:limit]
+            if split_col:
+                parts: dict[tuple[str, str], list[dict[str, Any]]] = {}
+                for key, rows in grouped.items():
+                    for row in rows:
+                        name = cell_key(row.get(split_col)) or "(null)"
+                        parts.setdefault((key, name if name in named else OTHER), []).append(row)
+                series = [
+                    point(item.key, parts[item.key, name], name) for item in series for name in named if (item.key, name) in parts
+                ]
             return self._finish_result(
                 base,
                 aggregation=aggregation,
@@ -566,7 +570,10 @@ class IntelligenceService:
             raise InvalidAnalyticalQuery("A batch may contain at most 8 analytical queries.")
         return [self.query(workspace_id, item) for item in queries]
 
-    def drilldown(self, workspace_id: str, request: DrilldownRequest) -> dict[str, Any]:
+    def qualifying_records(
+        self, workspace_id: str, request: DrilldownRequest
+    ) -> tuple[list[dict[str, Any]], list[str], dict[str, Any], str | None, DatasetVersionRecord, str]:
+        """Rows behind a result, all source columns, the metric, its measure column, the version and the revision id."""
         workspace = self._member(workspace_id)
         query = AnalyticalQuery(
             metric_id=request.metric_id,
@@ -596,7 +603,7 @@ class IntelligenceService:
         if not dataset_id or not version_id:
             raise InvalidAnalyticalQuery("The published entity has no pinned dataset version.")
         version = self.datasets.repo.get_version(workspace.id, dataset_id, version_id)
-        availability, records = self.datasets.try_load_records(workspace.id, dataset_id, version_id)
+        availability, records = self._local_records(workspace.id, dataset_id, version_id)
         if records is None:
             raise InvalidAnalyticalQuery(
                 AGGREGATE_ONLY if availability == "aggregate_only" else f"Records are not available ({availability})."
@@ -621,8 +628,6 @@ class IntelligenceService:
                     continue
             if request.group_key:
                 if query.time_granularity and query.date_property_id:
-                    from app.compare import parse_source_date
-
                     day = parse_source_date(row.get(columns[query.date_property_id]))
                     if day is None or time_bucket(day, query.time_granularity)[0] != request.group_key:
                         continue
@@ -632,9 +637,14 @@ class IntelligenceService:
                     if key != request.group_key:
                         continue
             qualifying.append(row)
+        measure = columns.get(metric.get("measure_property_id") or "")
+        return qualifying, list(records[0].keys()) if records else [], metric, measure, version, context.ontology_revision_id
+
+    def drilldown(self, workspace_id: str, request: DrilldownRequest) -> dict[str, Any]:
+        qualifying, names, metric, _measure, version, revision_id = self.qualifying_records(workspace_id, request)
         schema_cols = [
             {"name": name, "inferred_type": "string"}
-            for name in (list(records[0].keys()) if records else [])
+            for name in names
         ]
         preview = preview_records(
             qualifying,
@@ -648,9 +658,9 @@ class IntelligenceService:
             warnings.append("Displayed source rows can outnumber the distinct metric result.")
         preview["warnings"] = warnings
         preview["matching_row_count"] = len(qualifying)
-        preview["dataset_id"] = dataset_id
-        preview["dataset_version_id"] = version_id
-        preview["ontology_revision_id"] = context.ontology_revision_id
+        preview["dataset_id"] = version.dataset_id
+        preview["dataset_version_id"] = version.id
+        preview["ontology_revision_id"] = revision_id
         preview["metric_id"] = metric["id"]
         preview["content_hash"] = version.content_hash
         return preview
@@ -860,7 +870,7 @@ class IntelligenceService:
             prop = properties.get(query.date_property_id)
             if prop is None or prop.get("semantic_type") not in {"date", "timestamp"}:
                 return [], ("filter_incompatible", "date_property_id must be a date or timestamp on this metric's entity.")
-        for group_id in query.group_by_property_ids:
+        for group_id in [*query.group_by_property_ids, *([query.split_by_property_id] if query.split_by_property_id else [])]:
             if group_id not in properties:
                 return [], ("filter_incompatible", "A group-by property is not on this metric's entity.")
         return combined, None
@@ -948,6 +958,30 @@ class IntelligenceService:
             return None, None
         return version, source_access(self.session, self.settings, version) if version.storage_kind == "connection_asset" else None
 
+    def date_bounds(
+        self, workspace_id: str, metric: PublishedMetric, date_property_id: str, *, for_agent: bool = False
+    ) -> tuple[date | None, date | None]:
+        """First and last day in the source. A source that aggregates remotely does not report them, and is not asked."""
+        context = self.ontology.context(workspace_id, metric.ontology_revision_id)
+        entity = next((item for item in context.entities if item.get("id") == metric.entity_type_id), None)
+        _version, access = self._mapped_source(workspace_id, (entity or {}).get("dataset_mapping") or {})
+        if not metric.executable or (access and access.connection and access.connection.provider_type != ROW_SOURCE):
+            return None, None
+        found = self.query(
+            workspace_id,
+            AnalyticalQuery(metric_id=metric.id, ontology_revision_id=metric.ontology_revision_id, date_property_id=date_property_id),
+            for_agent=for_agent,
+        ).provenance
+        return (
+            date.fromisoformat(found.data_from) if found.data_from else None,
+            date.fromisoformat(found.data_through) if found.data_through else None,
+        )
+
+    def _local_records(self, workspace_id: str, dataset_id: str, version_id: str) -> tuple[str, list[dict[str, Any]] | None]:
+        if version_id not in self._records:
+            self._records[version_id] = self.datasets.try_load_records(workspace_id, dataset_id, version_id)
+        return self._records[version_id]
+
     def _read_source(self, base, query, metric, properties, version, context) -> dict[str, Any] | None:
         """Runs the published definition on its connection. None means the reason is already on the result."""
         from app.integrations.service import IntegrationService
@@ -989,6 +1023,8 @@ class IntelligenceService:
         whole_source = f"{version.id}:rows"
         key = f"{version.id}:{spec.model_dump_json()}"
         data = self._source_results.get(whole_source) or self._source_results.get(key)
+        if data is None and self.reuse_recent:
+            data = reuse.recall(whole_source) or reuse.recall(key)
         if data is None:
             integrations = IntegrationService(self.session, self.workspaces, self.datasets, self.settings)
             try:
@@ -998,6 +1034,8 @@ class IntelligenceService:
             # A provider that is down stays down for this request. An invalid query concerns only itself.
             shared = getattr(data, "code", None) != "invalid_connection_config" if isinstance(data, WorkspaceError) else "records" in data
             self._source_results[whole_source if shared else key] = data
+            if not isinstance(data, WorkspaceError):
+                reuse.remember(whole_source if shared else key, data)
         if isinstance(data, WorkspaceError):
             base.status = "provider_unavailable"
             base.reason_code = data.code
@@ -1059,7 +1097,7 @@ class IntelligenceService:
                     currency=base.currency,
                 )
             )
-        if query.time_granularity:
+        if query.time_granularity == "week":
             base.warnings.append(ISO_WEEK_NOTE)
         if data.get("truncated"):
             base.truncated = True

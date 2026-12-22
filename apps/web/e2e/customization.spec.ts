@@ -71,6 +71,6 @@ test("hide an optional module, persist navigation, and keep integration restrict
   await expect(page.getByText("Definition only").first()).toBeVisible();
   await page.screenshot({ path: evidencePath("ui-retailsur-overview.png"), fullPage: true });
   await page.goto("/w/horizon-hospitality/overview");
-  await expect(page.getByText("Total booking records").first()).toBeVisible();
+  await expect(page.getByText("Room revenue").first()).toBeVisible();
   await page.screenshot({ path: evidencePath("ui-horizon-overview.png"), fullPage: true });
 });

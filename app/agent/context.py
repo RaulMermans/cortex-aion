@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Any
+from uuid import uuid4
 
 from app.agent.schemas import (
     AssembledContext,
@@ -10,9 +11,12 @@ from app.agent.schemas import (
     SemanticContextBlock,
     WorkspaceContextBlock,
 )
+from app.intelligence.analysis import AnalysisService
+from app.intelligence.schemas import AnalysisRequest
 from app.workspaces.errors import WorkspaceError
 
 CONTEXT_ITEM_LIMIT = 12
+CONTEXT_SERIES_LIMIT = 14
 
 
 class ContextAssembler:
@@ -101,7 +105,13 @@ class ContextAssembler:
         if resource.resource_type == "none":
             return ResourceContextBlock(limitations=["No optional resource is attached."])
         try:
-            if resource.resource_type in {"metric", "analytical_query"}:
+            if resource.resource_type == "analytical_query" and resource.query:
+                selected, notes = self._analysis(workspace_id, resource)
+                ontology_revision, dataset_version = selected["ontology_revision_id"], selected["dataset_version_id"]
+                reference = selected["metric_id"]
+                evidence.append(selected)
+                limitations.extend(notes)
+            elif resource.resource_type in {"metric", "analytical_query"}:
                 metric_id = resource.metric_id or resource.resource_id
                 if not metric_id:
                     raise ValueError("Metric context requires metric_id.")
@@ -238,3 +248,51 @@ class ContextAssembler:
             truncated=truncated,
             untrusted_fields=["label", "notes", "hypotheses", "findings", "error_messages"],
         )
+
+    def _analysis(self, workspace_id: str, resource: ResourceAttachment) -> tuple[dict[str, Any], list[str]]:
+        """What the person is looking at, calculated again here so the browser cannot supply a number."""
+        query = resource.query
+        request = AnalysisRequest(**query.model_dump(), compare=resource.compare)
+        found = AnalysisService(self.service.intelligence).analyze(workspace_id, request, for_agent=True)
+        result, comparison = found.result, found.comparison
+        selected: dict[str, Any] = {
+            "kind": "analytical_metric",
+            "metric_id": result.metric_id,
+            "metric_name": result.metric_name,
+            "definition": result.description,
+            "status": result.status,
+            "data_kind": result.execution_mode,
+            "value": result.value,
+            "unit": result.currency or result.unit,
+            "period": found.period.model_dump(mode="json", exclude_none=True),
+            "query_metric_arguments": found.query.model_dump(mode="json", exclude_none=True, exclude_defaults=True),
+            "source": result.provenance.source_resource or result.provenance.provider,
+            "source_version": result.provenance.source_version,
+            "ontology_revision_id": result.ontology_revision_id,
+            "dataset_version_id": result.dataset_version_id,
+            "computed_at": result.computed_at.isoformat(),
+        }
+        notes = [*result.warnings[:4], *([result.message] if result.message else [])]
+        if result.status != "ok":
+            return selected, notes
+        selected["cite_as"] = f"ctx_{uuid4().hex[:12]}"
+        if comparison.status != "not_requested":
+            selected["comparison"] = comparison.model_dump(mode="json", exclude_none=True, exclude={"limitations"})
+            notes.extend(comparison.limitations[:2])
+        if resource.point_key:
+            point = next(
+                (item for item in result.series if item.key == resource.point_key and item.split == resource.point_split), None
+            )
+            if point is None:
+                notes.append("The selected point is not in the current result.")
+            else:
+                selected["selected_point"] = {"label": point.label, "split": point.split, "value": point.value}
+        if result.series:
+            selected["series"] = [
+                {"label": item.label, "value": item.value, **({"split": item.split} if item.split else {})}
+                for item in result.series[-CONTEXT_SERIES_LIMIT:]
+            ]
+            if len(result.series) > CONTEXT_SERIES_LIMIT:
+                notes.append(f"Only the last {CONTEXT_SERIES_LIMIT} of {len(result.series)} values are included. Use query_metric for others.")
+        selected["findings"] = [f"{item.title}. {item.basis}" for item in found.insights[:3]]
+        return selected, notes

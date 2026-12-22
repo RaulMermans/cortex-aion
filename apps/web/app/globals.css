@@ -27,6 +27,15 @@
   --shadow: 0 8px 24px rgb(20 20 18 / 0.08);
   --header-h: 2.75rem;
   --focus: var(--accent);
+  /* Series colours, in fixed order. Checked for colour-vision deficiency and contrast on --surface. */
+  --series-1: #c43200;
+  --series-2: #2b6cb0;
+  --series-3: #b03a78;
+  --series-4: #8a6a00;
+  --series-5: #6b4fc0;
+  --series-6: #00806a;
+  --series-other: #85857d;
+  --grid: #e2e2da;
 }
 
 .dark {
@@ -52,6 +61,14 @@
   --danger-bg: #2a1210;
   --danger-border: #7a2e28;
   --shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+  --series-1: #e2682f;
+  --series-2: #4f8fd0;
+  --series-3: #c25c8a;
+  --series-4: #b98a1f;
+  --series-5: #8f7bd6;
+  --series-6: #2f9e86;
+  --series-other: #75756e;
+  --grid: #222222;
 }
 
 @theme inline {
@@ -125,5 +142,41 @@ textarea {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Reports print as a document: light, without the application around it. */
+@media print {
+  :root,
+  .dark {
+    color-scheme: light;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f4f4f0;
+    --surface-3: #e2e2da;
+    --border: #c8c8c0;
+    --grid: #e2e2da;
+    --text: #141412;
+    --muted: #4c4c46;
+    --accent: #c43200;
+    --series-1: #c43200;
+    --series-2: #2b6cb0;
+    --series-3: #b03a78;
+    --series-4: #8a6a00;
+    --series-5: #6b4fc0;
+    --series-6: #00806a;
+    --series-other: #85857d;
+  }
+  aside,
+  header.app-header,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  .report-section {
+    break-inside: avoid;
   }
 }

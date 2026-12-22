@@ -48,10 +48,14 @@ export function CommandPalette({
     const modules = q
       ? navItems.filter((item) => item.display_name.toLowerCase().includes(q))
       : navItems;
+    const pages =
+      navItems.some((item) => item.id === "intelligence") && (!q || "executive report".includes(q))
+        ? [{ id: "report", display_name: "Executive report", route: "intelligence/report", implementation_status: "implemented" }]
+        : [];
     const spaces = q
       ? workspaces.filter((item) => item.name.toLowerCase().includes(q) || item.slug.includes(q))
       : [];
-    return { modules, spaces };
+    return { modules: [...modules, ...pages], spaces };
   }, [query, workspace, workspaces]);
 
   if (!open) return null;

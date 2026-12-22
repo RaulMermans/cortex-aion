@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ApiError, fetchJson } from "@/lib/api";
-import type { HealthResponse, PublishedMetric, SavedBusinessView, SystemStatus, WorkspaceTemplate } from "@/lib/types";
+import type {
+  DashboardWidget, HealthResponse, PublishedMetric, SavedBusinessView, SystemStatus, WorkspaceTemplate } from "@/lib/types";
 import { AgentScreenSync } from "@/lib/agent-screen";
 import { fetchAgentStatus } from "@/lib/agent";
 import { useWorkspaceContext } from "@/lib/workspace-context";
@@ -72,6 +73,14 @@ export function SettingsPanel() {
     } catch (err: unknown) {
       setError(err instanceof ApiError ? err.message : "Could not save configuration.");
     }
+  }
+
+  async function saveDashboard(widgets: DashboardWidget[]) {
+    // A personal view would hide the list being edited, so the editor returns to the shared one.
+    if (workspace?.user_preferences.source === "user") {
+      await patchUserPreferences(workspace.id, { restore_dashboard: true }).catch(() => undefined);
+    }
+    await save({ dashboard: { widgets } });
   }
 
   return (
@@ -265,8 +274,12 @@ export function SettingsPanel() {
         {section === "dashboard" ? (
           <section className="space-y-3">
             <h2 className="text-sm font-semibold">Dashboard preferences</h2>
+            <p className="max-w-prose text-sm text-[var(--muted)]">
+              Until this list is changed, Overview arranges itself from the published metrics. A changed list replaces
+              that arrangement for everyone. Each person can still choose a view on Overview.
+            </p>
             <ul className="divide-y divide-[var(--border)] rounded-md border border-[var(--border)]">
-              {workspace.user_preferences.dashboard.widgets.map((widget, index) => (
+              {workspace.configuration.dashboard.widgets.map((widget, index) => (
                 <li key={widget.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
                   <span>
                     {widget.title ||
@@ -274,6 +287,10 @@ export function SettingsPanel() {
                       {
                         metric: "Published metric",
                         metric_breakdown: "Metric breakdown",
+                        metric_trend: "Trend",
+                        metric_distribution: "Distribution",
+                        pipeline_summary: "Pipelines",
+                        saved_views: "Saved views",
                         quality_summary: "Data quality",
                         connection_summary: "Connections",
                         recent_investigations: "Investigations",
@@ -282,7 +299,7 @@ export function SettingsPanel() {
                       widget.type.replaceAll("_", " ")}
                   </span>
                   <span className="flex gap-2">
-                    {widget.type === "metric" || widget.type === "metric_breakdown" ? (
+                    {widget.type.startsWith("metric") ? (
                       <select
                         aria-label={`Metric for ${widget.id}`}
                         className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs"
@@ -292,7 +309,7 @@ export function SettingsPanel() {
                           const widgets = workspace.configuration.dashboard.widgets.map((item) =>
                             item.id === widget.id ? { ...item, metric_id: event.target.value || null } : item,
                           );
-                          void save({ dashboard: { widgets } });
+                          void saveDashboard(widgets);
                         }}
                       >
                         <option value="">First published metric</option>
@@ -310,7 +327,7 @@ export function SettingsPanel() {
                       onClick={() => {
                         const widgets = [...workspace.configuration.dashboard.widgets];
                         [widgets[index - 1], widgets[index]] = [widgets[index], widgets[index - 1]];
-                        void save({ dashboard: { widgets } });
+                        void saveDashboard(widgets);
                       }}
                     >
                       Up
@@ -321,7 +338,7 @@ export function SettingsPanel() {
                       className="text-xs"
                       onClick={() => {
                         const widgets = workspace.configuration.dashboard.widgets.filter((item) => item.id !== widget.id);
-                        void save({ dashboard: { widgets } });
+                        void saveDashboard(widgets);
                       }}
                     >
                       Remove
@@ -335,11 +352,15 @@ export function SettingsPanel() {
                 {(
                   [
                     ["metric", "Metric"],
+                    ["metric_trend", "Trend"],
                     ["metric_breakdown", "Breakdown"],
+                    ["metric_distribution", "Distribution"],
                     ["quality_summary", "Quality"],
+                    ["pipeline_summary", "Pipelines"],
                     ["connection_summary", "Connections"],
                     ["recent_investigations", "Investigations"],
                     ["pending_approvals", "Approvals"],
+                    ["saved_views", "Saved views"],
                   ] as const
                 ).map(([type, label]) => (
                   <Button
@@ -349,7 +370,7 @@ export function SettingsPanel() {
                         ...workspace.configuration.dashboard.widgets,
                         { id: `${type}-${Date.now()}`, type, metric_id: null, title: null },
                       ];
-                      void save({ dashboard: { widgets } });
+                      void saveDashboard(widgets);
                     }}
                   >
                     Add {label}

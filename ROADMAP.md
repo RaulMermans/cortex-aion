@@ -39,7 +39,7 @@ Sprint specifications: `docs/sprints/`. This file is the overview; sprint docs a
 | 11B | Product Design & UX Refinement | OS-wide visual audit and design-system consolidation (logo palette) |
 | 12A | Security, Persistence & Reliability | Fail-closed configuration, durable state, backup, bounded consumption, observability (implemented offline; Azure activation pending) |
 | 12B | End-to-End Enterprise Integration | Live sources through the published ontology, observed Azure runs, one result and evidence flow (implemented offline; live acceptance pending) |
-| 12C | Executive Intelligence & Agentic Experience | Executive dashboards, statistical intelligence, contextual agent experience (planned) |
+| 12C | Executive Intelligence & Agentic Experience | Command center, visual analysis, documented statistics, contextual Aion, executive reports (implemented offline; live acceptance pending) |
 | 12D | Public Demo & Final Release | Isolated public demonstration and v1.0 decision (planned) |
 
 ## Explicitly not in these sprints

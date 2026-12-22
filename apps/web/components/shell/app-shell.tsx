@@ -10,6 +10,7 @@ import { iconFor, NAV_GROUP_LABEL, workspaceHref } from "@/lib/modules";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import { WorkspaceSwitcher } from "@/components/shell/workspace-switcher";
 import { CommandPalette } from "@/components/shell/command-palette";
+import { useAgentScreen } from "@/lib/agent-screen";
 import { AgentPanel } from "@/components/agent/agent-panel";
 import { ProductMark, ProductWordmark } from "@/components/shell/product-mark";
 import { Button } from "@/components/ui/button";
@@ -24,8 +25,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [desktop, setDesktop] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
-  const [panelOpen, setPanelOpen] = useState(false);
-  const [panelWidth, setPanelWidth] = useState(320);
+  const { panelOpen, setPanelOpen } = useAgentScreen();
+  const [panelWidth, setPanelWidth] = useState(340);
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 768px)");
@@ -66,11 +67,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (event.key === "Escape") {
         setCommandOpen(false);
         setMobileOpen(false);
+        if (window.innerWidth < 1024) setPanelOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [setPanelOpen]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -175,7 +177,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex h-[var(--header-h)] items-center gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-3 md:px-4">
+        <header className="app-header sticky top-0 z-10 flex h-[var(--header-h)] items-center gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-3 md:px-4">
           <Button
             variant="ghost"
             className="md:hidden"
@@ -211,7 +213,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             variant="ghost"
             aria-pressed={panelOpen}
             aria-label="Toggle Aion panel"
-            onClick={() => setPanelOpen((value) => !value)}
+            onClick={() => setPanelOpen(!panelOpen)}
           >
             <PanelRight className="size-4" />
           </Button>
@@ -227,14 +229,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </main>
           {panelOpen && !pathname.includes("/agent") ? (
             <aside
-              className="relative hidden shrink-0 border-l border-[var(--border)] bg-[var(--surface)] text-sm lg:flex lg:flex-col"
-              style={{ width: panelWidth }}
+              className="fixed inset-y-0 right-0 z-30 flex w-full shrink-0 flex-col border-l border-[var(--border)] bg-[var(--surface)] text-sm sm:max-w-sm lg:sticky lg:top-[var(--header-h)] lg:z-0 lg:h-[calc(100vh-var(--header-h))] lg:w-[var(--panel-w)] lg:max-w-none"
+              style={{ ["--panel-w" as string]: `${panelWidth}px` }}
               aria-label="Aion panel"
             >
               <button
                 type="button"
                 aria-label="Resize Aion panel"
-                className="absolute inset-y-0 left-0 z-10 w-1 cursor-col-resize bg-transparent hover:bg-[var(--accent)]"
+                className="absolute inset-y-0 left-0 z-10 hidden w-1 lg:block cursor-col-resize bg-transparent hover:bg-[var(--accent)]"
                 onMouseDown={(event) => {
                   event.preventDefault();
                   const startX = event.clientX;
@@ -284,6 +286,12 @@ function breadcrumbs(pathname: string, slug: string, modules: WorkspaceModuleSta
     if (parts[1]) crumbs.push({ href: workspaceHref(slug, `customers/${parts[1]}`), label: decodeURIComponent(parts[1]) });
     if (parts[2]) crumbs.push({ href: pathname, label: decodeURIComponent(parts.slice(2).join("/")) });
     return crumbs;
+  }
+  if (entry?.route === "intelligence" && route.endsWith("/report")) {
+    return [
+      { href: workspaceHref(slug, "intelligence"), label: entry.display_name },
+      { href: pathname, label: "Executive report" },
+    ];
   }
   if (entry) return [{ href: workspaceHref(slug, entry.route), label: entry.display_name }];
   return [{ href: pathname, label: route || "Overview" }];

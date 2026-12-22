@@ -28,6 +28,8 @@ Leave a capability off if you do not want to accept it now.
 | 9 | Map and publish a metric; run it with the warehouse **already running** | A live result, one statement in the query history | pending |
 | 10 | Run it with the warehouse **stopped** | Unavailable; the warehouse stays stopped | pending |
 | 11 | Pipelines → **Check for runs** | Recent runs match Azure; historical evidence unchanged | pending |
+| 12 | After check 3, open the RetailSur command center and choose a period | Figures match Intelligence; a comparison appears only if the data covers both periods | pending |
+| 13 | Select a point in a chart, **Explain with Aion**, then Send (one agent turn) | The answer uses the selected value and cites it | pending |
 
 Check 9 uses warehouse compute that you started. Nothing here starts a warehouse or a pipeline.
 

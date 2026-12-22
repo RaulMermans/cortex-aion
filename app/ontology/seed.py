@@ -1,10 +1,13 @@
 """Idempotent ontology seed using the same service as user authoring."""
 from __future__ import annotations
 
+from json import dumps
+
 from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.datasets.service import DatasetService
+from app.db.models import OntologyRevisionRecord
 from app.ontology.repository import OntologyRepository
 from app.ontology.schemas import (
     EntityWriteRequest,
@@ -35,6 +38,7 @@ def _seed_horizon(session: Session, service: OntologyService, datasets: DatasetS
         return
     ontology = service._ensure_ontology(workspace_id, "Horizon Hospitality")
     if ontology.seed_key == "horizon:ontology":
+        _extend_untouched_horizon(session, service, datasets, ontology)
         return
     if OntologyRepository(session).list_entities(ontology.id, include_archived=True):
         return
@@ -302,10 +306,105 @@ def _seed_horizon(session: Session, service: OntologyService, datasets: DatasetS
             currency_property_id=txn_currency,
         ),
     )
+    _create_daily_operations(service, datasets, prop)
     service.validate(workspace_id)
     service.publish(workspace_id, PublishRequest(notes="Seeded Horizon Hospitality demonstration ontology. Quality-issues fixture excluded."))
     ontology.seed_key = "horizon:ontology"
     session.flush()
+
+
+def _create_daily_operations(service: OntologyService, datasets: DatasetService, hotel) -> None:
+    dataset = _dataset(datasets, HORIZON_ID, "daily-operations")
+    entity = service.create_entity(
+        HORIZON_ID,
+        EntityWriteRequest(
+            name="Operating day",
+            slug="operating-day",
+            plural_name="Operating days",
+            description="One property on one day. Synthetic rooms and room revenue, not real hotel results.",
+            icon="hotel",
+            dataset_id=dataset.id,
+            identity_property_slug="operating-day-id",
+            identity_confirmed=True,
+            properties=_props_from_schema(
+                datasets,
+                HORIZON_ID,
+                dataset.id,
+                [
+                    ("operating_day_id", "Operating day ID", "identifier", True, True),
+                    ("stay_date", "Stay date", "date", True, False),
+                    ("property_name", "Property", "category", True, False),
+                    ("city", "City", "category", False, False),
+                    ("property_category", "Property category", "category", False, False),
+                    ("property_id", "Property ID", "identifier", True, False),
+                    ("rooms_available", "Rooms available", "integer", False, False),
+                    ("rooms_sold", "Rooms sold", "integer", False, False),
+                    ("occupancy_pct", "Occupancy", "percentage", False, False),
+                    ("room_revenue", "Room revenue", "currency_amount", False, False),
+                    ("currency", "Currency", "currency_code", True, False),
+                ],
+            ),
+        ),
+    )
+    service.create_relationship(
+        HORIZON_ID,
+        RelationshipWriteRequest(
+            name="operates",
+            inverse_name="operated at",
+            cardinality="one_to_many",
+            source_entity_type_id=hotel.id,
+            target_entity_type_id=entity.id,
+            source_property_id=_prop(hotel, "property-id").id,
+            target_property_id=_prop(entity, "property-id").id,
+            description="A property has one operating record per day.",
+        ),
+    )
+    for name, slug, description, aggregation, measure, unit, currency in (
+        ("Room revenue", "room-revenue", "Sum of synthetic room revenue in EUR. Not recognized accounting revenue.", "sum", "room-revenue", "EUR", True),
+        ("Rooms sold", "rooms-sold", "Synthetic room nights sold.", "sum", "rooms-sold", "rooms", False),
+        ("Average occupancy", "average-occupancy", "Average of each property's daily occupancy. Every property counts the same, whatever its size.", "average", "occupancy-pct", "%", False),
+    ):
+        service.create_metric(
+            HORIZON_ID,
+            MetricWriteRequest(
+                name=name,
+                slug=slug,
+                description=description,
+                entity_type_id=entity.id,
+                aggregation=aggregation,
+                measure_property_id=_prop(entity, measure).id,
+                unit=unit,
+                currency_property_id=_prop(entity, "currency").id if currency else None,
+            ),
+        )
+
+
+def _extend_untouched_horizon(session: Session, service: OntologyService, datasets: DatasetService, ontology) -> None:
+    """Gives an existing demonstration workspace the daily operations model, only if nobody has edited its ontology."""
+    revision = session.get(OntologyRevisionRecord, ontology.current_revision_id or "")
+    workspace = service.workspaces.get(HORIZON_ID)
+    published_slugs = {item.get("slug") for item in ((revision.snapshot_json or {}).get("entities") or [])} if revision else set()
+    if ontology.current_revision != 1 or "operating-day" in published_slugs or not published_slugs:
+        return
+    if workspace.status != "active" or workspace.role not in {"owner", "editor"}:
+        return
+    if datasets.repo.get_dataset_by_seed(HORIZON_ID, "horizon:daily-operations") is None:
+        return
+    published = revision.snapshot_json or {}
+    draft = service._snapshot(ontology, service.validate(HORIZON_ID))
+    if any(_comparable(draft.get(key)) != _comparable(published.get(key)) for key in ("entities", "relationships", "metrics")):
+        return
+    hotel = next((item for item in service.get_document(HORIZON_ID).entities if item.slug == "property"), None)
+    if hotel is None:
+        return
+    _create_daily_operations(service, datasets, hotel)
+    service.validate(HORIZON_ID)
+    service.publish(HORIZON_ID, PublishRequest(notes="Added the synthetic daily operations model (Sprint 12C)."))
+    session.flush()
+
+
+def _comparable(items) -> str:
+    return dumps(sorted((dumps(item, sort_keys=True, default=str) for item in items or [])))
 
 
 def _seed_retailsur(session: Session, service: OntologyService, datasets: DatasetService) -> None:

@@ -3004,6 +3004,110 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/intelligence/analyze": {
+      "post": {
+        "summary": "Analyze",
+        "operationId": "analyze_api_v1_workspaces__workspace_id__intelligence_analyze_post",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Refresh"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalysisRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/intelligence/relationship": {
+      "post": {
+        "summary": "Relationship",
+        "operationId": "relationship_api_v1_workspaces__workspace_id__intelligence_relationship_post",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelationshipRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/intelligence/drilldown": {
       "post": {
         "summary": "Drilldown",
@@ -7826,8 +7930,131 @@
               "type": "string",
               "title": "Workspace Id"
             }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "7d",
+                "28d",
+                "91d",
+                "364d",
+                "all"
+              ],
+              "type": "string",
+              "default": "28d",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "compare",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "none",
+                "previous_period",
+                "previous_year"
+              ],
+              "type": "string",
+              "default": "previous_period",
+              "title": "Compare"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Refresh"
+            }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/reports/render": {
+      "post": {
+        "summary": "Render Report",
+        "operationId": "render_report_api_v1_workspaces__workspace_id__reports_render_post",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -8008,6 +8235,39 @@
         "type": "object",
         "title": "AgentProviderRef"
       },
+      "AionItem": {
+        "properties": {
+          "heading": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading"
+          },
+          "kind": {
+            "type": "string",
+            "const": "aion",
+            "title": "Kind"
+          },
+          "message_id": {
+            "type": "string",
+            "maxLength": 36,
+            "title": "Message Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "message_id"
+        ],
+        "title": "AionItem",
+        "description": "Refers to a stored answer, so text typed in the browser can never appear as Aion's."
+      },
       "AlertAckRequest": {
         "properties": {
           "note": {
@@ -8025,6 +8285,243 @@
         },
         "type": "object",
         "title": "AlertAckRequest"
+      },
+      "AnalysisItem": {
+        "properties": {
+          "heading": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading"
+          },
+          "kind": {
+            "type": "string",
+            "const": "analysis",
+            "title": "Kind"
+          },
+          "query": {
+            "$ref": "#/components/schemas/AnalysisRequest"
+          },
+          "chart_type": {
+            "type": "string",
+            "enum": [
+              "kpi",
+              "line",
+              "bar",
+              "bar_horizontal",
+              "table",
+              "bar_stacked",
+              "heatmap"
+            ],
+            "title": "Chart Type",
+            "default": "line"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "query"
+        ],
+        "title": "AnalysisItem"
+      },
+      "AnalysisRequest": {
+        "properties": {
+          "metric_id": {
+            "type": "string",
+            "title": "Metric Id"
+          },
+          "ontology_revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ontology Revision Id"
+          },
+          "group_by_property_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Group By Property Ids"
+          },
+          "split_by_property_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Split By Property Id"
+          },
+          "filters": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticalFilter"
+            },
+            "type": "array",
+            "maxItems": 16,
+            "title": "Filters"
+          },
+          "date_property_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Property Id"
+          },
+          "date_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date From"
+          },
+          "date_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date To"
+          },
+          "time_granularity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "day",
+                  "week",
+                  "month"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Granularity"
+          },
+          "sort": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "value_asc",
+                  "value_desc",
+                  "key_asc",
+                  "key_desc"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "7d",
+                  "28d",
+                  "91d",
+                  "364d",
+                  "all"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period"
+          },
+          "compare": {
+            "type": "string",
+            "enum": [
+              "none",
+              "previous_period",
+              "previous_year"
+            ],
+            "title": "Compare",
+            "default": "none"
+          },
+          "drivers_property_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drivers Property Id"
+          },
+          "population": {
+            "type": "string",
+            "enum": [
+              "series",
+              "records"
+            ],
+            "title": "Population",
+            "default": "series"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric_id"
+        ],
+        "title": "AnalysisRequest",
+        "description": "A metric query plus the questions people ask about it."
       },
       "AnalyticalFilter": {
         "properties": {
@@ -8088,6 +8585,17 @@
             "type": "array",
             "maxItems": 2,
             "title": "Group By Property Ids"
+          },
+          "split_by_property_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Split By Property Id"
           },
           "filters": {
             "items": {
@@ -8757,6 +9265,23 @@
       },
       "DashboardConfiguration": {
         "properties": {
+          "preset": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "executive",
+                  "finance",
+                  "operations",
+                  "analyst"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset"
+          },
           "widgets": {
             "items": {
               "$ref": "#/components/schemas/DashboardWidget"
@@ -8781,6 +9306,10 @@
             "enum": [
               "metric",
               "metric_breakdown",
+              "metric_trend",
+              "metric_distribution",
+              "pipeline_summary",
+              "saved_views",
               "quality_summary",
               "connection_summary",
               "recent_investigations",
@@ -9185,6 +9714,17 @@
             "type": "array",
             "maxItems": 2,
             "title": "Group By Property Ids"
+          },
+          "split_by_property_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Split By Property Id"
           },
           "filters": {
             "items": {
@@ -9854,6 +10394,17 @@
             "maxItems": 2,
             "title": "Group By Property Ids"
           },
+          "split_by_property_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Split By Property Id"
+          },
           "filters": {
             "items": {
               "$ref": "#/components/schemas/AnalyticalFilter"
@@ -10499,6 +11050,38 @@
         ],
         "title": "InvestigationCreateRequest"
       },
+      "InvestigationItem": {
+        "properties": {
+          "heading": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading"
+          },
+          "kind": {
+            "type": "string",
+            "const": "investigation",
+            "title": "Kind"
+          },
+          "investigation_id": {
+            "type": "string",
+            "maxLength": 36,
+            "title": "Investigation Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "investigation_id"
+        ],
+        "title": "InvestigationItem"
+      },
       "InvestigationPatchRequest": {
         "properties": {
           "title": {
@@ -11044,6 +11627,39 @@
         ],
         "title": "ModuleDefinition"
       },
+      "NoteItem": {
+        "properties": {
+          "heading": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading"
+          },
+          "kind": {
+            "type": "string",
+            "const": "note",
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "NoteItem"
+      },
       "ObjectSearchRequest": {
         "properties": {
           "query": {
@@ -11133,6 +11749,32 @@
         },
         "type": "object",
         "title": "OntologyPatchRequest"
+      },
+      "OperationsItem": {
+        "properties": {
+          "heading": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading"
+          },
+          "kind": {
+            "type": "string",
+            "const": "operations",
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "OperationsItem"
       },
       "OriginClaim": {
         "properties": {
@@ -12179,6 +12821,22 @@
         "type": "object",
         "title": "RelationshipPatchRequest"
       },
+      "RelationshipRequest": {
+        "properties": {
+          "x": {
+            "$ref": "#/components/schemas/AnalyticalQuery"
+          },
+          "y": {
+            "$ref": "#/components/schemas/AnalyticalQuery"
+          }
+        },
+        "type": "object",
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "RelationshipRequest"
+      },
       "RelationshipWriteRequest": {
         "properties": {
           "name": {
@@ -12247,6 +12905,90 @@
           "target_property_id"
         ],
         "title": "RelationshipWriteRequest"
+      },
+      "ReportRequest": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Title"
+          },
+          "objective": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period"
+          },
+          "items": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AnalysisItem"
+                },
+                {
+                  "$ref": "#/components/schemas/InvestigationItem"
+                },
+                {
+                  "$ref": "#/components/schemas/OperationsItem"
+                },
+                {
+                  "$ref": "#/components/schemas/NoteItem"
+                },
+                {
+                  "$ref": "#/components/schemas/AionItem"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "aion": "#/components/schemas/AionItem",
+                  "analysis": "#/components/schemas/AnalysisItem",
+                  "investigation": "#/components/schemas/InvestigationItem",
+                  "note": "#/components/schemas/NoteItem",
+                  "operations": "#/components/schemas/OperationsItem"
+                }
+              }
+            },
+            "type": "array",
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "json",
+              "markdown"
+            ],
+            "title": "Format",
+            "default": "json"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "items"
+        ],
+        "title": "ReportRequest"
       },
       "ResolvedTerminology": {
         "properties": {
@@ -12451,6 +13193,50 @@
               }
             ],
             "title": "Label"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalyticalQuery"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "compare": {
+            "type": "string",
+            "enum": [
+              "none",
+              "previous_period",
+              "previous_year"
+            ],
+            "title": "Compare",
+            "default": "none"
+          },
+          "point_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Point Key"
+          },
+          "point_split": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Point Split"
           }
         },
         "type": "object",
@@ -13298,7 +14084,9 @@
                   "line",
                   "bar",
                   "bar_horizontal",
-                  "table"
+                  "table",
+                  "bar_stacked",
+                  "heatmap"
                 ]
               },
               {
@@ -13388,7 +14176,9 @@
               "line",
               "bar",
               "bar_horizontal",
-              "table"
+              "table",
+              "bar_stacked",
+              "heatmap"
             ],
             "title": "Chart Type",
             "default": "kpi"

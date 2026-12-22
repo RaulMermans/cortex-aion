@@ -1,7 +1,7 @@
 """Normalize and validate workspace configuration without overwriting stored user values on read."""
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, get_args
 
 from app.modules.registry import MODULES, validate_enabled_modules, validate_module_order
 from app.workspaces.errors import InvalidWorkspaceError
@@ -17,16 +17,7 @@ from app.workspaces.schemas import (
 )
 from app.workspaces.templates import default_dashboard_for
 
-WIDGET_TYPES = frozenset(
-    {
-        "metric",
-        "metric_breakdown",
-        "quality_summary",
-        "connection_summary",
-        "recent_investigations",
-        "pending_approvals",
-    }
-)
+WIDGET_TYPES = frozenset(get_args(DashboardWidget.model_fields["type"].annotation))
 TERM_KEYS = ("customer", "transaction", "location", "offering")
 LANDING_MODULES = {module.id for module in MODULES}
 
@@ -91,7 +82,7 @@ def validate_dashboard(dashboard: DashboardConfiguration) -> DashboardConfigurat
             raise InvalidWorkspaceError("Dashboard widgets cannot inject routes or components.")
         seen.add(widget.id)
         cleaned.append(widget)
-    return DashboardConfiguration(widgets=cleaned)
+    return DashboardConfiguration(preset=dashboard.preset, widgets=cleaned)
 
 
 def validate_terminology(overrides: TerminologyOverrides) -> TerminologyOverrides:

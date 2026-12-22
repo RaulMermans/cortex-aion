@@ -4,7 +4,10 @@ from __future__ import annotations
 from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.customization.dashboard import DashboardBuilder
+from app.customization.reports import ReportBuilder, ReportDocument, ReportRequest
 from app.customization.schemas import (
+    AttentionItem,
     DashboardResponse,
     IntegrationHubItem,
     IntegrationHubResponse,
@@ -12,18 +15,15 @@ from app.customization.schemas import (
     OnboardingStep,
     SavedBusinessView,
     SavedViewsResponse,
-    WidgetResult,
 )
 from app.datasets.service import DatasetService
 from app.entities.service import EntityService
 from app.governance.service import GovernanceService
 from app.integrations.service import IntegrationService
-from app.intelligence.schemas import AnalyticalQuery
 from app.intelligence.service import IntelligenceService
 from app.investigations.service import InvestigationService
 from app.ontology.service import OntologyService
 from app.operations.service import OperationsService
-from app.workspaces.schemas import DashboardWidget
 from app.workspaces.service import WorkspaceService
 
 PROVIDER_CATALOG = (
@@ -127,15 +127,14 @@ class CustomizationService:
         self.governance = governance
         self.settings = settings
 
-    def dashboard(self, workspace_id: str) -> DashboardResponse:
-        detail = self.workspaces.get(workspace_id)
-        widgets = detail.user_preferences.dashboard.widgets or detail.configuration.dashboard.widgets
-        results = [self._widget(detail.id, widget) for widget in widgets]
-        return DashboardResponse(
-            workspace_id=detail.id,
-            widgets=results,
-            configuration_source=detail.user_preferences.source,
-        )
+    def attention(self, workspace_id: str) -> list[AttentionItem]:
+        return DashboardBuilder(self).attention(workspace_id)
+
+    def report(self, workspace_id: str, request: ReportRequest) -> ReportDocument:
+        return ReportBuilder(self).build(workspace_id, request)
+
+    def dashboard(self, workspace_id: str, **options) -> DashboardResponse:
+        return DashboardBuilder(self).build(workspace_id, **options)
 
     def onboarding(self, workspace_id: str) -> OnboardingResponse:
         detail = self.workspaces.get(workspace_id)
@@ -243,7 +242,7 @@ class CustomizationService:
                     uses_current_revision=item.uses_current_revision,
                     stale=stale,
                     notes=["Pinned ontology revision is no longer current."] if stale else [],
-                    href=f"/w/{detail.slug}/intelligence",
+                    href=f"/w/{detail.slug}/intelligence?view={item.id}",
                 )
             )
         for item in self.entities.list_segments(workspace_id):
@@ -312,183 +311,6 @@ class CustomizationService:
                 "Workspace users cannot register arbitrary hosts, credentials or executable connectors.",
                 "Future providers are documented; they are not loaded dynamically.",
             ],
-        )
-
-    def _widget(self, workspace_id: str, widget: DashboardWidget) -> WidgetResult:
-        title = widget.title or {
-            "metric": "Published metric",
-            "metric_breakdown": "Metric breakdown",
-            "quality_summary": "Data quality",
-            "connection_summary": "Connections",
-            "recent_investigations": "Investigations",
-            "pending_approvals": "Pending approvals",
-        }.get(widget.type, widget.type.replace("_", " "))
-        try:
-            if widget.type == "metric":
-                return self._metric_widget(workspace_id, widget, title, breakdown=False)
-            if widget.type == "metric_breakdown":
-                return self._metric_widget(workspace_id, widget, title, breakdown=True)
-            if widget.type == "quality_summary":
-                quality = self.operations.quality(workspace_id)
-                if quality.datasets_total == 0:
-                    return WidgetResult(
-                        id=widget.id,
-                        type=widget.type,
-                        title=title or "Data quality",
-                        status="unavailable",
-                        message="No datasets are registered, so quality cannot be summarized.",
-                    )
-                return WidgetResult(
-                    id=widget.id,
-                    type=widget.type,
-                    title=title or "Data quality",
-                    status="ok",
-                    provenance="locally_observed",
-                    payload={
-                        "datasets_total": quality.datasets_total,
-                        "rules_failed": quality.rules_failed,
-                        "rules_passed": quality.rules_passed,
-                        "rules_not_evaluated": quality.rules_not_evaluated,
-                    },
-                )
-            if widget.type == "connection_summary":
-                connections = self.integrations.list_connections(workspace_id)
-                if not connections:
-                    return WidgetResult(
-                        id=widget.id,
-                        type=widget.type,
-                        title=title or "Connections",
-                        status="unavailable",
-                        message="No workspace connections are registered.",
-                    )
-                counts: dict[str, int] = {}
-                for item in connections:
-                    counts[item.status] = counts.get(item.status, 0) + 1
-                return WidgetResult(
-                    id=widget.id,
-                    type=widget.type,
-                    title=title or "Connections",
-                    status="ok",
-                    payload={"total": len(connections), "by_status": counts},
-                )
-            if widget.type == "recent_investigations":
-                listing = self.investigations.list_investigations(workspace_id)
-                if listing.total == 0:
-                    return WidgetResult(
-                        id=widget.id,
-                        type=widget.type,
-                        title=title or "Investigations",
-                        status="empty",
-                        message="No investigations are recorded in this workspace.",
-                    )
-                return WidgetResult(
-                    id=widget.id,
-                    type=widget.type,
-                    title=title or "Investigations",
-                    status="ok",
-                    payload={
-                        "open_count": listing.open_count,
-                        "items": [item.model_dump(mode="json") for item in listing.investigations[:5]],
-                    },
-                )
-            if widget.type == "pending_approvals":
-                listing = self.governance.list_proposals(workspace_id, status="pending_approval")
-                return WidgetResult(
-                    id=widget.id,
-                    type=widget.type,
-                    title=title or "Pending approvals",
-                    status="ok" if listing.total else "empty",
-                    message=None if listing.total else "No proposals are waiting for approval.",
-                    payload={
-                        "total": listing.total,
-                        "items": [item.model_dump(mode="json") for item in listing.proposals[:5]],
-                    },
-                )
-        except Exception:
-            return WidgetResult(
-                id=widget.id,
-                type=widget.type,
-                title=title,
-                status="unavailable",
-                message="This widget could not be calculated from current workspace services.",
-            )
-        return WidgetResult(
-            id=widget.id,
-            type=widget.type,
-            title=title,
-            status="unavailable",
-            message="Unsupported widget.",
-        )
-
-    def _metric_widget(self, workspace_id: str, widget: DashboardWidget, title: str, *, breakdown: bool) -> WidgetResult:
-        context = self.ontology.context(workspace_id)
-        if context.status != "published":
-            return WidgetResult(
-                id=widget.id,
-                type=widget.type,
-                title=title,
-                status="unavailable",
-                message="Publish an ontology revision before calculating metrics.",
-            )
-        metrics = self.intelligence.list_metrics(workspace_id, context.ontology_revision_id)
-        metric = None
-        if widget.metric_id:
-            metric = next((item for item in metrics if item.id == widget.metric_id), None)
-            if metric is None:
-                return WidgetResult(
-                    id=widget.id,
-                    type=widget.type,
-                    title=title,
-                    status="stale",
-                    message="The configured metric is not in the current published revision.",
-                )
-        elif metrics:
-            metric = next((item for item in metrics if item.slug == "total-booking-records"), None)
-            if metric is None:
-                metric = next((item for item in metrics if item.executable), metrics[0])
-        if metric is None:
-            return WidgetResult(
-                id=widget.id,
-                type=widget.type,
-                title=title,
-                status="unavailable",
-                message="No published metrics are available.",
-            )
-        query = AnalyticalQuery(metric_id=metric.id, ontology_revision_id=context.ontology_revision_id)
-        if breakdown:
-            dimension = next((item for item in metric.compatible_dimensions if item.semantic_type == "category"), None)
-            if dimension is not None:
-                query.group_by_property_ids = [dimension.id]
-                query.limit = 8
-            elif metric.compatible_date_properties:
-                query.date_property_id = metric.compatible_date_properties[0].id
-                query.time_granularity = "month"
-            else:
-                return WidgetResult(
-                    id=widget.id,
-                    type=widget.type,
-                    title=metric.name,
-                    status="unavailable",
-                    message="This metric has no published category or date to break it down by.",
-                )
-        result = self.intelligence.query(workspace_id, query)
-        if result.status == "ok":
-            status = "ok"
-            message = None
-        elif result.status in {"incomplete_definition", "definition_only"}:
-            status = "unavailable"
-            message = "Definition only"
-        else:
-            status = "unavailable"
-            message = result.message or result.status.replace("_", " ")
-        return WidgetResult(
-            id=widget.id,
-            type=widget.type,
-            title=widget.title or (f"{metric.name} breakdown" if breakdown else metric.name),
-            status=status,  # type: ignore[arg-type]
-            message=message,
-            provenance=result.execution_mode,
-            payload=result.model_dump(mode="json"),
         )
 
 

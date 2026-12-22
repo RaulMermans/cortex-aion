@@ -69,6 +69,8 @@ def _seed_horizon(service: DatasetService) -> None:
     )
     for index, item in enumerate(HORIZON_DATASETS, start=1):
         builder = item["builder"]
+        if service.repo.get_dataset_by_slug(workspace_id, item["slug"]) is not None:
+            continue  # already seeded, or a person uses this name
         service.seed_import(
             workspace_id,
             seed_key=item["seed_key"],

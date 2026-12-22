@@ -115,7 +115,7 @@ export function ModuleScreen({ route }: { route: string }) {
     return <OntologyApp />;
   }
   if (entry.id === "intelligence" && entry.availability === "enabled") {
-    return <IntelligenceApp />;
+    return <IntelligenceApp route={route} />;
   }
   if (entry.id === "customers" && entry.availability === "enabled") {
     return <EntityExplorer route={route} />;

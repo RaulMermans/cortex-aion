@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { BarChart, LineChart, ResultTable } from "@/components/intelligence/charts";
+import { PlotChart, RankedBars, ResultTable } from "@/components/intelligence/charts";
 import { provenanceLabel, provenanceTone } from "@/lib/operations";
+import { formatHeadline, formatRange, formatTime } from "@/lib/intelligence";
 import { workspaceHref } from "@/lib/modules";
-import type { EvidenceItem, SeriesPoint } from "@/lib/types";
+import { studioHref } from "@/lib/studio";
+import type { AnalyticalQuery, EvidenceItem, SeriesPoint } from "@/lib/types";
 
 export function EvidenceInspector({
   item,
@@ -18,6 +20,9 @@ export function EvidenceInspector({
   const results = Array.isArray(item.snapshot.results)
     ? (item.snapshot.results as Array<Record<string, unknown>>)
     : [];
+  const unit = typeof item.snapshot.unit === "string" ? item.snapshot.unit : null;
+  const currency = typeof item.snapshot.currency === "string" ? item.snapshot.currency : null;
+  const query = item.snapshot.query && item.kind.startsWith("analytical") ? (item.snapshot.query as AnalyticalQuery) : null;
   return (
     <article className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -32,19 +37,24 @@ export function EvidenceInspector({
         </div>
       </div>
       <dl className="grid gap-2 text-xs sm:grid-cols-2">
-        <Field label="Captured" value={item.captured_at} />
-        <Field label="Observed" value={item.observed_at ?? "Unknown"} />
-        <Field label="Evaluated" value={item.evaluated_at ?? "Unknown"} />
+        <Field label="Captured" value={formatTime(item.captured_at)} />
+        <Field label="Observed" value={item.observed_at ? formatTime(item.observed_at) : "Unknown"} />
+        <Field label="Evaluated" value={item.evaluated_at ? formatTime(item.evaluated_at) : "Unknown"} />
+        {query?.date_from || query?.date_to ? <Field label="Period" value={formatRange(query.date_from, query.date_to)} /> : null}
         <Field label="Dataset version" value={item.dataset_version_id ?? "—"} />
         <Field label="Ontology revision" value={item.ontology_revision_id ?? "—"} />
         <Field label="Source" value={item.source_reference ?? "—"} />
       </dl>
-      <SnapshotValue value={item.snapshot.value} />
+      <SnapshotValue value={item.snapshot.value} unit={unit} currency={currency} />
       {item.snapshot.description ? <p className="text-sm">{String(item.snapshot.description)}</p> : null}
       {series.length > 0 ? (
         <div className="space-y-2">
-          {item.kind === "analytical_timeseries" ? <LineChart points={series} /> : <BarChart points={series} />}
-          <ResultTable points={series} />
+          {item.kind === "analytical_timeseries" ? (
+            <PlotChart points={series} grain={grainOf(series[0].key)} label={item.title} unit={unit} currency={currency} height={220} />
+          ) : (
+            <RankedBars points={series} unit={unit} currency={currency} limit={12} />
+          )}
+          <ResultTable points={series} unit={unit} currency={currency} />
         </div>
       ) : null}
       {results.length > 0 ? (
@@ -65,7 +75,11 @@ export function EvidenceInspector({
           {limitation}
         </p>
       ))}
-      {item.href ? (
+      {query ? (
+        <Link href={studioHref(workspaceSlug, query, null, "none")} className="text-sm text-[var(--accent)] hover:underline">
+          Open this analysis
+        </Link>
+      ) : item.href ? (
         <Link href={item.href.startsWith("/w/") ? item.href : workspaceHref(workspaceSlug, item.href.replace(/^\//, ""))} className="text-sm text-[var(--accent)] hover:underline">
           Open source resource
         </Link>
@@ -74,7 +88,11 @@ export function EvidenceInspector({
   );
 }
 
-function SnapshotValue({ value }: { value: unknown }) {
+function grainOf(key: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(key) ? "day" : /^\d{4}-W/.test(key) ? "week" : "month";
+}
+
+function SnapshotValue({ value, unit, currency }: { value: unknown; unit: string | null; currency: string | null }) {
   if (value == null) return null;
   if (typeof value === "object" && !Array.isArray(value)) {
     const rec = value as Record<string, unknown>;
@@ -89,7 +107,7 @@ function SnapshotValue({ value }: { value: unknown }) {
     }
     return <pre className="overflow-auto rounded-md bg-[var(--surface-2)] p-2 text-xs">{JSON.stringify(rec, null, 2)}</pre>;
   }
-  return <p className="text-2xl font-semibold tabular-nums">{String(value)}</p>;
+  return <p className="text-2xl font-semibold tabular-nums">{typeof value === "string" || typeof value === "number" ? formatHeadline(value, unit, currency) : String(value)}</p>;
 }
 
 function Field({ label, value }: { label: string; value: string }) {

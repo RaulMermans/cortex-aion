@@ -51,7 +51,7 @@ Active navigation uses `nav-active` (inset orange bar). Status chips stay compac
 
 ## Charts
 
-SVG charts inherit `--accent`. Vertical bar labels rotate so they are not truncated at eight characters. Line charts include a muted y-axis.
+One SVG set in `components/intelligence/charts.tsx`, no chart library. Series colours are the tokens `--series-1` to `--series-6` in fixed order, `--series-other` for the rest and for earlier periods, and `--grid`. Chart forms and rules: `docs/design/EXECUTIVE_EXPERIENCE.md`.
 
 ## Out of scope
 

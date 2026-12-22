@@ -48,6 +48,9 @@ class TerminologyOverrides(BaseModel):
     offering: Optional[str] = Field(default=None, max_length=40)
 
 
+PresetId = Literal["executive", "finance", "operations", "analyst"]
+
+
 class DashboardWidget(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -55,6 +58,10 @@ class DashboardWidget(BaseModel):
     type: Literal[
         "metric",
         "metric_breakdown",
+        "metric_trend",
+        "metric_distribution",
+        "pipeline_summary",
+        "saved_views",
         "quality_summary",
         "connection_summary",
         "recent_investigations",
@@ -74,6 +81,8 @@ class DashboardWidget(BaseModel):
 
 
 class DashboardConfiguration(BaseModel):
+    # A preset is built from the published metrics each time, so it stores no widgets.
+    preset: Optional[PresetId] = None
     widgets: list[DashboardWidget] = Field(default_factory=list)
 
 
