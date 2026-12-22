@@ -1,19 +1,61 @@
 """Live Azure adapters. No network unless live integrations are explicitly enabled."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 import json
+import time
 from typing import Any
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote
+import urllib.request
 
 from app.integrations.adapters.base import AdapterContext, AdapterResult, UnsupportedMixin, require_live
 from app.integrations.errors import (
     AssetNotFound,
     AuthorizationDenied,
     ComputeNotPermitted,
+    ComputeUnavailable,
     ProviderUnavailable,
 )
 from app.integrations.schemas import AssetDetail, AssetSummary, SemanticQuerySpec
 from app.integrations.sql import require_ident, semantic_select
+
+
+MAX_RESPONSE_BYTES = 4 * 1024 * 1024
+TRANSIENT_STATUS = {429, 502, 503, 504}
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect would forward the bearer token to another host."""
+
+    def redirect_request(self, *_args: Any) -> None:
+        return None
+
+
+_opener = urllib.request.build_opener(_NoRedirect)
+
+
+@contextmanager
+def _credential(context: AdapterContext):
+    from azure.identity import AzureCliCredential, ManagedIdentityCredential
+
+    with AzureCliCredential() if context.auth == "cli" else ManagedIdentityCredential() as credential:
+        yield credential
+
+
+@contextmanager
+def _blob_service(context: AdapterContext):
+    from azure.storage.blob import BlobServiceClient
+
+    timeout = context.request_timeout()
+    with _credential(context) as credential, BlobServiceClient(
+        account_url=f"https://{context.binding_config.get('account')}.blob.core.windows.net",
+        credential=credential,
+        connection_timeout=timeout,
+        read_timeout=timeout,
+        retry_total=1,
+    ) as client:
+        yield client
 
 
 def _in_scope(qualified: str, authorized: list[str]) -> bool:
@@ -75,14 +117,19 @@ class DatabricksSqlAdapter(UnsupportedMixin):
             date_to=spec.date_to,
             max_rows=context.max_rows,
         )
+        warehouse_id = context.binding_config.get("warehouse_id")
+        # Submitting a statement to a stopped warehouse starts it.
+        if _databricks_get(context, f"/api/2.0/sql/warehouses/{quote(str(warehouse_id), safe='')}").get("state") != "RUNNING":
+            raise ComputeUnavailable("SQL Warehouse is not running. Cortex Aion will not start it.")
         payload = _databricks_post(
             context,
             "/api/2.0/sql/statements",
             {
-                "warehouse_id": context.binding_config.get("warehouse_id"),
+                "warehouse_id": warehouse_id,
                 "statement": sql,
                 "parameters": [{"value": str(item)} for item in params],
-                "wait_timeout": "10s",
+                # Give up on the server first, so a slow statement is cancelled rather than orphaned.
+                "wait_timeout": f"{max(5, min(10, int(context.request_timeout()) - 1))}s",
                 "on_wait_timeout": "CANCEL",
                 "disposition": "INLINE",
                 "format": "JSON_ARRAY",
@@ -148,6 +195,8 @@ class UnityCatalogAdapter(UnsupportedMixin):
                     qualified = f"{qualified_schema}.{table_name}"
                     if not _in_scope(qualified, context.authorized_resources) and not _in_scope(qualified_schema, context.authorized_resources):
                         continue
+                    if len(assets) >= context.max_rows:
+                        return assets
                     assets.append(AssetSummary(id=qualified, kind="table", name=table_name, qualified_name=qualified, authorized=True, parent_id=qualified_schema, provenance="live_azure"))
         return assets
 
@@ -187,64 +236,53 @@ class AdlsGen2Adapter(UnsupportedMixin):
             return AdapterResult(ok=False, capability="verify", failure_category="not_configured", notes="No approved ADLS account is bound.")
         if not context.live_enabled:
             return AdapterResult(ok=False, capability="verify", failure_category="not_configured", notes="Live ADLS access is disabled.")
-        from azure.identity import AzureCliCredential, ManagedIdentityCredential
-        from azure.storage.blob import BlobServiceClient
-
-        credential = AzureCliCredential() if context.auth == "cli" else ManagedIdentityCredential()
-        client = BlobServiceClient(account_url=f"https://{account}.blob.core.windows.net", credential=credential)
-        allowed = context.authorized_resources or context.binding_config.get("containers") or []
         observed = []
-        for container in allowed:
-            name = container.split("/")[0]
-            try:
-                client.get_container_client(name).get_container_properties()
-                observed.append(name)
-            except Exception:
-                continue
+        with _blob_service(context) as client:
+            for container in context.authorized_resources:
+                name = container.split("/")[0]
+                context.request_timeout()
+                try:
+                    client.get_container_client(name).get_container_properties()
+                    observed.append(name)
+                except Exception:
+                    continue
         if not observed:
             return AdapterResult(ok=False, capability="verify", failure_category="authorization_denied", notes="No authorized container was observable.")
         return AdapterResult(ok=True, capability="verify", data={"containers": observed}, notes="Container metadata only. Files are not downloaded.")
 
     def discover(self, context: AdapterContext) -> list[AssetSummary]:
         require_live(context)
-        account = context.binding_config.get("account")
-        from azure.identity import AzureCliCredential, ManagedIdentityCredential
-        from azure.storage.blob import BlobServiceClient
-
-        credential = AzureCliCredential() if context.auth == "cli" else ManagedIdentityCredential()
-        client = BlobServiceClient(account_url=f"https://{account}.blob.core.windows.net", credential=credential)
         assets: list[AssetSummary] = []
-        for resource in context.authorized_resources:
-            container = resource.split("/")[0]
-            prefix = "/".join(resource.split("/")[1:])
-            container_client = client.get_container_client(container)
-            assets.append(AssetSummary(id=container, kind="container", name=container, qualified_name=container, authorized=True, provenance="live_azure"))
-            count = 0
-            for blob in container_client.list_blobs(name_starts_with=prefix or None):
-                count += 1
-                if count > context.max_rows:
-                    break
-                qualified = f"{container}/{blob.name}"
-                if not _in_scope(qualified, context.authorized_resources) and not _in_scope(container, context.authorized_resources):
-                    continue
-                assets.append(AssetSummary(id=qualified, kind="file", name=blob.name.rsplit("/", 1)[-1], qualified_name=qualified, authorized=True, parent_id=container, provenance="live_azure"))
+        with _blob_service(context) as client:
+            for resource in context.authorized_resources:
+                container = resource.split("/")[0]
+                prefix = "/".join(resource.split("/")[1:])
+                container_client = client.get_container_client(container)
+                assets.append(AssetSummary(id=container, kind="container", name=container, qualified_name=container, authorized=True, provenance="live_azure"))
+                count = 0
+                for blob in container_client.list_blobs(name_starts_with=prefix or None):
+                    count += 1
+                    context.request_timeout()
+                    if count > context.max_rows:
+                        break
+                    qualified = f"{container}/{blob.name}"
+                    if not _in_scope(qualified, context.authorized_resources) and not _in_scope(container, context.authorized_resources):
+                        continue
+                    assets.append(AssetSummary(id=qualified, kind="file", name=blob.name.rsplit("/", 1)[-1], qualified_name=qualified, authorized=True, parent_id=container, provenance="live_azure"))
         return assets
 
     def inspect(self, context: AdapterContext, asset_id: str) -> AssetDetail:
         require_live(context)
         if not _in_scope(asset_id, context.authorized_resources):
             raise AuthorizationDenied("This ADLS path is outside the authorized scope.")
-        account = context.binding_config.get("account")
-        from azure.identity import AzureCliCredential, ManagedIdentityCredential
-        from azure.storage.blob import BlobServiceClient
-
-        credential = AzureCliCredential() if context.auth == "cli" else ManagedIdentityCredential()
-        client = BlobServiceClient(account_url=f"https://{account}.blob.core.windows.net", credential=credential)
         container, _, blob = asset_id.partition("/")
+        with _blob_service(context) as client:
+            if blob:
+                props = client.get_blob_client(container, blob).get_blob_properties()
+            else:
+                props = client.get_container_client(container).get_container_properties()
         if not blob:
-            props = client.get_container_client(container).get_container_properties()
             return AssetDetail(id=asset_id, kind="container", name=container, qualified_name=asset_id, authorized=True, metadata={"last_modified": str(props.last_modified)}, provenance="live_azure")
-        props = client.get_blob_client(container, blob).get_blob_properties()
         return AssetDetail(
             id=asset_id,
             kind="file",
@@ -263,14 +301,8 @@ class AdlsGen2Adapter(UnsupportedMixin):
         container, _, blob = asset_id.partition("/")
         if not blob:
             raise AssetNotFound("Preview requires a file path.")
-        account = context.binding_config.get("account")
-        from azure.identity import AzureCliCredential, ManagedIdentityCredential
-        from azure.storage.blob import BlobServiceClient
-
-        credential = AzureCliCredential() if context.auth == "cli" else ManagedIdentityCredential()
-        blob_client = BlobServiceClient(account_url=f"https://{account}.blob.core.windows.net", credential=credential).get_blob_client(container, blob)
-        downloader = blob_client.download_blob(offset=0, length=min(65_536, context.max_result_bytes))
-        payload = downloader.readall()
+        with _blob_service(context) as client:
+            payload = client.get_blob_client(container, blob).download_blob(offset=0, length=min(65_536, context.max_result_bytes)).readall()
         return AdapterResult(
             ok=True,
             capability="preview",
@@ -350,21 +382,30 @@ def _databricks_post(context: AdapterContext, path: str, body: dict[str, Any]) -
 
 def _databricks_request(context: AdapterContext, method: str, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
     require_live(context)
-    host = context.binding_config.get("host")
-    token = _entra_token(context, "2ff814a6-3304-4ab8-85cb-cd0e6f879c1d")
-    import urllib.request
+    token = _entra_token(context, "2ff814a6-3304-4ab8-85cb-cd0e6f879c1d/.default")
+    return _http_json(context, method, f"https://{context.binding_config.get('host')}{path}", token, body)
 
+
+def _http_json(context: AdapterContext, method: str, url: str, token: str, body: dict[str, Any] | None) -> dict[str, Any]:
     request = urllib.request.Request(
-        f"https://{host}{path}",
+        url,
         data=None if body is None else json.dumps(body).encode("utf-8"),
         method=method,
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
     )
-    try:
-        with urllib.request.urlopen(request, timeout=max(1, context.max_duration_ms / 1000)) as response:
-            return json.loads(response.read().decode("utf-8") or "{}")
-    except Exception as exc:
-        raise ProviderUnavailable("Databricks request failed.") from exc
+    # Only GET is repeated, once: a repeated POST could start a second statement.
+    for last_attempt in (False, True) if method == "GET" else (True,):
+        try:
+            with _opener.open(request, timeout=context.request_timeout()) as response:
+                payload = response.read(MAX_RESPONSE_BYTES + 1)
+            if len(payload) > MAX_RESPONSE_BYTES:
+                raise ProviderUnavailable("The provider response exceeded the size limit.")
+            return json.loads(payload.decode("utf-8") or "{}")
+        except (HTTPError, URLError) as exc:
+            if last_attempt or (isinstance(exc, HTTPError) and exc.code not in TRANSIENT_STATUS):
+                raise
+            time.sleep(0.5)
+    raise AssertionError("unreachable")
 
 
 def _factory_path(context: AdapterContext) -> str:
@@ -384,25 +425,9 @@ def _arm_post(context: AdapterContext, url: str, body: dict[str, Any]) -> dict[s
 
 def _arm_request(context: AdapterContext, method: str, url: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
     require_live(context)
-    token = _entra_token(context, "https://management.azure.com/.default")
-    import urllib.request
-
-    request = urllib.request.Request(
-        url,
-        data=None if body is None else json.dumps(body).encode("utf-8"),
-        method=method,
-        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=max(1, context.max_duration_ms / 1000)) as response:
-            return json.loads(response.read().decode("utf-8") or "{}")
-    except Exception as exc:
-        raise ProviderUnavailable("Azure Resource Manager request failed.") from exc
+    return _http_json(context, method, url, _entra_token(context, "https://management.azure.com/.default"), body)
 
 
 def _entra_token(context: AdapterContext, scope: str) -> str:
-    from azure.identity import AzureCliCredential, ManagedIdentityCredential
-
-    credential = AzureCliCredential() if context.auth == "cli" else ManagedIdentityCredential()
-    token = credential.get_token(scope if scope.endswith("/.default") or "://" in scope else f"{scope}/.default")
-    return token.token
+    with _credential(context) as credential:
+        return credential.get_token(scope).token

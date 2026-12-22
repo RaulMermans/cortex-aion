@@ -1,5 +1,7 @@
 # Sprint 12 — Release Engineering & Integration Readiness
 
+> Split on 2026-12-22 into 12A (security, persistence, reliability), 12B (enterprise integration), 12C (executive intelligence and agentic experience) and 12D (public demo and final release). The text below is the original specification, kept for history. The public demo stages now belong to 12D. See `SPRINT_12A_SECURITY_RELIABILITY.md`.
+
 ## Objective
 
 Harden toward a recruiter-accessible HTTPS demonstration: persistent cloud state, authentication and authorization, security review, CI/CD completion, cost controls and an isolated synthetic public demo. Separate documented preparation from verified deployment. Do not claim production readiness because a private container is already running.

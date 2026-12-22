@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.config import load_settings
-from app.db.session import session_dependency
+from app.db.session import SessionDep
 from app.modules.registry import MODULES
 from app.modules.schemas import ModuleCatalogResponse
 from app.security.local_identity import LocalIdentity, resolve_local_identity
@@ -34,7 +34,7 @@ def get_identity() -> LocalIdentity:
 
 
 def get_service(
-    session: Session = Depends(session_dependency),
+    session: Session = SessionDep,
     identity: LocalIdentity = Depends(get_identity),
 ) -> WorkspaceService:
     return WorkspaceService(session, identity)

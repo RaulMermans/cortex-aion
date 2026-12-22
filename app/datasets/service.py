@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from threading import Lock
 from typing import Any, Optional
 from uuid import uuid4
 
@@ -60,6 +61,7 @@ from app.workspaces.schemas import WorkspaceDetail
 
 
 _TABLE_CACHE: dict[str, tuple[str, list[dict[str, Any]]]] = {}
+_TABLE_CACHE_LOCK = Lock()
 
 
 class DatasetService:
@@ -67,8 +69,8 @@ class DatasetService:
         self.session = session
         self.workspaces = workspace_service
         self.settings = settings
-        self.repo = DatasetRepository(session)
         self.storage = LocalDatasetStorage(settings)
+        self.repo = DatasetRepository(session, self.storage)
 
     def list_sources(self, workspace_id: str) -> list[SourceSummary]:
         workspace = self._member(workspace_id)
@@ -294,7 +296,10 @@ class DatasetService:
         workspace = self._member(workspace_id)
         dataset, version = self._version(workspace.id, dataset_id, version_id)
         existing = self.repo.get_profile(version.id)
-        if existing is not None:
+        if existing is not None and existing.status == "missing_local_file":
+            self.session.delete(existing)  # stored by earlier releases, which never recomputed it
+            self.session.flush()
+        elif existing is not None:
             return self._profile_payload(existing)
         if version.availability == "registered_not_connected":
             payload = unavailable_profile(
@@ -304,13 +309,11 @@ class DatasetService:
             self._store_profile(workspace.id, dataset.id, version, payload)
             return payload
         if version.availability == "missing_local_file":
-            payload = unavailable_profile(
+            return unavailable_profile(
                 reason="The local file for this version is missing. Profiling cannot run.",
                 version_id=version.id,
                 status="missing_local_file",
             )
-            self._store_profile(workspace.id, dataset.id, version, payload)
-            return payload
         records = self._load_records(version)
         columns = [self._column_schema(item).model_dump() for item in self.repo.list_columns(version.id)]
         payload = profile_records(
@@ -748,7 +751,6 @@ class DatasetService:
         if version.storage_kind != "local_file" or not version.storage_key:
             raise ProviderUnavailableError("No local records are stored for this version.")
         if not self.storage.exists(version.workspace_id, version.storage_key):
-            version.availability = "missing_local_file"
             raise MissingLocalDataError("The local file for this version is missing.")
         cache_key = f"{version.workspace_id}:{version.id}"
         cached = _TABLE_CACHE.get(cache_key)
@@ -760,7 +762,10 @@ class DatasetService:
             settings=self.settings,
             filename=version.original_filename,
         )
-        _TABLE_CACHE[cache_key] = (version.content_hash or "", inspection.rows)
+        with _TABLE_CACHE_LOCK:
+            _TABLE_CACHE[cache_key] = (version.content_hash or "", inspection.rows)
+            while len(_TABLE_CACHE) > 1 and sum(len(rows) for _, rows in _TABLE_CACHE.values()) > 3 * self.settings.max_tabular_rows:
+                _TABLE_CACHE.pop(next(iter(_TABLE_CACHE)))
         return inspection.rows
 
     def try_load_records(
@@ -831,9 +836,6 @@ class DatasetService:
             if not dataset.current_version_id:
                 raise VersionNotFound("Dataset has no versions.")
             version = self.repo.get_version(workspace_id, dataset.id, dataset.current_version_id)
-        if version.storage_kind == "local_file" and version.storage_key:
-            if not self.storage.exists(workspace_id, version.storage_key):
-                version.availability = "missing_local_file"
         return dataset, version
 
     def _member(self, workspace_id: str) -> WorkspaceDetail:
@@ -875,9 +877,6 @@ class DatasetService:
                 version = self.repo.get_version(row.workspace_id, row.id, row.current_version_id)
             except VersionNotFound:
                 version = None
-            if version and version.storage_kind == "local_file" and version.storage_key:
-                if not self.storage.exists(row.workspace_id, version.storage_key):
-                    version.availability = "missing_local_file"
         return DatasetSummary(
             id=row.id,
             workspace_id=row.workspace_id,

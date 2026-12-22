@@ -33,6 +33,7 @@ evidence/local/
 
 # Application state database and local dataset files
 data/*.sqlite
+data/*.sqlite.init.lock
 data/*.sqlite-journal
 data/dataset-files/
 *.db

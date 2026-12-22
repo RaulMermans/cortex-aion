@@ -14,7 +14,7 @@ from app.agent.schemas import (
 from app.agent.service import AgentService
 from app.config import load_settings
 from app.datasets.service import DatasetService
-from app.db.session import session_dependency
+from app.db.session import SessionDep
 from app.entities.service import EntityService
 from app.intelligence.service import IntelligenceService
 from app.investigations.service import InvestigationService
@@ -35,7 +35,7 @@ def get_identity() -> LocalIdentity:
 
 
 def get_service(
-    session: Session = Depends(session_dependency),
+    session: Session = SessionDep,
     identity: LocalIdentity = Depends(get_identity),
 ) -> AgentService:
     settings = load_settings()

@@ -1,6 +1,6 @@
 # ADR-007: SQLite application-state persistence
 
-- Status: Accepted
+- Status: Accepted; superseded by ADR-018 for deployed environments
 - Date: 2026-12-11
 - Supersedes: the Sprint 01 “no durable store” clause of ADR-006 (enterprise data remains in Azure)
 

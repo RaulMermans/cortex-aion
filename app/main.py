@@ -6,14 +6,18 @@ from pathlib import Path
 import logging
 import os
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.exc import IntegrityError, InterfaceError, OperationalError, TimeoutError as PoolTimeout
 
 from app.bootstrap import bootstrap_application
 from app.config import APP_VERSION, load_settings
+from app.db.migrate import IncompatibleSchema
 from app.db.session import reset_engine
+from app.observability import LOCAL_ORIGINS, RequestGuard, configure_logging, log_event
+from app.persistence import UnsafePersistence, state_durability
 from app.routers import router as v1_router, run_legacy_investigation
 from app.datasets.router import router as dataset_router
 from app.entities.router import router as entity_router
@@ -27,21 +31,35 @@ from app.integrations.router import router as integration_router
 from app.governance.router import router as governance_router
 from app.customization.router import router as customization_router
 
-logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+configure_logging(os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    # Any configuration, storage or migration problem stops startup instead of serving a broken API.
     try:
         settings = load_settings()
-    except ValueError as exc:
-        logger.error("Invalid process configuration: %s", exc)
-        yield
-        return
-    bootstrap_application(settings)
+        bootstrap_application(settings)
+    except Exception as exc:
+        # Only our own messages are safe to log; driver errors can carry connection details.
+        reason = str(exc) if isinstance(exc, (ValueError, UnsafePersistence, IncompatibleSchema)) else None
+        log_event(logger, "startup_failed", level=logging.CRITICAL, error=type(exc).__name__, reason=reason)
+        raise
+    log_event(
+        logger,
+        "startup",
+        version=APP_VERSION,
+        environment=settings.environment,
+        mode=settings.mode,
+        durability=state_durability(settings),
+        foundry=settings.foundry_configured,
+        live_integrations=settings.live_integrations_enabled,
+        live_gold=settings.retailsur_live_enabled,
+    )
     yield
     reset_engine()
+    log_event(logger, "shutdown")
 
 
 _STATIC_DIR = Path(__file__).parent / "static"
@@ -54,13 +72,42 @@ app = FastAPI(
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://127.0.0.1:3000",
-        "http://localhost:3000",
-    ],
+    allow_origins=list(LOCAL_ORIGINS),
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS", "HEAD"],
     allow_headers=["*"],
 )
+app.add_middleware(RequestGuard)
+
+
+def _database_unavailable(_request: Request, exc: Exception) -> JSONResponse:
+    log_event(logger, "database_error", level=logging.ERROR, error=type(exc).__name__)
+    return JSONResponse(
+        {"detail": {"code": "database_unavailable", "message": "Application state is temporarily unavailable. Nothing was saved."}},
+        status_code=503,
+    )
+
+
+for _error in (OperationalError, InterfaceError, PoolTimeout):
+    app.add_exception_handler(_error, _database_unavailable)
+
+
+@app.exception_handler(IntegrityError)
+def _write_conflict(_request: Request, _exc: IntegrityError) -> JSONResponse:
+    return JSONResponse(
+        {"detail": {"code": "write_conflict", "message": "This conflicts with another change. Reload and try again."}},
+        status_code=409,
+    )
+
+
+@app.exception_handler(Exception)
+def _internal_error(request: Request, _exc: Exception) -> JSONResponse:
+    reference = getattr(request.state, "request_id", None)
+    return JSONResponse(
+        {"detail": {"code": "internal_error", "message": "The request failed unexpectedly.", "request_id": reference}},
+        status_code=500,
+    )
+
+
 app.include_router(v1_router)
 app.include_router(workspace_router)
 app.include_router(dataset_router)

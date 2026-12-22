@@ -16,11 +16,20 @@ from app.db.models import (
     utcnow,
 )
 from app.datasets.errors import DatasetNotFound, DuplicateDatasetSlugError, SourceNotFound, VersionNotFound
+from app.datasets.storage import LocalDatasetStorage
 
 
 class DatasetRepository:
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: Session, storage: LocalDatasetStorage) -> None:
         self.session = session
+        self.storage = storage
+
+    def _with_current_availability(self, row: DatasetVersionRecord) -> DatasetVersionRecord:
+        """Checked on every read, so data becomes available again when storage returns."""
+        if row.storage_kind == "local_file" and row.storage_key:
+            present = self.storage.exists(row.workspace_id, row.storage_key)
+            row.availability = "available" if present else "missing_local_file"
+        return row
 
     def list_sources(self, workspace_id: str) -> list[DataSourceRecord]:
         stmt = (
@@ -97,13 +106,13 @@ class DatasetRepository:
             .where(DatasetVersionRecord.dataset_id == dataset_id)
             .order_by(DatasetVersionRecord.version_number.asc())
         )
-        return list(self.session.scalars(stmt))
+        return [self._with_current_availability(row) for row in self.session.scalars(stmt)]
 
     def get_version(self, workspace_id: str, dataset_id: str, version_id: str) -> DatasetVersionRecord:
         row = self.session.get(DatasetVersionRecord, version_id)
         if row is None or row.workspace_id != workspace_id or row.dataset_id != dataset_id:
             raise VersionNotFound("Dataset version not found for this dataset.")
-        return row
+        return self._with_current_availability(row)
 
     def next_version_number(self, dataset_id: str) -> int:
         current = self.session.scalar(

@@ -9,12 +9,17 @@ if str(ROOT) not in sys.path:
 
 from app.config import load_settings  # noqa: E402
 from app.db.migrate import upgrade_head  # noqa: E402
+from app.db.session import init_engine  # noqa: E402
+from app.persistence import check_persistence, initialization_lock  # noqa: E402
 
 
 def main() -> None:
     settings = load_settings()
-    upgrade_head(settings.database_url)
-    print(f"migrations applied: {settings.database_url}")
+    check_persistence(settings)
+    engine = init_engine(settings.database_url)
+    with initialization_lock(engine):
+        upgrade_head(settings.database_url)
+    print(f"migrations applied: {engine.url!r}")  # repr masks the password
 
 
 if __name__ == "__main__":

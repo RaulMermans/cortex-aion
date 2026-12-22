@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAgentScreen } from "@/lib/agent-screen";
-import { createConversation, createTurn, fetchAgentStatus, fetchConversation, listConversations } from "@/lib/agent";
+import { createConversation, createTurn, fetchAgentStatus, fetchConversation, listConversations, turnKeys } from "@/lib/agent";
 import { ApiError } from "@/lib/api";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import { workspaceHref } from "@/lib/modules";
@@ -19,6 +19,7 @@ export function AgentPanel() {
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [keys] = useState(turnKeys);
 
   const attachment = detached ? null : screen.attachment;
   const resource = useMemo<AgentResourceAttachment>(() => attachment ?? { resource_type: "none" }, [attachment]);
@@ -53,22 +54,28 @@ export function AgentPanel() {
     if (!workspace || pending || !draft.trim()) return;
     setPending(true);
     setError(null);
+    let conversation = active;
     try {
-      let conversation = active;
       if (!conversation) {
         conversation = await createConversation(workspace.id);
+        setActive(conversation);
       }
       await createTurn(workspace.id, conversation.id, {
         content: draft.trim(),
         active_module: screen.active_module,
         resource,
-        idempotency_key: crypto.randomUUID(),
+        idempotency_key: keys.keyFor(conversation.id, draft.trim()),
       });
+      keys.done();
       const detail = await fetchConversation(workspace.id, conversation.id);
       setActive(detail);
       setDraft("");
     } catch (err: unknown) {
-      setError(err instanceof ApiError ? err.message : "Message could not be stored.");
+      setError(err instanceof ApiError ? err.message : "The connection was lost. Send again to retrieve the result.");
+      if (conversation) {
+        const detail = await fetchConversation(workspace.id, conversation.id).catch(() => null);
+        if (detail) setActive(detail);
+      }
     } finally {
       setPending(false);
     }

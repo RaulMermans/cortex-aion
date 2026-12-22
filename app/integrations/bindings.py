@@ -45,7 +45,7 @@ BUILTIN = (
 def sync_operator_bindings(session: Session, settings: Settings) -> None:
     definitions = list(BUILTIN)
     if settings.databricks_host:
-        catalogs = list(settings.databricks_allowed_catalogs) or ["main"]
+        catalogs = list(settings.databricks_allowed_catalogs)
         definitions.append(
             {
                 "id": "binding.databricks.sql",
@@ -113,7 +113,7 @@ def sync_operator_bindings(session: Session, settings: Settings) -> None:
             "capabilities": ["verify"],
             "eligible_resources": [],
             "config": {
-                "configured": bool(settings.foundry_enabled and settings.foundry_project_endpoint),
+                "configured": settings.foundry_configured,
                 "tools_enabled": settings.foundry_tools_enabled,
             },
             "compute_sensitive": False,
@@ -144,7 +144,15 @@ def sync_operator_bindings(session: Session, settings: Settings) -> None:
         row.config_json = item["config"]
         row.compute_sensitive = item["compute_sensitive"]
         row.origin = item["origin"]
-        row.updated_at = utcnow()
+        # Runs on every request: touching unchanged rows would take a write lock on reads.
+        if session.is_modified(row):
+            row.updated_at = utcnow()
+    current = {item["id"] for item in definitions}
+    for row in existing.values():
+        # The operator removed this binding. Keep the row for audit, but nothing may use it.
+        if row.id not in current and (row.config_json or row.capabilities_json):
+            row.capabilities_json, row.eligible_resources_json, row.config_json = [], [], {}
+            row.updated_at = utcnow()
     session.flush()
 
 

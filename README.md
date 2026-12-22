@@ -22,7 +22,7 @@ Operational data lives across transactional systems, CRM, ERP and analytical sto
 
 | Data engineering | Semantic & operational intelligence | Application engineering |
 |---|---|---|
-| Azure Databricks, ADLS Gen2, Unity Catalog, Spark SQL, Bronze/Silver/Gold Delta tables, quarantine and reconciliation | Entity definitions, relationship mappings, quality contracts, lineage, freshness, evidence snapshots and decision records | Next.js workspace, SQLite persistence, bounded local analytics, conversations and provider contracts |
+| Azure Databricks, ADLS Gen2, Unity Catalog, Spark SQL, Bronze/Silver/Gold Delta tables, quarantine and reconciliation | Entity definitions, relationship mappings, quality contracts, lineage, freshness, evidence snapshots and decision records | Next.js workspace, SQLite or PostgreSQL persistence, bounded local analytics, conversations and provider contracts |
 
 | Documented historical execution | Result |
 |---|---:|
@@ -156,7 +156,7 @@ A deterministic incident ID and MongoDB-compatible upserts prevent duplicate rec
 | NYC 311 closure investigation (legacy) | Implemented — synthetic fixture on `/investigations/nyc311` |
 | NYC 311 Azure blob read | Implemented — explicit `CORTEX_MODE=azure`; live smoke pending |
 | OS shell (Next.js) | Implemented — workspace-scoped navigation |
-| Workspace engine | Implemented — SQLite persistence, create/archive/restore |
+| Workspace engine | Implemented — SQLite (local) or PostgreSQL persistence, create/archive/restore |
 | Data Hub | Implemented — local catalog, CSV/JSON/Parquet onboarding, profiles, contracts |
 | Ontology | Implemented — entity types, mappings, relationships, metric definitions, graph |
 | Horizon ontology | Implemented — validated synthetic configuration |

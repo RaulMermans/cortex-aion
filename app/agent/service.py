@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+from datetime import timedelta
+import logging
+from time import monotonic
 from uuid import uuid4
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.agent.context import ContextAssembler
@@ -41,11 +45,19 @@ from app.db.models import (
     ConversationRecord,
     utcnow,
 )
-from app.providers.agent import AgentTurnRequest, UnavailableFoundryProvider
+from app.limits import LimitExceeded, expensive
+from app.observability import log_event
+from app.providers.agent import AgentTurnOutcome, AgentTurnRequest, UnavailableFoundryProvider
 from app.providers.foundry import resolve_foundry_runtime
-from app.workspaces.errors import WorkspaceForbidden
+from app.workspaces.errors import WorkspaceError, WorkspaceForbidden
+
+logger = logging.getLogger("cortex.agent")
 
 OPEN_TURN_STATUSES = {"created", "awaiting_provider", "processing"}
+# Tool calls can outlive the Foundry deadline, so allow for them before calling a turn abandoned.
+INTERRUPTED_GRACE_SECONDS = 120
+# Failures that leave the native conversation complete, so the next turn can continue it.
+RESUMABLE_FAILURES = {"foundry_incomplete_response", "foundry_output_limit"}
 FOUNDRY_UNAVAILABLE_DETAIL = (
     "Microsoft Foundry agent is not connected. The user message was stored. "
     "No assistant answer was generated."
@@ -132,7 +144,7 @@ class AgentService:
                 "Conversations are private to the creating identity.",
             ],
             pending_integration=pending,
-            development_mode=self.settings.environment not in {"production", "prod", "cloud", "container"},
+            development_mode=not self.settings.deployed,
             foundry_tools_enabled=self.settings.foundry_tools_enabled,
         )
 
@@ -229,15 +241,9 @@ class AgentService:
             raise InvalidAgentRequest("Archived conversations cannot accept turns.")
         if payload.harness_scenario and not self.settings.harness_permitted():
             raise HarnessDisabledError("The development harness is disabled. It is not a Foundry fallback.")
-        if payload.idempotency_key:
-            existing = self.session.scalar(
-                select(AgentTurnRecord).where(
-                    AgentTurnRecord.conversation_id == row.id,
-                    AgentTurnRecord.idempotency_key == payload.idempotency_key,
-                )
-            )
-            if existing is not None:
-                return self.get_turn(workspace_id, existing.id)
+        existing = self._submitted_turn(row.id, payload.idempotency_key)
+        if existing is not None:
+            return self.get_turn(workspace_id, existing.id)
         open_turn = self.session.scalar(
             select(AgentTurnRecord).where(
                 AgentTurnRecord.conversation_id == row.id,
@@ -246,6 +252,35 @@ class AgentService:
         )
         if open_turn is not None:
             raise DuplicateTurnError("A turn is already in progress for this conversation.")
+        if not payload.harness_scenario and not isinstance(self.provider, UnavailableFoundryProvider):
+            self._check_daily_budget()
+            with expensive("agent_turn", self.settings):
+                return self._start_turn(workspace_id, row, payload)
+        return self._start_turn(workspace_id, row, payload)
+
+    def _submitted_turn(self, conversation_id: str, idempotency_key: str | None) -> AgentTurnRecord | None:
+        if not idempotency_key:
+            return None
+        return self.session.scalar(
+            select(AgentTurnRecord).where(
+                AgentTurnRecord.conversation_id == conversation_id,
+                AgentTurnRecord.idempotency_key == idempotency_key,
+            )
+        )
+
+    def _check_daily_budget(self) -> None:
+        """Counted in the database, so it survives restarts and covers every workspace."""
+        used = self.session.scalar(
+            select(func.count()).select_from(AgentTurnRecord).where(
+                AgentTurnRecord.provider_mode == "foundry",
+                AgentTurnRecord.started_at > utcnow() - timedelta(days=1),
+            )
+        )
+        if int(used or 0) >= self.settings.agent_max_turns_per_day:
+            raise LimitExceeded("The daily agent turn limit was reached. No request was sent to Foundry.")
+
+    def _start_turn(self, workspace_id: str, row: ConversationRecord, payload: TurnCreateRequest) -> AgentTurn:
+        conversation_id = row.id
         context = self.resolve_context(
             workspace_id,
             ContextResolveRequest(active_module=payload.active_module, resource=payload.resource),
@@ -275,7 +310,15 @@ class AgentService:
             idempotency_key=payload.idempotency_key,
         )
         self.session.add(turn)
-        self.session.flush()
+        try:
+            self.session.flush()
+        except IntegrityError:
+            # The unique indexes settle two submissions that passed the checks above together.
+            self.session.rollback()
+            existing = self._submitted_turn(conversation_id, payload.idempotency_key)
+            if existing is not None:
+                return self.get_turn(workspace_id, existing.id)
+            raise DuplicateTurnError("A turn is already in progress for this conversation.") from None
         user_message.turn_id = turn.id
         self._event(turn, 1, "context_prepared", status="ok", metadata={"module": payload.active_module})
         if payload.harness_scenario:
@@ -336,6 +379,9 @@ class AgentService:
         sequence = 2
         self._event(turn, sequence, "provider_request_initiated", status="ok", metadata={"provider": "microsoft-foundry"})
         sequence += 1
+        # Store the turn before calling out: a crash stays visible and no database lock spans the call.
+        self.session.commit()
+        started = monotonic()
         retrieved: list[EvidenceReference] = []
         persisted_provider_events = 0
 
@@ -354,12 +400,30 @@ class AgentService:
             )
             sequence += 1
             persisted_provider_events += 1
+            self.session.commit()
 
         def execute_tool(name: str, arguments: dict) -> dict:
             nonlocal sequence
             self._event(turn, sequence, "tool_execution_started", tool_name=name, status="ok")
             sequence += 1
-            result = self.tools.execute(turn.workspace_id, name, arguments)
+            self.session.commit()
+            tool_started = monotonic()
+            try:
+                result = self.tools.execute(turn.workspace_id, name, arguments)
+            except WorkspaceError as exc:
+                # Answer the call with the failure. Leaving it open would break the native conversation.
+                self.session.rollback()
+                result = self.tools.failed(name, exc.code, exc.message)
+            log_event(
+                logger,
+                "tool_call",
+                tool=name,
+                workspace_id=turn.workspace_id,
+                turn_id=turn.id,
+                outcome=result.status,
+                error=result.error_code,
+                duration_ms=round((monotonic() - tool_started) * 1000),
+            )
             self._event(
                 turn,
                 sequence,
@@ -382,6 +446,7 @@ class AgentService:
                 sequence += 1
             payload = result.model_dump(mode="json")
             payload["cite_as"] = [item.id for item in result.evidence_references if item.id]
+            self.session.commit()
             return payload
 
         context = AssembledContext.model_validate(turn.context_snapshot_json)
@@ -398,8 +463,13 @@ class AgentService:
         )
         try:
             outcome = self.provider.execute_turn(request, emit_event=persist_provider_event, **execute_kwargs)
-        except TypeError:
-            outcome = self.provider.execute_turn(request, **execute_kwargs)
+        except Exception:
+            # Provider errors arrive as outcomes, so this is a defect. Close the turn or it blocks the conversation.
+            logger.exception("agent_turn_crashed")
+            self.session.rollback()
+            outcome = AgentTurnOutcome(
+                status="failed", error_code="turn_interrupted", error_detail="The turn stopped unexpectedly. No answer was recorded."
+            )
         if persisted_provider_events == 0:
             for item in outcome.events:
                 persist_provider_event(item)
@@ -421,8 +491,48 @@ class AgentService:
             turn.status = "failed"
             turn.error_code = outcome.error_code or "foundry_invocation_failed"
             turn.error_detail = outcome.error_detail or "No completed Foundry response was received."
+            # An unanswered call or a lost response would make every later turn fail as well.
+            if row.external_conversation_ref and turn.error_code not in RESUMABLE_FAILURES and (
+                turn.error_code in {"foundry_conversation_stale", "foundry_timeout", "foundry_turn_deadline", "turn_interrupted"}
+                or any(item.get("event_type") == "function_requested" for item in outcome.events)
+            ):
+                row.external_conversation_ref = None
+                row.external_response_ref = None
+                self._event(turn, sequence, "foundry_conversation_reset", status="ok")
+                sequence += 1
             self._event(turn, sequence, "execution_failed", status="failed", metadata={"error_code": turn.error_code})
         turn.completed_at = utcnow()
+        log_event(
+            logger,
+            "agent_turn",
+            level=logging.INFO if turn.status == "completed" else logging.WARNING,
+            provider="microsoft-foundry",
+            workspace_id=turn.workspace_id,
+            turn_id=turn.id,
+            outcome=turn.status,
+            error=turn.error_code,
+            duration_ms=round((monotonic() - started) * 1000),
+        )
+
+    def _close_interrupted(self, conversation_id: str) -> None:
+        """A turn whose process died can never finish; record that instead of blocking the conversation."""
+        cutoff = utcnow() - timedelta(seconds=self.settings.agent_max_turn_seconds + INTERRUPTED_GRACE_SECONDS)
+        abandoned = self.session.scalars(
+            select(AgentTurnRecord).where(
+                AgentTurnRecord.conversation_id == conversation_id,
+                AgentTurnRecord.status.in_(OPEN_TURN_STATUSES),
+                AgentTurnRecord.started_at < cutoff,
+            )
+        )
+        for turn in abandoned:
+            turn.status = "failed"
+            turn.error_code = "turn_interrupted"
+            turn.error_detail = "The application stopped before this turn finished. No answer was recorded."
+            turn.completed_at = utcnow()
+            conversation = self.session.get(ConversationRecord, conversation_id)
+            conversation.external_conversation_ref = None
+            conversation.external_response_ref = None
+            self.session.flush()
 
     def _run_harness(self, turn: AgentTurnRecord, scenario: str, context: AssembledContext) -> None:
         sequence = 2
@@ -561,6 +671,7 @@ class AgentService:
             raise ConversationNotFound("Conversation is not available in this workspace.")
         if row.owner_identity != self.workspaces.identity.id:
             raise ConversationNotFound("Conversation is not available in this workspace.")
+        self._close_interrupted(row.id)
         return row
 
     def _summary(self, row: ConversationRecord) -> ConversationSummary:

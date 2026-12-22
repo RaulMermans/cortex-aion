@@ -118,5 +118,6 @@ def read_azure_gold(account: str, *, max_rows: int = MAX_ROWS) -> dict[str, Any]
     uri = f"abfss://{CONTAINER}@{account}.dfs.core.windows.net/{PREFIX}/"
     with ManagedIdentityCredential() as credential:
         token = credential.get_token("https://storage.azure.com/.default").token
-        table = DeltaTable(uri, storage_options={"account_name": account, "bearer_token": token})
+        table = DeltaTable(uri, storage_options={
+            "account_name": account, "bearer_token": token, "timeout": "30s", "connect_timeout": "10s"})
         return summarize_snapshot(table, max_rows=max_rows)

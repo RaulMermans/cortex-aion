@@ -27,7 +27,7 @@ async function readError(response: Response): Promise<string> {
     /* ignore parse errors */
   }
   if (response.status === 503) {
-    return "Investigation unavailable. Check server configuration and Azure access.";
+    return "This service is temporarily unavailable. Nothing was replaced with sample data.";
   }
   return `Request failed (${response.status}).`;
 }

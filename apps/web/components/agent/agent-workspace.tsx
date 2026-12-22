@@ -10,6 +10,7 @@ import {
   listConversations,
   patchConversation,
   suggestedQuestions,
+  turnKeys,
 } from "@/lib/agent";
 import { ApiError } from "@/lib/api";
 import { useWorkspaceContext } from "@/lib/workspace-context";
@@ -37,6 +38,7 @@ export function AgentWorkspace() {
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [keys] = useState(turnKeys);
   const [timelineTurn, setTimelineTurn] = useState<AgentTurn | null>(null);
   const [harness, setHarness] = useState<"" | "horizon_metric" | "retailsur_investigation" | "provider_unavailable">("");
 
@@ -80,8 +82,8 @@ export function AgentWorkspace() {
     if (!content) return;
     setPending(true);
     setError(null);
+    let conversation = active;
     try {
-      let conversation = active;
       if (!conversation) {
         conversation = await createConversation(workspace.id);
         setActive(conversation);
@@ -90,15 +92,17 @@ export function AgentWorkspace() {
         content,
         active_module: screen.active_module,
         resource,
-        idempotency_key: crypto.randomUUID(),
+        idempotency_key: keys.keyFor(conversation.id, content),
       });
+      keys.done();
       const detail = await fetchConversation(workspace.id, conversation.id);
       setActive(detail);
       setTimelineTurn(turn);
       setDraft("");
       await loadList();
     } catch (err: unknown) {
-      setError(err instanceof ApiError ? err.message : "Turn could not be stored.");
+      setError(err instanceof ApiError ? err.message : "The connection was lost. Send again to retrieve the result.");
+      if (conversation) await openConversation(conversation.id).catch(() => undefined);
     } finally {
       setPending(false);
     }

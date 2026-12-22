@@ -16,8 +16,9 @@
 ## Sprint 02–08 components
 
 - **`apps/web`**: workspace-scoped OS shell (`/w/{slug}/…`). Talks only to the local API.
-- **`app`**: FastAPI. Domain logic in `app/domain.py`. Application state in SQLite via `app/db/`, `app/workspaces/`, `app/datasets/` and `app/ontology/`. Platform routers under `/api/v1/*`.
-- **Data Hub**: metadata in SQLite; bounded files under `CORTEX_DATA_STORAGE_PATH`; providers in `app/providers/local.py`. Azure is not queried.
+- **`app`**: FastAPI. Domain logic in `app/domain.py`. Application state in SQLite locally or PostgreSQL when deployed (ADR-018) via `app/db/`, `app/workspaces/`, `app/datasets/` and `app/ontology/`. Platform routers under `/api/v1/*`.
+- **Runtime protection**: configuration checks (`app/config.py`), storage checks (`app/persistence.py`), process budgets (`app/limits.py`), JSON logs and request guard (`app/observability.py`), readiness (`app/health.py`) and backup (`app/backup.py`).
+- **Data Hub**: metadata in the application database; bounded files under `CORTEX_DATA_STORAGE_PATH`; providers in `app/providers/local.py`. Azure is not queried.
 - **Ontology**: workspace-scoped entity types, version-pinned mappings, relationships, metric definitions, validation and published revisions (ADR-009). Graph UI uses React Flow.
 - **Intelligence**: bounded local execution of published metrics (`app/intelligence/`), Overview KPIs and saved analytical views (ADR-010). Azure/Databricks providers are explicit stubs.
 - **Entities**: read-first explorer (`app/entities/`) over published identity, mappings and one-hop relationships (ADR-011). Saved segments are query configuration only.

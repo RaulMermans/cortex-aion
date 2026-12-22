@@ -1,0 +1,41 @@
+== create from SQLite
+{
+  "command": "create",
+  "ok": true,
+  "schema_revision": "0013_agent_turn_integrity",
+  "created_at": "2026-12-22T09:38:27.341321+00:00",
+  "tables": 45,
+  "rows": 344,
+  "files": 6,
+  "missing_files": 0
+}
+== verify
+{
+  "command": "verify",
+  "ok": true,
+  "schema_revision": "0013_agent_turn_integrity",
+  "created_at": "2026-12-22T09:38:27.341321+00:00",
+  "tables": 45,
+  "rows": 344,
+  "files": 6,
+  "missing_files": 0
+}
+== restore into empty PostgreSQL 16
+{
+  "command": "restore",
+  "ok": true,
+  "schema_revision": "0013_agent_turn_integrity",
+  "created_at": "2026-12-22T09:38:27.341321+00:00",
+  "tables": 45,
+  "rows": 344,
+  "files": 6,
+  "missing_files": 0
+}
+== second restore is refused
+restore failed: The destination database already contains data. Restore into an empty database.
+exit 1
+== damaged archive is refused
+verify failed: The archive is damaged or is not a Cortex Aion backup.
+exit 1
+== rows compared between a SQLite backup and a backup of the restored PostgreSQL
+identical

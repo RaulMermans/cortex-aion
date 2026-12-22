@@ -50,6 +50,22 @@ export function patchConversation(
   );
 }
 
+/** A resend of the same message reuses its key, so an answer lost in transit is not paid for twice. */
+export function turnKeys() {
+  let last = { conversation: "", content: "", key: "" };
+  return {
+    keyFor(conversation: string, content: string) {
+      if (last.conversation !== conversation || last.content !== content) {
+        last = { conversation, content, key: crypto.randomUUID() };
+      }
+      return last.key;
+    },
+    done() {
+      last = { conversation: "", content: "", key: "" };
+    },
+  };
+}
+
 export function createTurn(
   workspaceId: string,
   conversationId: string,

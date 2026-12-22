@@ -25,10 +25,12 @@ Prefer a small, meaningful suite over repetitive tests. Cover critical behaviour
 | Integrations | `tests/test_integrations.py` | Connection lifecycle, discovery isolation, semantic SQL safety, labelled ADF fixtures, 09B toolset regression |
 | Governance | `tests/test_governance.py` | Proposal lifecycle, deny-by-default policy, isolation, approval integrity, blocked external execute, audit |
 | Customization | `tests/test_customization.py` | Configuration compatibility, templates, mandatory modules, dashboard isolation, integration/governance preservation |
+| Hardening | `tests/test_hardening.py` | Unsafe configuration, isolation, migration, backup, provider failure, limits and log content |
+| Durability journey | `scripts/durability_journey.sh` | Local containers with PostgreSQL: recreation, backup, database outage |
 | Frontend static | `apps/web` npm scripts | lint, typecheck, production build |
 | Smoke / e2e | `apps/web/e2e` | Workspaces, Data Hub, Connections, Ontology, Intelligence, Entity Explorer, Data Operations, Investigations, Aion, Governance, Customization, design-token journeys |
 
-Tests use isolated temporary SQLite files. CI verifies Alembic upgrade/downgrade/upgrade.
+Tests use isolated temporary SQLite files. Migration and restore also run on PostgreSQL when `CORTEX_TEST_POSTGRES_URL` is set, as in CI. CI verifies Alembic upgrade/downgrade/upgrade.
 
 ## Not tested here
 

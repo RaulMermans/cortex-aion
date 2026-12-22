@@ -9,7 +9,7 @@ docker run --rm -p 127.0.0.1:8000:8000 cortex-aion-api:dev
 ```
 In another terminal: `curl --fail http://127.0.0.1:8000/api/v1/health`.
 
-The image runs as a non-root user and copies only application code, migrations and dependencies. It starts with synthetic/demo data and Foundry disabled. No original data, local database, credentials, Azure resource identifiers or notebooks are included by the Dockerfile. SQLite and uploaded files are ephemeral unless a persistent volume is configured.
+The image runs as a non-root user and copies only application code, migrations and dependencies. It starts with synthetic/demo data and Foundry disabled. No original data, local database, credentials, Azure resource identifiers or notebooks are included by the Dockerfile. By default SQLite and uploaded files are ephemeral. Do not mount SQLite on Azure Files: the image refuses to start on a network filesystem. Durable state is described in `PERSISTENCE_RECOVERY.md`.
 
 ## Publish (not deploy)
 On main, use Actions > api-container > Run workflow. The smoke check must succeed before the publish job runs. It publishes an immutable-by-convention commit-SHA tag to GHCR using the workflow token. Package visibility defaults and permissions must be reviewed before Azure pulls the image. No Azure credentials are used and the workflow never changes Azure resources. PRs build and test only.

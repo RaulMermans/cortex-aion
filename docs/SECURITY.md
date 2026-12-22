@@ -1,5 +1,18 @@
 # Security
 
+## Deployment boundary (Sprint 12A)
+
+There is exactly one user. Azure Easy Auth signs in, the web gateway admits one principal id, and the internal API acts as one configured identity.
+
+- The API does not authenticate its caller. It relies on internal ingress: any workload inside the same Container Apps environment can call it as the owner. Run nothing untrusted there. Identity headers sent to the API are ignored.
+- Real multi-user access needs verified per-user tokens at the API, mapped to memberships. That does not exist, and this is not production-grade identity.
+- The gateway enforces the origin of writes when deployed. In local development the API does it.
+- Unsafe or contradictory settings stop startup. Messages name variables, never values.
+- Request bodies, uploads, provider responses and expensive operations are bounded (`docs/OPERATIONS.md`).
+- Logs carry identifiers, outcomes and durations. Exception messages, query strings, conversation text and record values are not logged.
+
+Full findings: `docs/SECURITY_RELIABILITY_ASSESSMENT.md`.
+
 Sprint 02 is a local developer workspace with a **server-controlled local identity**. Do not expose it on a public network. This is not production multi-tenant security.
 
 ## Current controls
@@ -17,7 +30,7 @@ Sprint 02 is a local developer workspace with a **server-controlled local identi
 
 | Risk | Mitigation now | Later |
 |---|---|---|
-| Secret commit | gitignore, public-repo review | secret scanning in CI |
+| Secret commit | gitignore, public-repo review, history scan in the `security` workflow | push protection |
 | Demo mistaken for live | provenance in API and UI | workspace policy |
 | SSRF via storage account | account name charset check; path prefix `nyc311/` | allowlists |
 | Workspace cross-talk | server-side membership + workspace IDs | Entra / real tenancy |
@@ -82,7 +95,7 @@ Local development still has no production authentication.
 - Conversations are private to the creating local identity. Workspace membership does not expose others' transcripts.
 - Context references are resolved on the server. Tool arguments cannot grant extra authority or select another workspace or identity.
 - Direct `POST .../agent/tools/execute` is disabled in production-like environments. Production dispatch is the Foundry turn callback.
-- `CORTEX_AGENT_HARNESS` cannot enable demonstration execution when `CORTEX_ENV` is `container`, `production`, `prod` or `cloud`.
+- `CORTEX_AGENT_HARNESS` stops startup unless `CORTEX_ENV` is local, development, dev or test.
 - Tool input/output size, result counts and per-turn Foundry budgets are enforced. Missing dataset versions fail explicitly.
 - Execution events store sanitized metadata only. Credentials must not appear in transcripts.
 - Assistant citations are verified against evidence retrieved in that turn.

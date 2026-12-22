@@ -5,7 +5,6 @@ import json
 import time
 from contextlib import contextmanager
 from typing import Any, Callable, Optional
-from urllib.parse import urlsplit
 
 from app.agent.foundry_tools import foundry_function_tools
 from app.config import CORE_FOUNDRY_TOOLS, Settings
@@ -15,20 +14,28 @@ from app.schemas import AgentAvailability, AgentMessage
 ToolExecutor = Callable[[str, dict[str, Any]], dict[str, Any]]
 EventEmitter = Callable[[dict[str, Any]], None]
 CONTEXT_BYTES = 8_192
+# Not retried here: a repeated request could be billed twice. The user decides whether to resend.
+TRANSIENT_FAILURES = {
+    "foundry_timeout": "Foundry did not answer in time. No answer was recorded. You can send the message again.",
+    "foundry_unavailable": "Foundry is temporarily unavailable. No answer was recorded. You can send the message again.",
+    "foundry_rate_limited": "Foundry is rate limiting requests. Wait a moment before sending the message again.",
+}
 
 
-def configured(settings: Settings) -> bool:
-    endpoint = urlsplit(settings.foundry_project_endpoint or "")
-    host = endpoint.hostname or ""
-    return bool(
-        settings.foundry_enabled
-        and settings.foundry_agent_name
-        and endpoint.scheme == "https"
-        and host.endswith(".services.ai.azure.com")
-        and not endpoint.username and not endpoint.password and not endpoint.query and not endpoint.fragment
-        and endpoint.path.startswith("/api/projects/")
-        and len(endpoint.path.rstrip("/").split("/")) == 4
-    )
+def _classify(exc: Exception, *, has_conversation: bool) -> str:
+    from openai import APIConnectionError, APITimeoutError
+
+    status = getattr(exc, "status_code", None)
+    if isinstance(exc, APITimeoutError):
+        return "foundry_timeout"
+    if isinstance(exc, APIConnectionError) or (isinstance(status, int) and status >= 500):
+        return "foundry_unavailable"
+    return {
+        401: "foundry_authentication_failed",
+        403: "foundry_authorization_failed",
+        404: "foundry_conversation_stale" if has_conversation else "foundry_resource_not_found",
+        429: "foundry_rate_limited",
+    }.get(status, "foundry_invocation_failed")
 
 
 class FoundryAgentProvider(AgentProvider):
@@ -126,18 +133,14 @@ class FoundryAgentProvider(AgentProvider):
                     events,
                     emit=emit,
                 )
-            status_code = getattr(exc, "status_code", None)
-            code = {
-                401: "foundry_authentication_failed",
-                403: "foundry_authorization_failed",
-                404: "foundry_resource_not_found" if not reference else "foundry_conversation_stale",
-                429: "foundry_rate_limited",
-            }.get(status_code, "foundry_invocation_failed")
+            code = _classify(exc, has_conversation=bool(reference))
             return AgentTurnOutcome(
                 status="failed",
                 events=events,
                 error_code=code,
-                error_detail="Foundry invocation failed. Verify configuration, identity, quota and agent status.",
+                error_detail=TRANSIENT_FAILURES.get(
+                    code, "Foundry invocation failed. Verify configuration, identity, quota and agent status."
+                ),
                 external_conversation_ref=reference,
             )
 
@@ -339,6 +342,15 @@ class FoundryAgentProvider(AgentProvider):
             # The native conversation already contains the function calls. Submit
             # their outputs to that same conversation, without response-id chaining.
             response = client.responses.create(**continuation, conversation=reference, timeout=max(1.0, deadline - time.monotonic()))
+        incomplete = getattr(getattr(response, "incomplete_details", None), "reason", None)
+        if getattr(response, "status", None) == "incomplete" and incomplete == "max_output_tokens":
+            return self._fail(
+                "foundry_output_limit",
+                "The answer exceeded the configured response length and was discarded. Ask a narrower question.",
+                reference,
+                events,
+                emit=emit,
+            )
         if getattr(response, "status", None) != "completed" or not getattr(response, "output_text", None):
             return self._fail(
                 "foundry_incomplete_response",
@@ -380,6 +392,6 @@ class FoundryAgentProvider(AgentProvider):
 
 
 def resolve_foundry_runtime(settings: Settings) -> AgentProvider:
-    if configured(settings):
+    if settings.foundry_configured:
         return FoundryAgentProvider(settings)
     return UnavailableFoundryProvider()
