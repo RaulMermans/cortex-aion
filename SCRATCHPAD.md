@@ -3,6 +3,10 @@
 ## Current sprint
 Sprint 12D — Release Qualification, Public Demo & Final Delivery; **release-candidate-ready (0.9.0-rc.1), private and public Azure acceptance pending**. Do not merge, tag or release without explicit authorization (main deploys to Azure). No further feature sprint is planned.
 
+## Live acceptance, 22 December 2026
+- Gold, ontology, Overview, Intelligence, Aion, evidence and governance were exercised on the private instance: `docs/releases/LIVE_ACCEPTANCE_2026-12-22.md`.
+- Six defects are fixed on `fix/live-acceptance-hotfix`, not yet observed live. State is still ephemeral, so each deployment erases the Gold setup.
+
 ## Sprint 12D handoff
 - Report: `docs/sprints/SPRINT_12D_COMPLETION_REPORT.md`. Gates and findings: `docs/releases/QUALIFICATION_v0.9.0-rc.1.md`.
 - The public demonstration is a separate default-deny profile (ADR-019, `app/public_demo.py`, `docs/integrations/PUBLIC_DEMO_DEPLOYMENT.md`). A new API operation stays closed there until it is listed.

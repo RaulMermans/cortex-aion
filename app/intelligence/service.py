@@ -1054,8 +1054,10 @@ class IntelligenceService:
         elif not data.get("source_version"):
             base.warnings.append("The provider does not report which table version it read.")
         if coverage.get("incomplete_days"):
+            dates = coverage.get("incomplete_dates") or []
+            named = f": {', '.join(dates)}" if 0 < len(dates) <= 5 else ""
             base.warnings.append(
-                f"{coverage['incomplete_days']} of {coverage['recorded_days']} recorded days have incomplete store coverage. "
+                f"{coverage['incomplete_days']} of {coverage['recorded_days']} recorded days have incomplete store coverage{named}. "
                 "Missing records are not zero sales."
             )
         return data

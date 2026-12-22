@@ -24,6 +24,7 @@ Versions follow the releases in `ROADMAP.md`. Earlier work is described in `docs
 
 ### Fixed
 
+- Found in live acceptance: the Operations view failed when a pipeline run was recorded, the Overview hid incomplete store coverage, Aion could choose a metric that cannot be calculated, grouped citations appeared as raw text, the Integration Hub ignored successful Foundry turns, and "Run analysis" could be cut off.
 - The navigation and header stay in place while scrolling.
 - Screens and agent context no longer say that Foundry is not configured when it is.
 - Links no longer lead to disabled areas. Error messages no longer mention a local port.

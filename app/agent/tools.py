@@ -392,6 +392,11 @@ class ToolDispatcher:
         result = self.service.intelligence.query(workspace_id, query, for_agent=True)
         series = [point.model_dump(mode="json") for point in result.series[:20]]
         truncated = len(result.series) > 20
+        others = []
+        if result.execution_mode == "definition_only":
+            usable = [item for item in self.service.intelligence.list_metrics(workspace_id, query.ontology_revision_id) if item.executable]
+            if usable:
+                others = ["Metrics that can be calculated: " + "; ".join(f"{item.name} ({item.id})" for item in usable[:10]) + "."]
         return self._ok(
             "query_metric",
             {
@@ -428,7 +433,7 @@ class ToolDispatcher:
                 )
             ],
             provenance=result.provenance.provenance_kind,
-            limitations=[*result.warnings, *([result.message] if result.message else [])],
+            limitations=[*result.warnings, *([result.message] if result.message else []), *others],
             truncated=truncated or result.truncated,
             status="unavailable" if result.execution_mode in {"unavailable", "blocked", "definition_only"} else "ok",
         )
