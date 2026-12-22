@@ -39,11 +39,7 @@ def seed_governance(session: Session, identity: LocalIdentity, settings: Setting
     governance = GovernanceService(session, workspaces, investigations)
 
     horizon = session.get(WorkspaceRecord, HORIZON_ID)
-    retail = session.get(WorkspaceRecord, RETAILSUR_ID)
-    if horizon is None or retail is None:
-        return
-
-    investigation = investigations.get_by_seed(HORIZON_ID, HORIZON_SEED)
+    investigation = investigations.get_by_seed(HORIZON_ID, HORIZON_SEED) if horizon else None
     if investigation is not None:
         _seed_follow_up_pending(governance, HORIZON_ID, investigation.id)
         _seed_follow_up_rejected(governance, HORIZON_ID, investigation.id)

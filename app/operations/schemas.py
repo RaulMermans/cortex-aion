@@ -363,7 +363,7 @@ class OperationsOverview(BaseModel):
 
 class OperationsContext(BaseModel):
     workspace_id: str
-    agent_status: Literal["not_configured"] = "not_configured"
+    agent_status: str = "not_configured"
     pipelines: list[dict[str, Any]] = Field(default_factory=list)
     recent_observations: list[dict[str, Any]] = Field(default_factory=list)
     latest_quality: list[dict[str, Any]] = Field(default_factory=list)

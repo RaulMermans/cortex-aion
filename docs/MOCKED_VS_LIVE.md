@@ -37,6 +37,7 @@
 | RetailSur historical lakehouse run | historical | historical_documented | Operations catalog; timestamps unknown |
 | Horizon local onboarding run | available | locally_observed | seeded dataset versions |
 | Horizon synthetic failed run | demo | synthetic_demonstration | labelled; not an incident |
+| Public demonstration | available locally, not deployed | synthetic_demo | `CORTEX_PUBLIC_DEMO=1`; no agent runs, example replies are fixed and labelled |
 | Live Azure ADF/Databricks/Monitor telemetry | unavailable until verified | unavailable | ADF runs observed on request through an authorized connection; live acceptance pending |
 | ADF / Databricks execution | external | Track A | not started by this app |
 | Workspace investigations | available | locally_observed / historical_documented / synthetic_demonstration | `/w/{slug}/investigations` |

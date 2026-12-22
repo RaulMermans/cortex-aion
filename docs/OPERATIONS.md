@@ -61,4 +61,4 @@ Foundry requests and SQL statements are never retried automatically. Idempotent 
 
 ## Non-goals
 
-No production multi-tenant deployment, no AKS, no public enterprise demo.
+No production multi-tenant deployment, no AKS, no public access to enterprise data. The public demonstration is a separate synthetic deployment (`docs/integrations/PUBLIC_DEMO_DEPLOYMENT.md`).

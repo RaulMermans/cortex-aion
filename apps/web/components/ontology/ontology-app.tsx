@@ -33,7 +33,7 @@ import type {
 const TABS = ["Graph", "Entity types", "Relationships", "Metrics", "Validation", "Revisions"] as const;
 
 export function OntologyApp() {
-  const { state } = useWorkspaceContext();
+  const { state, demo } = useWorkspaceContext();
   const workspace = state.kind === "ready" ? state.workspace : null;
   const [document, setDocument] = useState<OntologyDocument | null>(null);
   const [graph, setGraph] = useState<OntologyGraph | null>(null);
@@ -86,7 +86,7 @@ export function OntologyApp() {
     );
   }
   if (!document || !graph) return <p className="text-sm text-[var(--muted)]">Loading ontology…</p>;
-  const canEdit = workspace.role === "owner" || workspace.role === "editor";
+  const canEdit = !demo && (workspace.role === "owner" || workspace.role === "editor");
 
   async function runValidate() {
     if (!workspace) return;
@@ -132,7 +132,7 @@ export function OntologyApp() {
               <Button onClick={() => setEditor("relationship")}>New relationship</Button>
               <Button onClick={() => setEditor("metric")}>New metric</Button>
               <Button
-                aria-label="Run ontology validation"
+                aria-label="Validate ontology"
                 onClick={() => runValidate().catch((err: unknown) => setError(err instanceof ApiError ? err.message : "Validate failed."))}
               >
                 Validate
@@ -141,9 +141,9 @@ export function OntologyApp() {
                 Publish revision
               </Button>
             </>
-          ) : (
+          ) : demo ? null : (
             <Button
-              aria-label="Run ontology validation"
+              aria-label="Validate ontology"
               onClick={() => runValidate().catch((err: unknown) => setError(err instanceof ApiError ? err.message : "Validate failed."))}
             >
               Validate
@@ -196,7 +196,7 @@ export function OntologyApp() {
 
       {tab === "Graph" || tab === "Entity types" ? (
         <div className="grid gap-4 xl:grid-cols-[260px_minmax(0,1fr)_320px]">
-          <aside className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3">
+          <aside aria-label="Entities" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3">
             <label className="text-sm">
               Search entities
               <input
@@ -487,7 +487,7 @@ function Inspector({
           ) : null}
         </div>
       ) : (
-        <p className="text-xs text-[var(--muted)]">Viewers can inspect the ontology but cannot publish changes.</p>
+        <p className="text-xs text-[var(--muted)]">You can inspect the ontology here but not change it.</p>
       )}
       <p className="text-[10px] text-[var(--muted)]">Workspace {workspaceId.slice(0, 8)}…</p>
     </aside>

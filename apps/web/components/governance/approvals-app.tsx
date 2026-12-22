@@ -18,6 +18,7 @@ const STATUSES = ["pending_approval", "draft", "approved", "rejected", "blocked"
 export function ApprovalsApp() {
   const { state } = useWorkspaceContext();
   const workspace = state.kind === "ready" ? state.workspace : null;
+  const workspaceId = workspace?.id;
   const [proposals, setProposals] = useState<ProposalSummary[]>([]);
   const [status, setStatus] = useState("");
   const [actionId, setActionId] = useState("");
@@ -39,7 +40,12 @@ export function ApprovalsApp() {
     const params = new URLSearchParams(window.location.search);
     const fromQuery = params.get("proposal");
     if (fromQuery) setSelected(fromQuery);
-  }, []);
+    else if (params.get("next") === "pending" && workspaceId) {
+      fetchProposals(workspaceId, { status: "pending_approval" })
+        .then((body) => setSelected((current) => current ?? body.proposals[0]?.id ?? null))
+        .catch(() => undefined);
+    }
+  }, [workspaceId]);
 
   useEffect(() => {
     load().catch((err: unknown) => setError(err instanceof ApiError ? err.message : "Approvals unavailable."));
@@ -98,7 +104,7 @@ export function ApprovalsApp() {
                 <DataRow key={item.id} selected={selected === item.id} onClick={() => setSelected(item.id)}>
                   <td className="py-2.5 pr-4">
                     <p className="font-medium">{item.action_name}</p>
-                    <p className="max-w-md truncate text-xs text-[var(--muted)]">{item.justification}</p>
+                    <p className="max-w-[45vw] truncate sm:max-w-md text-xs text-[var(--muted)]">{item.justification}</p>
                   </td>
                   <td className="pr-4">
                     <Badge tone={statusTone(item.status)}>{item.status.replaceAll("_", " ")}</Badge>
@@ -107,7 +113,7 @@ export function ApprovalsApp() {
                     <Badge tone={riskTone(item.risk)}>{item.risk}</Badge>
                   </td>
                   <td className="pr-4 text-[var(--muted)]">{item.origin.replaceAll("_", " ")}</td>
-                  <td className="text-[var(--muted)]">{item.updated_at.slice(0, 16).replace("T", " ")}</td>
+                  <td className="whitespace-nowrap text-[var(--muted)]">{item.updated_at.slice(0, 16).replace("T", " ")}</td>
                 </DataRow>
               ))}
             </DataTable>

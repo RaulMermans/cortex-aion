@@ -33,6 +33,7 @@ python scripts/migrate.py
 - Settings customization: `/w/{slug}/settings`
 - Integration Hub: `/w/{slug}/data/connections`
 - Templates: `GET /api/v1/templates`
+- Public demonstration: `CORTEX_PUBLIC_DEMO=1`. Uses its own temporary folder and refuses to start next to private settings
 - Optional labelled harness: `CORTEX_AGENT_HARNESS=1` (never a Foundry fallback; a deployed environment refuses to start with it)
 - Optional Foundry tools: `CORTEX_FOUNDRY_TOOLS_ENABLED=1` after portal registration (see Foundry handoff)
 
@@ -49,6 +50,7 @@ cd apps/web && npm run dev
 python -m pytest -q
 cd apps/web && npm run lint && npm run typecheck && npm run build
 cd apps/web && npm run test:e2e
+npm run test:e2e:demo   # public demonstration, own ports 3100 and 8100
 ```
 
 Playwright needs both servers; `playwright.config.ts` starts them when missing.

@@ -41,10 +41,17 @@ export function DataRow({
   return (
     <tr
       className={cn(
-        onClick && "cursor-pointer hover:bg-[var(--surface-2)]",
+        onClick && "cursor-pointer hover:bg-[var(--surface-2)] focus-visible:-outline-offset-2",
         selected && "bg-[var(--surface-2)]",
       )}
       onClick={onClick}
+      tabIndex={onClick ? 0 : undefined}
+      aria-selected={onClick ? Boolean(selected) : undefined}
+      onKeyDown={(event) => {
+        if (!onClick || event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        onClick();
+      }}
     >
       {children}
     </tr>

@@ -18,6 +18,7 @@ from app.db.migrate import IncompatibleSchema
 from app.db.session import reset_engine
 from app.observability import LOCAL_ORIGINS, RequestGuard, configure_logging, log_event
 from app.persistence import UnsafePersistence, state_durability
+from app.public_demo import PublicDemoGuard, discard, router as demo_router
 from app.routers import router as v1_router, run_legacy_investigation
 from app.datasets.router import router as dataset_router
 from app.entities.router import router as entity_router
@@ -56,9 +57,12 @@ async def lifespan(_app: FastAPI):
         foundry=settings.foundry_configured,
         live_integrations=settings.live_integrations_enabled,
         live_gold=settings.retailsur_live_enabled,
+        public_demo=settings.public_demo,
     )
     yield
     reset_engine()
+    if settings.public_demo:
+        discard(settings)
     log_event(logger, "shutdown")
 
 
@@ -76,6 +80,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS", "HEAD"],
     allow_headers=["*"],
 )
+app.add_middleware(PublicDemoGuard)
 app.add_middleware(RequestGuard)
 
 
@@ -120,6 +125,7 @@ app.include_router(agent_router)
 app.include_router(integration_router)
 app.include_router(governance_router)
 app.include_router(customization_router)
+app.include_router(demo_router)
 
 
 @app.get("/favicon.ico", include_in_schema=False)

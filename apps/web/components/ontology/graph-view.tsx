@@ -79,7 +79,7 @@ function layout(graph: OntologyGraph): { nodes: Node[]; edges: Edge[] } {
     return {
       id: item.id,
       type: "entity",
-      position: { x: 40 + col * 240, y: 40 + row * 110 },
+      position: { x: 40 + col * 340, y: 40 + row * 110 },
       data: { label: item.name, status: item.mapping_status, selected: false },
     };
   });

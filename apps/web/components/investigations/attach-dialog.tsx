@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api";
 import { workspaceHref } from "@/lib/modules";
 import { attachEvidence, createInvestigation, fetchInvestigations } from "@/lib/investigations";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import type { EvidenceAttachPayload, InvestigationSummary } from "@/lib/types";
 
 export function AttachToInvestigation({
@@ -82,10 +83,10 @@ export function AttachToInvestigation({
         Add to investigation
       </Button>
       {open ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" onKeyDown={(event) => event.key === "Escape" && setOpen(false)} aria-label="Add to investigation">
+        <Dialog label="Add to investigation" onClose={() => setOpen(false)}>
           <form
             onSubmit={(event) => void onAttach(event)}
-            className="w-full max-w-lg space-y-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 shadow-xl"
+            className="space-y-3 p-4"
           >
             <h2 className="text-lg font-semibold">Add to investigation</h2>
             <p className="text-sm text-[var(--muted)]">
@@ -160,7 +161,7 @@ export function AttachToInvestigation({
               ) : null}
             </div>
           </form>
-        </div>
+        </Dialog>
       ) : null}
     </div>
   );

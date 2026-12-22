@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 700" role="img" aria-labelledby="t d" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif"><title id="t">Cortex Aion architecture</title><desc id="d">A private instance: the owner signs in through a gateway to the web application and API, which reads Azure data sources, calls the Microsoft Foundry agent and keeps its own state in PostgreSQL. A separate public demonstration holds synthetic data only and has no connection to any of them.</desc>
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#a6a6a6"/></marker></defs><rect width="1160" height="700" rx="10" fill="#0b0b0b"/>
+<rect x="20" y="20" width="280" height="470" rx="8" fill="#141414" stroke="#343434"/>
+<text x="38" y="48" font-size="16" font-weight="600" fill="#ededed" text-anchor="start">Azure data platform</text>
+<text x="38" y="67" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Stores and computes</text>
+<rect x="38" y="86" width="244" height="76" rx="6" fill="#1d1d1d" stroke="#343434"/>
+<text x="52" y="109" font-size="14" font-weight="600" fill="#ededed" text-anchor="start">Databricks SQL, Unity Catalog</text>
+<text x="52" y="128" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Approved tables only</text>
+<text x="52" y="145" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Never starts a stopped warehouse</text>
+<rect x="38" y="182" width="244" height="76" rx="6" fill="#1d1d1d" stroke="#343434"/>
+<text x="52" y="205" font-size="14" font-weight="600" fill="#ededed" text-anchor="start">ADLS Gen2, Delta Gold</text>
+<text x="52" y="224" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">RetailSur daily totals</text>
+<text x="52" y="241" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Read with managed identity</text>
+<rect x="38" y="278" width="244" height="76" rx="6" fill="#1d1d1d" stroke="#343434"/>
+<text x="52" y="301" font-size="14" font-weight="600" fill="#ededed" text-anchor="start">Data Factory</text>
+<text x="52" y="320" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Pipeline runs, observed</text>
+<text x="52" y="337" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Never started from here</text>
+<rect x="370" y="20" width="420" height="470" rx="8" fill="#141414" stroke="#343434"/>
+<text x="388" y="48" font-size="16" font-weight="600" fill="#ededed" text-anchor="start">Cortex Aion</text>
+<text x="388" y="67" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Meaning, evidence and decisions</text>
+<rect x="388" y="80" width="384" height="60" rx="6" fill="#1d1d1d" stroke="#343434"/>
+<text x="402" y="103" font-size="14" font-weight="600" fill="#ededed" text-anchor="start">Web application</text>
+<text x="402" y="122" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Command Center, Analytics Studio, Investigations, Approvals</text>
+<rect x="388" y="158" width="384" height="60" rx="6" fill="#1d1d1d" stroke="#343434"/>
+<text x="402" y="181" font-size="14" font-weight="600" fill="#ededed" text-anchor="start">Access decisions</text>
+<text x="402" y="200" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Workspace, approved source, capability, limits</text>
+<rect x="388" y="236" width="384" height="60" rx="6" fill="#1d1d1d" stroke="#343434"/>
+<text x="402" y="259" font-size="14" font-weight="600" fill="#ededed" text-anchor="start">Business ontology and semantic metrics</text>
+<text x="402" y="278" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Published revisions, one calculation path, statistics</text>
+<rect x="388" y="314" width="384" height="60" rx="6" fill="#1d1d1d" stroke="#343434"/>
+<text x="402" y="337" font-size="14" font-weight="600" fill="#ededed" text-anchor="start">Investigations and reports</text>
+<text x="402" y="356" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Evidence stored as it was when captured</text>
+<rect x="388" y="392" width="384" height="76" rx="6" fill="#1d1d1d" stroke="#f84800"/>
+<text x="402" y="415" font-size="14" font-weight="600" fill="#ededed" text-anchor="start">Governance</text>
+<text x="402" y="434" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Proposals, policy checks, audit</text>
+<text x="402" y="451" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">A person approves; nothing runs in Azure</text>
+<path d="M580 140V157" fill="none" stroke="#a6a6a6" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M580 218V235" fill="none" stroke="#a6a6a6" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M580 296V313" fill="none" stroke="#a6a6a6" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M580 374V391" fill="none" stroke="#a6a6a6" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="860" y="20" width="280" height="226" rx="8" fill="#141414" stroke="#343434"/>
+<text x="878" y="48" font-size="16" font-weight="600" fill="#ededed" text-anchor="start">Microsoft Foundry</text>
+<text x="878" y="67" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Runs the Aion agent</text>
+<rect x="878" y="86" width="244" height="60" rx="6" fill="#1d1d1d" stroke="#343434"/>
+<text x="892" y="109" font-size="14" font-weight="600" fill="#ededed" text-anchor="start">Named agent</text>
+<text x="892" y="128" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Responses API, managed identity</text>
+<rect x="878" y="162" width="244" height="66" rx="6" fill="#1d1d1d" stroke="#343434"/>
+<text x="892" y="185" font-size="14" font-weight="600" fill="#ededed" text-anchor="start">Read-only tools</text>
+<text x="892" y="204" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Run by Cortex Aion, answers</text>
+<text x="892" y="221" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">cite evidence it can check</text>
+<rect x="860" y="266" width="280" height="224" rx="8" fill="#141414" stroke="#343434"/>
+<text x="878" y="294" font-size="16" font-weight="600" fill="#ededed" text-anchor="start">Application state</text>
+<text x="878" y="313" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Never enterprise data</text>
+<rect x="878" y="332" width="244" height="60" rx="6" fill="#1d1d1d" stroke="#343434"/>
+<text x="892" y="355" font-size="14" font-weight="600" fill="#ededed" text-anchor="start">PostgreSQL</text>
+<text x="892" y="374" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">SQLite for local development</text>
+<rect x="878" y="408" width="244" height="60" rx="6" fill="#1d1d1d" stroke="#343434"/>
+<text x="892" y="431" font-size="14" font-weight="600" fill="#ededed" text-anchor="start">Dataset files</text>
+<text x="892" y="450" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Mounted storage, backups</text>
+<path d="M300 210H368" fill="none" stroke="#a6a6a6" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="334" y="200" font-size="12" font-weight="400" fill="#a6a6a6" text-anchor="middle">reads</text>
+<path d="M792 130H858" fill="none" stroke="#a6a6a6" stroke-width="1.5" marker-end="url(#a)"/><path d="M860 196H794" fill="none" stroke="#a6a6a6" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="825" y="120" font-size="12" font-weight="400" fill="#a6a6a6" text-anchor="middle">context</text>
+<text x="825" y="186" font-size="12" font-weight="400" fill="#a6a6a6" text-anchor="middle">tool calls</text>
+<path d="M790 380H858" fill="none" stroke="#a6a6a6" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="20" y="520" font-size="13" font-weight="400" fill="#a6a6a6" text-anchor="start">Private instance: one owner, signed in through GitHub; the API has no public address.</text>
+<path d="M20 540H1140" stroke="#343434" stroke-dasharray="5 5"/>
+<rect x="20" y="560" width="1120" height="116" rx="8" fill="#141414" stroke="#343434"/>
+<text x="38" y="598" font-size="16" font-weight="600" fill="#ededed" text-anchor="start">Public demonstration</text>
+<text x="38" y="619" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Separate environment, same images,</text>
+<text x="38" y="636" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">no connection to anything above</text>
+<rect x="392" y="576" width="230" height="84" rx="6" fill="#1d1d1d" stroke="#343434"/>
+<text x="406" y="599" font-size="14" font-weight="600" fill="#ededed" text-anchor="start">Public gateway</text>
+<text x="406" y="618" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Listed paths only</text>
+<text x="406" y="635" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Refuses a private API</text>
+<rect x="646" y="576" width="230" height="84" rx="6" fill="#1d1d1d" stroke="#343434"/>
+<text x="660" y="599" font-size="14" font-weight="600" fill="#ededed" text-anchor="start">API, public profile</text>
+<text x="660" y="618" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Listed operations only</text>
+<text x="660" y="635" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">No identity, agent or data source</text>
+<rect x="900" y="576" width="222" height="84" rx="6" fill="#1d1d1d" stroke="#343434"/>
+<text x="914" y="599" font-size="14" font-weight="600" fill="#ededed" text-anchor="start">Disposable state</text>
+<text x="914" y="618" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">Invented hotel data</text>
+<text x="914" y="635" font-size="12.5" font-weight="400" fill="#a6a6a6" text-anchor="start">One private copy per visitor</text>
+<path d="M622 618H644" fill="none" stroke="#a6a6a6" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M876 618H898" fill="none" stroke="#a6a6a6" stroke-width="1.5" marker-end="url(#a)"/>
+</svg>

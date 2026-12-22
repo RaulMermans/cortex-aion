@@ -254,15 +254,11 @@ export function RecordInspector({
             <dd className="text-[var(--text)]">{detail.record.provenance.provider}</dd>
           </div>
         </dl>
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Aion Agent</p>
-          <p className="mt-2 text-xs text-[var(--muted)]">
-            Agent context is assembled server-side. Microsoft Foundry is not configured, so no conversation is available.
-          </p>
-        </div>
-        <Link href={workspaceHref(workspace.slug, "data/hub")} className="text-xs text-[var(--accent)] hover:underline">
-          Open Data Hub
-        </Link>
+        {workspace.modules.some((item) => item.id === "data.hub" && item.enabled) ? (
+          <Link href={workspaceHref(workspace.slug, "data/hub")} className="text-xs text-[var(--accent)] hover:underline">
+            Open Data Hub
+          </Link>
+        ) : null}
       </aside>
     </div>
   );

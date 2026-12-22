@@ -16,7 +16,7 @@ test("Horizon ontology graph, entity inspector and validation", async ({ page })
   await expect(page.getByRole("heading", { name: "Guest" })).toBeVisible();
   await expect(page.getByText("Guests")).toBeVisible();
   await expect(page.getByText("Identity confirmed")).toBeVisible();
-  await page.getByRole("button", { name: "Run ontology validation" }).click();
+  await page.getByRole("button", { name: "Validate ontology" }).click();
   await expect(page.getByText("valid", { exact: false }).first()).toBeVisible();
   await expect(page.getByText("Identity values are unique").first()).toBeVisible();
   await page.getByRole("button", { name: "Graph" }).click();
@@ -49,7 +49,7 @@ test("author entity, relationship, metric, publish and persist", async ({ page }
   await expect(page.getByRole("heading", { name: "Quality record count" })).toBeVisible();
   const [validated] = await Promise.all([
     page.waitForResponse((response) => response.url().endsWith("/ontology/validate") && response.request().method() === "POST"),
-    page.getByRole("button", { name: "Run ontology validation" }).click(),
+    page.getByRole("button", { name: "Validate ontology" }).click(),
   ]);
   expect(validated.ok()).toBeTruthy();
   const [published] = await Promise.all([
@@ -71,7 +71,7 @@ test("RetailSur ontology stays unverified and does not show Horizon guests", asy
   await expect(page.getByRole("button", { name: "Guest", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Customer", exact: true }).click();
   await expect(page.getByText("registered_not_connected")).toBeVisible();
-  await page.getByRole("button", { name: "Run ontology validation" }).click();
+  await page.getByRole("button", { name: "Validate ontology" }).click();
   await expect(page.getByText("cannot be record-validated").first()).toBeVisible();
   await page.screenshot({ path: evidencePath("ui-retailsur-ontology.png"), fullPage: true });
 });

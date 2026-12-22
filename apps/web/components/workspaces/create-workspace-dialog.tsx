@@ -7,6 +7,7 @@ import { slugify, TEMPLATE_PRESETS, workspaceHref } from "@/lib/modules";
 import type { ModuleDefinition, WorkspaceDetail, WorkspaceTemplate } from "@/lib/types";
 import { fetchTemplates } from "@/lib/customization";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { BRAND_ORANGE, WORKSPACE_ACCENT_OPTIONS } from "@/lib/brand";
 
 const ICONS = ["building", "store", "hotel", "briefcase", "layers", "spark"] as const;
@@ -105,17 +106,8 @@ export function CreateWorkspaceDialog({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Create workspace"
-      onClick={() => onOpenChange(false)}
-    >
-      <div
-        className="w-full max-w-xl rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xl"
-        onClick={(event) => event.stopPropagation()}
-      >
+    <Dialog label="Create workspace" onClose={() => onOpenChange(false)} className="max-w-xl">
+      <div className="p-5">
         <p className="text-[11px] tracking-wide text-[var(--muted)]">New workspace · step {step} of 4</p>
         <h2 className="mt-1 text-lg font-semibold">Create a business workspace</h2>
         {step === 1 ? (
@@ -222,6 +214,7 @@ export function CreateWorkspaceDialog({
                 </span>
                 <input
                   type="checkbox"
+                  aria-label={module.display_name}
                   checked={enabledSet.has(module.id) || module.always_available}
                   disabled={!module.configurable}
                   onChange={(event) => {
@@ -284,6 +277,6 @@ export function CreateWorkspaceDialog({
           )}
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

@@ -4,10 +4,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 import os
 from pathlib import Path
+import tempfile
 from typing import Optional
 from urllib.parse import parse_qs, urlsplit
 
-APP_VERSION = "0.9.0"
+APP_VERSION = "0.9.0-rc.1"
 ALLOWED_MODES = ("demo", "azure")
 ALLOWED_AUTH = ("cli", "managed_identity")
 # Anything not listed here is treated as deployed, so a typo or "staging" fails closed.
@@ -41,6 +42,31 @@ DEFAULT_MAX_STORAGE_BYTES = 512 * 1024 * 1024
 DEFAULT_AGENT_TURNS_PER_DAY = 200
 DEFAULT_EXPENSIVE_CONCURRENCY = 2
 DEFAULT_EXPENSIVE_PER_MINUTE = 30
+# The public demonstration must not hold anything that leads to private data, so their mere presence stops startup.
+PUBLIC_DEMO_FORBIDDEN = (
+    "CORTEX_DATABASE_URL",
+    "CORTEX_STORAGE_ACCOUNT",
+    "CORTEX_SILVER_PATH",
+    "CORTEX_QUARANTINE_PATH",
+    "CORTEX_RETAILSUR_STORAGE_ACCOUNT",
+    "CORTEX_DATABRICKS_HOST",
+    "CORTEX_DATABRICKS_HTTP_PATH",
+    "CORTEX_DATABRICKS_WAREHOUSE_ID",
+    "CORTEX_DATABRICKS_ALLOWED_CATALOGS",
+    "CORTEX_ADLS_ACCOUNT",
+    "CORTEX_ADLS_ALLOWED_CONTAINERS",
+    "CORTEX_ADF_SUBSCRIPTION_ID",
+    "CORTEX_ADF_RESOURCE_GROUP",
+    "CORTEX_ADF_FACTORY_NAME",
+    "FOUNDRY_PROJECT_ENDPOINT",
+    "FOUNDRY_AGENT_NAME",
+    # Azure identities: a managed identity assigned to the container appears as the last two.
+    "AZURE_CLIENT_ID",
+    "AZURE_CLIENT_SECRET",
+    "AZURE_FEDERATED_TOKEN_FILE",
+    "IDENTITY_ENDPOINT",
+    "MSI_ENDPOINT",
+)
 
 
 @dataclass(frozen=True)
@@ -96,6 +122,7 @@ class Settings:
     agent_max_turns_per_day: int = DEFAULT_AGENT_TURNS_PER_DAY
     expensive_concurrency: int = DEFAULT_EXPENSIVE_CONCURRENCY
     expensive_per_minute: int = DEFAULT_EXPENSIVE_PER_MINUTE
+    public_demo: bool = False
 
     @property
     def deployed(self) -> bool:
@@ -119,6 +146,10 @@ class Settings:
             and endpoint.path.startswith("/api/projects/")
             and len(endpoint.path.rstrip("/").split("/")) == 4
         )
+
+    @property
+    def agent_status(self) -> str:
+        return "configured" if self.foundry_configured else "not_configured"
 
     @property
     def azure_configured(self) -> bool:
@@ -188,6 +219,9 @@ def load_settings() -> Settings:
     if auth not in ALLOWED_AUTH:
         raise ValueError("Unsupported authentication mode")
     seed_raw = os.getenv("CORTEX_SEED_ON_STARTUP", "1").strip().lower()
+    public_demo = _strict_flag("CORTEX_PUBLIC_DEMO")
+    # Always a throwaway folder of this process, whatever other storage is configured.
+    demo_root = Path(tempfile.gettempdir()) / f"cortex-public-demo-{os.getpid()}"
     settings = Settings(
         mode=mode,
         environment=os.getenv("CORTEX_ENV", "local").strip().lower() or "local",
@@ -196,11 +230,11 @@ def load_settings() -> Settings:
         silver_path=os.getenv("CORTEX_SILVER_PATH") or None,
         quarantine_path=os.getenv("CORTEX_QUARANTINE_PATH") or None,
         log_level=os.getenv("LOG_LEVEL", "INFO"),
-        database_url=resolve_database_url(),
-        data_storage_path=resolve_data_storage_path(),
-        local_identity_id=os.getenv("CORTEX_LOCAL_IDENTITY_ID", DEFAULT_IDENTITY_ID),
-        local_identity_name=os.getenv("CORTEX_LOCAL_IDENTITY_NAME", DEFAULT_IDENTITY_NAME),
-        seed_on_startup=seed_raw not in {"0", "false", "no"},
+        database_url=f"sqlite:///{demo_root / 'pristine.sqlite'}" if public_demo else resolve_database_url(),
+        data_storage_path=demo_root / "dataset-files" if public_demo else resolve_data_storage_path(),
+        local_identity_id="demo-visitor" if public_demo else os.getenv("CORTEX_LOCAL_IDENTITY_ID", DEFAULT_IDENTITY_ID),
+        local_identity_name="Demo visitor" if public_demo else os.getenv("CORTEX_LOCAL_IDENTITY_NAME", DEFAULT_IDENTITY_NAME),
+        seed_on_startup=public_demo or seed_raw not in {"0", "false", "no"},
         max_upload_bytes=_int_env("CORTEX_MAX_UPLOAD_BYTES", DEFAULT_MAX_UPLOAD_BYTES, 100 * 1024 * 1024),
         max_tabular_rows=_int_env("CORTEX_MAX_TABULAR_ROWS", DEFAULT_MAX_TABULAR_ROWS, 1_000_000),
         max_columns=_int_env("CORTEX_MAX_COLUMNS", DEFAULT_MAX_COLUMNS, 1_000),
@@ -239,6 +273,7 @@ def load_settings() -> Settings:
         agent_max_turns_per_day=_int_env("CORTEX_AGENT_MAX_TURNS_PER_DAY", DEFAULT_AGENT_TURNS_PER_DAY, 5_000),
         expensive_concurrency=_int_env("CORTEX_EXPENSIVE_CONCURRENCY", DEFAULT_EXPENSIVE_CONCURRENCY, 16),
         expensive_per_minute=_int_env("CORTEX_EXPENSIVE_PER_MINUTE", DEFAULT_EXPENSIVE_PER_MINUTE, 600),
+        public_demo=public_demo,
     )
     validate_settings(settings)
     return settings
@@ -253,6 +288,25 @@ def validate_settings(settings: Settings) -> None:
         or settings.live_integrations_enabled
         or settings.retailsur_live_enabled
     )
+    if settings.public_demo:
+        enabled = [
+            name
+            for name, on in (
+                ("CORTEX_FOUNDRY_ENABLED", settings.foundry_enabled),
+                ("CORTEX_FOUNDRY_TOOLS_ENABLED", settings.foundry_tools_enabled),
+                ("CORTEX_LIVE_INTEGRATIONS", settings.live_integrations_enabled),
+                ("CORTEX_DATABRICKS_ALLOW_COMPUTE", settings.databricks_allow_compute),
+                ("CORTEX_RETAILSUR_LIVE_ENABLED", settings.retailsur_live_enabled),
+                ("CORTEX_AGENT_HARNESS", settings.agent_harness_enabled),
+                ("CORTEX_REQUIRE_DURABLE_STATE", settings.require_durable_state),
+            )
+            if on
+        ]
+        if settings.mode != "demo":
+            enabled.append("CORTEX_MODE=azure")
+        enabled += [name for name in PUBLIC_DEMO_FORBIDDEN if os.getenv(name)]
+        if enabled:
+            problems.append("CORTEX_PUBLIC_DEMO cannot be combined with " + ", ".join(enabled))
     if settings.deployed:
         if settings.agent_harness_enabled:
             problems.append("CORTEX_AGENT_HARNESS cannot be enabled outside local development")
@@ -286,6 +340,13 @@ def validate_settings(settings: Settings) -> None:
 
 def _flag(name: str) -> bool:
     return os.getenv(name, "").strip().lower() in {"1", "true", "yes"}
+
+
+def _strict_flag(name: str) -> bool:
+    value = os.getenv(name, "").strip().lower()
+    if value not in {"", "0", "false", "no", "1", "true", "yes"}:
+        raise ValueError(f"{name} must be 1 or 0")
+    return _flag(name)
 
 
 def _toolset_env() -> str:

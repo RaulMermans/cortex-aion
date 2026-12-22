@@ -46,7 +46,7 @@ export function OverviewBoard() {
 }
 
 function CommandCenter() {
-  const { state, generation, reload } = useWorkspaceContext();
+  const { state, generation, reload, demo } = useWorkspaceContext();
   const params = useSearchParams();
   const router = useRouter();
   const period = PERIODS.some(([id]) => id === params.get("period")) ? (params.get("period") as PeriodPreset) : "28d";
@@ -85,7 +85,7 @@ function CommandCenter() {
   if (state.kind === "error") {
     return (
       <Alert>
-        {state.message} {state.status === 0 ? "Start the API on port 8000." : null}
+        {state.message}
       </Alert>
     );
   }
@@ -211,9 +211,11 @@ function CommandCenter() {
           {!shown.widgets.length ? (
             <p className="text-sm text-[var(--muted)]">
               This view has no widgets.{" "}
-              <Link href={workspaceHref(workspace.slug, "settings")} className="text-[var(--accent)] hover:underline">
-                Configure it in Settings
-              </Link>
+              {demo ? null : (
+                <Link href={workspaceHref(workspace.slug, "settings")} className="text-[var(--accent)] hover:underline">
+                  Configure it in Settings
+                </Link>
+              )}
             </p>
           ) : null}
         </div>

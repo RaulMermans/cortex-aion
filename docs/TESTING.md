@@ -30,6 +30,7 @@ Prefer a small, meaningful suite over repetitive tests. Cover critical behaviour
 | Durability journey | `scripts/durability_journey.sh` | Local containers with PostgreSQL: recreation, backup, database outage |
 | Frontend static | `apps/web` npm scripts | lint, typecheck, production build |
 | Smoke / e2e | `apps/web/e2e` | Workspaces, Data Hub, Connections, Ontology, Intelligence, Entity Explorer, Data Operations, Investigations, Aion, Governance, Customization, design-token journeys |
+| Public demonstration | `tests/test_public_demo.py`, `apps/web/e2e-demo`, `scripts/verify_public_demo.sh` | Refused operations, separate visitors, profile mixing, visitor journey, container check |
 
 Tests use isolated temporary SQLite files. Migration and restore also run on PostgreSQL when `CORTEX_TEST_POSTGRES_URL` is set, as in CI. CI verifies Alembic upgrade/downgrade/upgrade.
 

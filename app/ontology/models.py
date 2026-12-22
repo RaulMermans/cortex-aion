@@ -44,6 +44,6 @@ SEMANTIC_TO_PHYSICAL: dict[str, frozenset[str]] = {
 }
 
 CONSUMPTION_NOTE = (
-    "Future analytics and Microsoft Foundry tools must consume a selected published revision, "
+    "Analytics and Aion use a published revision, "
     "not the mutable working draft."
 )

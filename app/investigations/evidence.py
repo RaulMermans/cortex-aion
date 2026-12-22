@@ -24,8 +24,8 @@ from app.investigations.errors import EvidenceResolutionError
 from app.investigations.schemas import EvidenceAttachRequest
 from app.operations.service import PIPELINE_RUN, ops_provenance
 
-MAX_SNAPSHOT_CHARS = 12_000
-MAX_SERIES = 40
+MAX_SNAPSHOT_CHARS = 32_000
+MAX_SERIES = 100
 MAX_COLUMNS = 24
 MAX_PROPERTIES = 8
 
@@ -65,10 +65,11 @@ def mark_truncated(payload: dict[str, Any], *, original_count: int, capture_limi
     )
 
 
-def bound_list(items: list[Any], limit: int) -> tuple[list[Any], bool]:
+def bound_list(items: list[Any], limit: int, *, latest: bool = False) -> tuple[list[Any], bool]:
+    """Ranked lists keep their beginning; a series over time keeps its most recent points."""
     if len(items) <= limit:
         return items, False
-    return items[:limit], True
+    return items[-limit:] if latest else items[:limit], True
 
 
 def bound_snapshot(payload: dict[str, Any]) -> dict[str, Any]:
@@ -200,7 +201,7 @@ class EvidenceResolver:
             raise EvidenceResolutionError("Analytical evidence requires a query the server can execute.")
         result = self.intelligence.query(workspace_id, query)
         series_payload, series_truncated = bound_list(
-            [point.model_dump(mode="json") for point in result.series], MAX_SERIES
+            [point.model_dump(mode="json") for point in result.series], MAX_SERIES, latest=bool(query.time_granularity)
         )
         kind = payload.kind
         if result.series and query.time_granularity:
@@ -240,7 +241,7 @@ class EvidenceResolver:
                         "truncated_field": "series",
                         "sample_vs_complete": "sampled",
                         "truncation_explanation": (
-                            f"Series captured up to {MAX_SERIES} points of {len(result.series)}. "
+                            f"{MAX_SERIES} of {len(result.series)} points were captured, the most recent ones for a series over time. "
                             "This sample is not the complete analytical result."
                         ),
                     }
@@ -276,7 +277,7 @@ class EvidenceResolver:
         metric_id = view.metric_id
         result = self.intelligence.query(workspace_id, query)
         series_payload, series_truncated = bound_list(
-            [point.model_dump(mode="json") for point in result.series], MAX_SERIES
+            [point.model_dump(mode="json") for point in result.series], MAX_SERIES, latest=bool(query.time_granularity)
         )
         snapshot: dict[str, Any] = {
             "view_id": view_id,

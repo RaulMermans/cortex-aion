@@ -12,6 +12,8 @@ import { WorkspaceSwitcher } from "@/components/shell/workspace-switcher";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { useAgentScreen } from "@/lib/agent-screen";
 import { AgentPanel } from "@/components/agent/agent-panel";
+import { DemoAion } from "@/components/demo/demo-aion";
+import { DemoBar } from "@/components/demo/demo-bar";
 import { ProductMark, ProductWordmark } from "@/components/shell/product-mark";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +22,7 @@ import type { WorkspaceModuleState } from "@/lib/types";
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
-  const { state, status } = useWorkspaceContext();
+  const { state, status, demo } = useWorkspaceContext();
   const [collapsed, setCollapsed] = useState(false);
   const [desktop, setDesktop] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -47,7 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const workspace = state.kind === "ready" ? state.workspace : null;
   const density = workspace?.user_preferences.density ?? "comfortable";
   const groups = useMemo(() => {
-    const items = workspace?.modules.filter((item) => item.enabled) ?? [];
+    const items = workspace?.modules.filter((item) => item.enabled && !(demo && item.id === "settings")) ?? [];
     const order = ["workspace", "data", "agentic"] as const;
     return order
       .map((id) => ({
@@ -56,7 +58,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         items: items.filter((item) => item.navigation_group === id),
       }))
       .filter((group) => group.items.length > 0);
-  }, [workspace]);
+  }, [workspace, demo]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -88,7 +90,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div
-      className="flex min-h-screen overflow-x-hidden bg-[var(--bg)] text-[var(--text)]"
+      className="flex min-h-screen overflow-x-clip bg-[var(--bg)] text-[var(--text)]"
       style={{ ["--workspace-accent" as string]: workspace?.accent_color ?? "var(--accent)" }}
       data-density={density}
     >
@@ -101,11 +103,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         />
       ) : null}
       <aside
+        aria-label="Navigation"
         className={cn(
           "sticky top-0 z-40 flex h-screen shrink-0 flex-col border-r border-[var(--border)] bg-[var(--surface)]",
           railCollapsed ? "w-[3.25rem]" : "w-56",
           "max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:w-56",
-          !sidebarOpen && "max-md:-translate-x-full",
+          !sidebarOpen && "max-md:invisible max-md:-translate-x-full",
         )}
       >
         <div className="flex h-[var(--header-h)] items-center gap-2 border-b border-[var(--border)] px-2.5">
@@ -196,10 +199,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </span>
             ))}
           </nav>
-          <Badge tone="muted">{status?.environment ?? "local"}</Badge>
+          {demo ? null : <Badge tone="muted">{status?.environment ?? "local"}</Badge>}
           <Button variant="ghost" onClick={() => setCommandOpen(true)} aria-label="Open command palette">
             <Command className="size-4" />
-            <span className="hidden text-xs text-[var(--muted)] lg:inline">⌘K</span>
+            <span className="hidden text-xs text-[var(--muted)] lg:inline" aria-hidden>⌘K</span>
           </Button>
           <Button
             variant="ghost"
@@ -218,10 +221,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <PanelRight className="size-4" />
           </Button>
         </header>
+        {demo ? <DemoBar /> : null}
         <div className="flex min-h-0 flex-1">
           <main
             className={cn(
-              "min-w-0 flex-1 overflow-auto px-4 py-4 md:px-6",
+              "@container/main min-w-0 flex-1 overflow-auto px-4 py-4 md:px-6",
               density === "compact" && "py-3 md:px-4",
             )}
           >
@@ -253,7 +257,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 }}
               />
               <div className="min-h-0 flex-1 overflow-hidden p-3">
-                <AgentPanel />
+                {demo ? <DemoAion /> : <AgentPanel />}
               </div>
             </aside>
           ) : null}

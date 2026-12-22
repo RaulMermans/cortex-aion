@@ -293,6 +293,8 @@ export type PreferencesResponse = {
 };
 
 export type BootstrapResponse = {
+  /** The public demonstration profile. It only shapes the interface; the API enforces what is allowed. */
+  public_demo?: boolean;
   identity_id: string;
   identity_name: string;
   preferred_workspace_id: string | null;

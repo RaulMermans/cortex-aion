@@ -65,7 +65,16 @@ jobs:
     permissions:
       contents: read
       packages: write
+      actions: read
     steps:
+      - name: Require successful CI for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          count="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" -f head_sha="$RELEASE_SHA" -f event=push -f branch=main -f status=success --jq .total_count)"
+          [[ "$count" -gt 0 ]] || { echo "No successful main CI for release."; exit 1; }
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}

@@ -10,6 +10,8 @@ For the operator. The software side is implemented and tested locally. **None of
 | Uploaded dataset files | `data/dataset-files/` | Mounted Azure Files share |
 | Enterprise data | never stored | never stored |
 
+The public demonstration is outside this runbook: it has no lasting state and must not receive a database or a mount.
+
 ## Before merging Sprint 12A
 
 Merging deploys automatically, and the new release refuses to start with contradictory settings. Check the API container app first:

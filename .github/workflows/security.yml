@@ -1,8 +1,9 @@
-# Separate from ci on purpose: a newly published advisory must not block an urgent deployment.
+# Called by ci, so nothing is published or deployed while it fails. The weekly run finds new advisories between releases.
+# An advisory that does not apply is excepted by name in a reviewed change here, never by skipping the check.
 name: security
 
 on:
-  pull_request:
+  workflow_call:
   schedule:
     - cron: "17 6 * * 1"
   workflow_dispatch:
