@@ -1,6 +1,7 @@
 """Compose dashboard, onboarding, saved views and integration hub from existing services."""
 from __future__ import annotations
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
@@ -17,6 +18,7 @@ from app.customization.schemas import (
     SavedViewsResponse,
 )
 from app.datasets.service import DatasetService
+from app.db.models import AgentTurnRecord
 from app.entities.service import EntityService
 from app.governance.service import GovernanceService
 from app.integrations.service import IntegrationService
@@ -275,6 +277,8 @@ class CustomizationService:
             provider_bindings = [item for item in bindings if item.provider_type == provider]
             provider_connections = [item for item in connections if item.provider_type == provider]
             status, verified, last_verified = _provider_status(provider_bindings, provider_connections)
+            if provider == "foundry" and provider_bindings:
+                status, verified, last_verified = self._foundry_status(workspace_id, status, verified, last_verified)
             setup = list(catalog["setup"])
             if not provider_bindings:
                 setup.append("No operator binding is registered for this provider.")
@@ -312,6 +316,18 @@ class CustomizationService:
                 "Future providers are documented; they are not loaded dynamically.",
             ],
         )
+
+    def _foundry_status(self, workspace_id: str, status: str, verified: str, last_verified: str | None) -> tuple[str, str, str | None]:
+        """A connection check never calls the agent, so only a real turn shows that Foundry works."""
+        last = self.session.scalar(
+            select(AgentTurnRecord)
+            .where(AgentTurnRecord.workspace_id == workspace_id, AgentTurnRecord.provider_mode == "foundry")
+            .order_by(AgentTurnRecord.started_at.desc())
+            .limit(1)
+        )
+        if status == "disabled" or last is None or last.status != "completed":
+            return status, verified, last_verified
+        return "connected_verified", "operational", last.started_at.isoformat()
 
 
 def _provider_status(bindings, connections) -> tuple[str, str, str | None]:

@@ -101,6 +101,14 @@ def test_gold_flows_from_source_to_investigation(gold, monkeypatch):
         days = revenue["compatible_date_properties"][0]["id"]
         months = query(client, RETAIL, revenue, date_property_id=days, time_granularity="month")["series"]
         assert [(item["key"], item["value"]) for item in months] == [("2026-01", "150.50"), ("2026-02", "25.25")]
+        assert any("2026-02-02" in item for item in result["warnings"])
+        for preset in ("executive", "finance", "operations", "analyst"):
+            ok(client.patch(f"{RETAIL}/preferences", json={"dashboard": {"preset": preset, "widgets": []}}))
+            board = ok(client.get(f"{RETAIL}/dashboard?period=28d&compare=previous_period"))
+            assert all("could not be calculated" not in (item["message"] or "") for item in board["widgets"]), preset
+        placeholder = metric(client, RETAIL, "recorded-net-revenue")
+        refused = tool(client, RETAIL, "query_metric", metric_id=placeholder["id"])
+        assert refused["data"]["value"] is None and any(revenue["id"] in item for item in refused["limitations"])
         rows = metric(client, RETAIL, "live-summary-rows")
         assert "not transactions" in rows["description"] and query(client, RETAIL, rows)["value"] == "3"
 

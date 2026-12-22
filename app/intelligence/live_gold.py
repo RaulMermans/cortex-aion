@@ -131,6 +131,7 @@ def _coverage(records: list[dict[str, Any]], has_completeness: bool) -> dict[str
     if has_completeness:
         incomplete = {row["fecha"] for row in records if row[COVERAGE] is None or row[COVERAGE] < 100}
         coverage["incomplete_days"] = len(incomplete - {None})
+        coverage["incomplete_dates"] = [item.isoformat() for item in sorted(incomplete - {None})]
     return coverage
 
 

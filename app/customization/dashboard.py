@@ -274,10 +274,11 @@ class DashboardBuilder:
         if not overview.pipelines:
             return "empty", "No pipelines are registered.", None, {}
         runs = overview.latest_outcomes[:5]
-        return "ok", None, runs[0].provenance if runs else None, {
+        return "ok", None, runs[0].provenance.provenance if runs else None, {
             "pipelines": overview.pipelines,
             "runs": [
-                {"name": item.pipeline_name, "status": item.status, "completed_at": item.completed_at, "provenance": item.provenance} for item in runs
+                {"name": item.pipeline_name, "status": item.status, "completed_at": item.completed_at, "provenance": item.provenance.provenance}
+                for item in runs
             ],
         }
 

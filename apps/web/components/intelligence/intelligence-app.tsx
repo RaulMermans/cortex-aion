@@ -504,7 +504,7 @@ function Toolbar({
 
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-2 items-end gap-2 md:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] items-end gap-2">
         <SelectField label="Period" value={setup.period ?? ""} disabled={!dates.length} onChange={(event) => {
           const period = event.target.value as StudioState["period"];
           change({ period, dateProperty: setup.dateProperty ?? dates[0]?.id ?? null, ...(period === "custom" ? {} : { from: null, to: null }) });
@@ -557,7 +557,7 @@ function Toolbar({
             <option key={item} value={item}>{CHART_NAME[item]}</option>
           ))}
         </SelectField>
-        <div className="flex gap-2">
+        <div className={cn("flex gap-2", manual && "col-span-2")}>
           <Button className="h-8 flex-1 whitespace-nowrap" aria-expanded={open} onClick={() => setOpen(!open)}>
             Filters{setup.filters.length ? ` (${setup.filters.length})` : ""}
           </Button>

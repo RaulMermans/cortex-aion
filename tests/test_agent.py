@@ -359,7 +359,7 @@ def test_foundry_tools_authorized_context_and_citations(monkeypatch):
         cite = result["cite_as"][0]
         return __import__("app.providers.agent", fromlist=["AgentTurnOutcome"]).AgentTurnOutcome(
             status="completed",
-            assistant_content=f"Bookings total {result['data']['value']} [cite:{cite}] [cite:invented]",
+            assistant_content=f"Bookings total {result['data']['value']} [cite:{cite}, invented]",
             events=[{"event_type": "function_requested", "status": "ok", "tool_name": "query_metric", "metadata": {}}],
             external_conversation_ref="conv_tools",
         )
@@ -383,6 +383,8 @@ def test_foundry_tools_authorized_context_and_citations(monkeypatch):
         assert turn["evidence_references"]
         detail = client.get(f"/api/v1/workspaces/{horizon['id']}/agent/conversations/{conversation['id']}").json()
         assistant = detail["messages"][-1]
+        hub = client.get(f"/api/v1/workspaces/{horizon['id']}/integrations/hub").json()["providers"]
+        assert next(item for item in hub if item["provider_type"] == "foundry")["verified_connectivity"] == "operational"
         assert "invented" not in assistant["content"]
         assert assistant["citations"]
         assert all(item["verified"] for item in assistant["citations"])

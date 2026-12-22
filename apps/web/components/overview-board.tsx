@@ -253,6 +253,7 @@ function Performance({ widgets, slug, compare, studio, note }: { widgets: Dashbo
   const choose = (widget: string) => (point: PointRef) =>
     setSelected((current) => (current?.widget === widget && current.point.key === point.key ? null : { widget, point }));
   const chosen = widgets.find((item) => item.id === selected?.widget);
+  const limits = [...new Set(widgets.flatMap((item) => (item.status === "ok" && item.provenance === "live" ? (item.payload as unknown as MetricPayload).warnings ?? [] : [])))];
   const strip = (id: string) => (chosen?.id === id && selected ? <SelectedPoint widget={chosen} point={selected.point} compare={compare} onClear={() => setSelected(null)} /> : null);
 
   return (
@@ -266,6 +267,16 @@ function Performance({ widgets, slug, compare, studio, note }: { widgets: Dashbo
           </ul>
           {note ? <p className="mt-2 text-xs text-[var(--muted)]">{note}</p> : null}
         </Section>
+      ) : null}
+      {limits.length ? (
+        <ul className="space-y-1 text-sm" aria-label="Limits of this data">
+          {limits.map((item) => (
+            <li key={item} className="flex items-start gap-2">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-[var(--warn)]" aria-hidden />
+              {item}
+            </li>
+          ))}
+        </ul>
       ) : null}
       {trends.length || rest.length ? (
         <Section title="What has changed">

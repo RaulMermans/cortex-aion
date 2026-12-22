@@ -6,7 +6,8 @@ from typing import Iterable
 
 from app.agent.schemas import EvidenceReference, MessageCitation
 
-CITE_PATTERN = re.compile(r"\[cite:([A-Za-z0-9_-]{4,80})\]")
+# Models also put several ids in one marker: [cite:ev_a, ev_b].
+CITE_PATTERN = re.compile(r"\[cite:\s*([A-Za-z0-9_-]{4,80}(?:\s*,\s*(?:cite:)?\s*[A-Za-z0-9_-]{4,80})*)\s*\]")
 
 
 def assign_evidence_ids(references: list[EvidenceReference], execution_id: str) -> list[EvidenceReference]:
@@ -24,8 +25,10 @@ def parse_and_validate_citations(
     by_id = {item.id: item for item in retrieved if item.id}
     citations: list[MessageCitation] = []
     seen: set[str] = set()
-    for match in CITE_PATTERN.finditer(content or ""):
-        evidence_id = match.group(1)
+    cited = [
+        part.strip().removeprefix("cite:").strip() for match in CITE_PATTERN.finditer(content or "") for part in match.group(1).split(",")
+    ]
+    for evidence_id in cited:
         if evidence_id in seen:
             continue
         seen.add(evidence_id)

@@ -70,8 +70,10 @@ class ContextAssembler:
             {"id": item.get("id"), "slug": item.get("slug"), "name": item.get("name")}
             for item in (context.entities or [])[:CONTEXT_ITEM_LIMIT]
         ]
+        # Without this the agent cannot tell a placeholder from a live metric with a similar name.
+        executable = {item.id for item in self.service.intelligence.list_metrics(workspace_id, revision_id) if item.executable}
         metrics = [
-            {"id": item.get("id"), "slug": item.get("slug"), "name": item.get("name")}
+            {"id": item.get("id"), "slug": item.get("slug"), "name": item.get("name"), "can_be_calculated": item.get("id") in executable}
             for item in (context.metrics or [])[:CONTEXT_ITEM_LIMIT]
         ]
         relationships = [
