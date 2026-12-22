@@ -4,6 +4,7 @@ import type {
   AnalyticalResult,
   AnalyticalView,
   DrilldownResponse,
+  ExecutionMode,
   OverviewResponse,
   PublishedMetric,
 } from "@/lib/types";
@@ -108,4 +109,42 @@ export function statusTone(status: string): "accent" | "warn" | "neutral" | "mut
   if (status === "empty" || status === "undefined") return "neutral";
   if (status === "incomplete_definition" || status === "unpublished") return "muted";
   return "warn";
+}
+
+const MODE_LABEL: Record<ExecutionMode, string> = {
+  live: "Live",
+  historical: "Historical",
+  synthetic: "Synthetic",
+  uploaded: "Uploaded file",
+  definition_only: "Definition only",
+  unavailable: "Unavailable",
+  blocked: "Blocked",
+};
+
+export function modeLabel(mode: string): string {
+  return MODE_LABEL[mode as ExecutionMode] ?? mode.replaceAll("_", " ");
+}
+
+export function modeTone(mode: ExecutionMode): "accent" | "warn" | "neutral" | "muted" {
+  if (mode === "live") return "accent";
+  if (mode === "unavailable" || mode === "blocked") return "warn";
+  return mode === "definition_only" ? "muted" : "neutral";
+}
+
+/** One line that says where a connected value came from. Empty for local datasets. */
+export function sourceLine(result: AnalyticalResult): string {
+  const source = result.provenance;
+  if (!source?.source_resource) return "";
+  return [
+    source.source_resource,
+    source.source_version ? `version ${source.source_version}` : null,
+    source.data_from && source.data_through ? `data from ${source.data_from} to ${source.data_through}` : null,
+    source.observed_at ? `read ${formatTime(source.observed_at)}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+export function formatTime(value: string): string {
+  return `${value.replace("T", " ").slice(0, 16)} UTC`;
 }

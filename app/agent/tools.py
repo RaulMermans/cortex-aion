@@ -141,14 +141,6 @@ TOOL_CATALOG: tuple[ToolDefinition, ...] = (
 
 _BY_NAME = {item.name: item for item in TOOL_CATALOG}
 MAX_TOOL_ITEMS = 24
-UNAVAILABLE_METRIC_STATUSES = {
-    "provider_unavailable",
-    "missing_dataset",
-    "unpublished",
-    "incomplete_definition",
-    "unverified_mapping",
-    "invalid_metric",
-}
 
 
 def catalog() -> list[ToolDefinition]:
@@ -249,7 +241,7 @@ class ToolDispatcher:
 
     def _tool_get_workspace_overview(self, workspace_id: str, _arguments: dict[str, Any]) -> ToolResult:
         detail = self.service.workspaces.get(workspace_id)
-        overview = self.service.intelligence.overview(workspace_id)
+        overview = self.service.intelligence.overview(workspace_id, for_agent=True)
         kpis = [
             {
                 "metric_id": item.metric_id,
@@ -257,13 +249,28 @@ class ToolDispatcher:
                 "status": item.status,
                 "value": item.value,
                 "unit": item.unit,
+                "execution_mode": item.execution_mode,
+                **({"source_version": item.provenance.source_version} if item.provenance.source_version else {}),
+                **({"message": item.message} if item.message else {}),
             }
             for item in overview.kpis[:8]
+        ]
+        connections = [
+            {
+                "name": item.name,
+                "provider": item.provider_type,
+                "synthetic": item.labelled_synthetic,
+                "agent_access": item.agent_access,
+                "capabilities": {entry.capability: entry.state for entry in item.readiness},
+            }
+            for item in self.service.integrations.list_connections(workspace_id)[:8]
         ]
         live = {}
         from app.workspaces.models import RETAILSUR_ID
         if (
+            # Once Gold metrics are published they are among the KPIs, so the raw block would only repeat the read.
             detail.id == RETAILSUR_ID and detail.role == "owner"
+            and self.service.intelligence.live_gold_state(workspace_id) != "published"
             and detail.status != "archived"
             and self.service.intelligence.settings.retailsur_live_enabled
         ):
@@ -279,6 +286,7 @@ class ToolDispatcher:
                 "agent_provider": detail.agent_provider.kind,
                 "ontology_status": overview.ontology_status,
                 "kpis": kpis,
+                "connections": connections,
                 "readiness": overview.readiness,
             },
             evidence=[
@@ -351,7 +359,10 @@ class ToolDispatcher:
                 "name": item.name,
                 "slug": item.slug,
                 "status": item.status,
+                "execution_mode": item.execution_mode,
+                "unit": item.unit,
                 "definition_status": item.definition_status,
+                "group_by": {prop.slug: prop.id for prop in item.compatible_dimensions[:4]},
                 "ontology_revision_id": item.ontology_revision_id,
                 "availability_reason": item.availability_reason,
             }
@@ -385,7 +396,10 @@ class ToolDispatcher:
             {
                 "metric_id": result.metric_id,
                 "metric_name": result.metric_name,
+                "description": result.description,
                 "status": result.status,
+                "execution_mode": result.execution_mode,
+                "reason_code": result.reason_code,
                 "value": result.value,
                 "unit": result.unit,
                 "currency": result.currency,
@@ -393,6 +407,13 @@ class ToolDispatcher:
                 "ontology_revision_id": result.ontology_revision_id,
                 "dataset_version_id": result.dataset_version_id,
                 "matching_row_count": result.matching_row_count,
+                "source": {
+                    "resource": result.provenance.source_resource,
+                    "version": result.provenance.source_version,
+                    "observed_at": result.provenance.observed_at.isoformat() if result.provenance.observed_at else None,
+                    "data_from": result.provenance.data_from,
+                    "data_through": result.provenance.data_through,
+                },
             },
             evidence=[
                 EvidenceReference(
@@ -401,13 +422,14 @@ class ToolDispatcher:
                     title=result.metric_name,
                     ontology_revision_id=result.ontology_revision_id,
                     dataset_version_id=result.dataset_version_id,
+                    source_reference=result.evidence_reference,
                     provenance=result.provenance.provenance_kind,
                 )
             ],
             provenance=result.provenance.provenance_kind,
-            limitations=list(result.warnings),
-            truncated=truncated,
-            status="unavailable" if result.status in UNAVAILABLE_METRIC_STATUSES else "ok",
+            limitations=[*result.warnings, *([result.message] if result.message else [])],
+            truncated=truncated or result.truncated,
+            status="unavailable" if result.execution_mode in {"unavailable", "blocked", "definition_only"} else "ok",
         )
 
     def _tool_search_entities(self, workspace_id: str, arguments: dict[str, Any]) -> ToolResult:
@@ -587,7 +609,7 @@ class ToolDispatcher:
         )
 
     def _tool_get_data_operations_overview(self, workspace_id: str, _arguments: dict[str, Any]) -> ToolResult:
-        overview = self.service.operations.overview(workspace_id)
+        overview = self.service.operations.overview(workspace_id, for_agent=True)
         return self._ok(
             "get_data_operations_overview",
             overview.model_dump(mode="json"),

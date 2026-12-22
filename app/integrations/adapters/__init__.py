@@ -1,5 +1,6 @@
 from app.integrations.adapters.azure import AdlsGen2Adapter, DatabricksSqlAdapter, DataFactoryAdapter, FoundryRuntimeAdapter, UnityCatalogAdapter
 from app.integrations.adapters.base import AdapterContext, AdapterResult, IntegrationAdapter
+from app.integrations.adapters.gold import RetailSurGoldAdapter
 from app.integrations.adapters.local import LocalFilesAdapter
 from app.integrations.adapters.synthetic import SyntheticCatalogAdapter
 
@@ -10,6 +11,7 @@ ADAPTERS = {
     "unity_catalog": UnityCatalogAdapter(),
     "adls_gen2": AdlsGen2Adapter(),
     "azure_data_factory": DataFactoryAdapter(),
+    "delta_gold": RetailSurGoldAdapter(),
     "foundry": FoundryRuntimeAdapter(),
 }
 

@@ -246,6 +246,7 @@ class QualityOverview(BaseModel):
     rules: list[QualityRuleResult] = Field(default_factory=list)
     quarantine: list[QuarantineEvidence] = Field(default_factory=list)
     schema_changes: list[dict[str, Any]] = Field(default_factory=list)
+    connected_sources: list[ConnectedSourceQuality] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)
 
 
@@ -306,6 +307,48 @@ class ProviderHealthItem(BaseModel):
     notes: str
 
 
+class ObservedRun(BaseModel):
+    """One pipeline run as its provider reported it. Kept apart from historical run evidence."""
+
+    observation_id: str
+    connection_id: str
+    pipeline_name: str
+    run_id: str
+    status: RunStatus
+    started_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+    duration_ms: Optional[int] = None
+    error: Optional[str] = None
+    observed_at: datetime
+    provenance: EvidenceProvenance
+
+
+class ObservedSource(BaseModel):
+    connection_id: str
+    name: str
+    provenance: EvidenceProvenance
+    state: str
+    last_observed_at: Optional[datetime] = None
+    message: Optional[str] = None
+
+
+class ObservedRuns(BaseModel):
+    sources: list[ObservedSource] = Field(default_factory=list)
+    runs: list[ObservedRun] = Field(default_factory=list)
+
+
+class ConnectedSourceQuality(BaseModel):
+    dataset_id: str
+    dataset_name: str
+    availability: str
+    state: str
+    last_observed_at: Optional[datetime] = None
+    failure_category: Optional[str] = None
+    source_version: Optional[str] = None
+    data_through: Optional[str] = None
+    notes: str
+
+
 class OperationsOverview(BaseModel):
     pipelines: int
     runs_with_evidence: int
@@ -314,6 +357,7 @@ class OperationsOverview(BaseModel):
     active_alerts: int
     freshness_unknown: int
     azure_live: bool = False
+    observed: ObservedRuns = Field(default_factory=ObservedRuns)
     provenance_notes: list[str] = Field(default_factory=list)
 
 

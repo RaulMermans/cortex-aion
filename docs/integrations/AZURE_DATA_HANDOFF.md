@@ -18,13 +18,14 @@ Offline software for Sprint 09C is implemented. This is not live Azure acceptanc
 | `binding.databricks.unity` | Unity Catalog | verify, discover, inspect | same host + catalogs |
 | `binding.adls.gen2` | ADLS Gen2 | verify, discover, inspect, preview | `CORTEX_ADLS_ACCOUNT`, `CORTEX_ADLS_ALLOWED_CONTAINERS` |
 | `binding.adf.factory` | Data Factory | verify, operations_observe | `CORTEX_ADF_SUBSCRIPTION_ID`, `CORTEX_ADF_RESOURCE_GROUP`, `CORTEX_ADF_FACTORY_NAME` |
+| `binding.retailsur.gold` | RetailSur Gold (Delta) | verify, discover, inspect, semantic_query | `CORTEX_RETAILSUR_LIVE_ENABLED`, `CORTEX_RETAILSUR_STORAGE_ACCOUNT` |
 
 Host and resource names are names, not URLs or connection strings. Tokens stay in the process identity (CLI or managed identity).
 
 ## Gates
 
 ```
-CORTEX_LIVE_INTEGRATIONS=1     # required for any live adapter call; default off
+CORTEX_LIVE_INTEGRATIONS=1     # required for live adapter calls except Gold, which has its own switch; default off
 CORTEX_DATABRICKS_ALLOW_COMPUTE=1  # required for semantic SQL; verification does not start warehouses
 ```
 
@@ -50,7 +51,11 @@ Reuse existing Entra (`AzureCliCredential` / `ManagedIdentityCredential`). Do no
 6. Discover, inspect and register one authorized asset. Map ontology and publish metrics separately.
 7. Optional: enable agent access, then exercise `query_metric` through Foundry (still gated by `CORTEX_FOUNDRY_TOOLS_ENABLED`).
 
-## Status of this sprint
+Metrics on a table registered through Unity Catalog run on a Databricks SQL connection in the same workspace, on the same host, that covers the same table.
+
+Full list of live checks: `LIVE_ACCEPTANCE_MATRIX.md`.
+
+## Status of Sprint 09C
 
 | Claim | State |
 |---|---|

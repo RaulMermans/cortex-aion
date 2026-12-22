@@ -76,10 +76,14 @@ def evaluate_contract(
     version_id: str,
     available: bool,
     unavailable_reason: str | None = None,
+    schema_only: bool = False,
 ) -> dict[str, Any]:
     evaluated_at = datetime.now(timezone.utc)
     results = []
     for rule in rules:
+        if schema_only and rule["kind"] in {"required_column", "expected_type"}:
+            results.append(_evaluate_rule(rule, columns, []))
+            continue
         if not available or records is None:
             results.append(
                 {
@@ -99,7 +103,7 @@ def evaluate_contract(
         "id": str(uuid4()),
         "version_id": version_id,
         "evaluated_at": evaluated_at.isoformat(),
-        "evaluation_scope": "full" if available else "none",
+        "evaluation_scope": "full" if available else "schema" if schema_only else "none",
         "results": results,
     }
 

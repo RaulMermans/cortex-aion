@@ -3,6 +3,7 @@ import type {
   EvidenceProvenance,
   FreshnessStatus,
   LineageGraph,
+  ObservedRuns,
   OperationalAlert,
   OperationsOverview,
   OpsObservation,
@@ -65,6 +66,15 @@ export function fetchOpsProviders(workspaceId: string) {
   return fetchJson<{ providers: ProviderHealthItem[] }>(
     `/api/v1/workspaces/${workspaceId}/operations/providers`,
   );
+}
+
+export function fetchObservedRuns(workspaceId: string) {
+  return fetchJson<ObservedRuns>(`/api/v1/workspaces/${workspaceId}/operations/observed-runs`);
+}
+
+/** Asks the provider now. It reads run history and never starts a pipeline. */
+export function refreshObservedRuns(workspaceId: string) {
+  return sendJson<ObservedRuns>(`/api/v1/workspaces/${workspaceId}/operations/observed-runs/refresh`, "POST", {});
 }
 
 export function fetchObservations(workspaceId: string) {

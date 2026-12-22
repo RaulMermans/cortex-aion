@@ -118,3 +118,9 @@ Software implementation: complete. Offline verification: complete. Azure configu
 ## Named-agent Responses compatibility
 
 Live Azure acceptance identified HTTP 400 when request-level tools are sent with a named agent, and when message input items omit explicit types. The bridge sends typed message/input_text items and uses the native conversation for function outputs without supplying previous_response_id. Tool definitions belong to the Foundry agent version; the application still enforces the active allowlist and budgets. Operator validation of a complete tool-backed turn is required.
+
+## Sprint 12B tool results
+
+Tool names, descriptions and input schemas are unchanged, so **no new agent version is needed**. Results gained fields: `execution_mode`, `reason_code`, `source` (resource, version, dates) and the property identifiers for grouping in `list_business_metrics`; connection readiness in `get_workspace_overview`; observed runs in `get_data_operations_overview`. A connection without agent access returns `blocked`.
+
+Optional: the agent's instructions could ask it to state the mode and source version with every number. That is an operator change in Foundry and nothing here depends on it.

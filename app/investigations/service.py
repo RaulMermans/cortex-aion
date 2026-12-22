@@ -52,6 +52,7 @@ from app.investigations.schemas import (
     InvestigationSummary,
     TransitionRequest,
 )
+from app.operations.service import PIPELINE_RUN
 from app.security.local_identity import ROLE_RANK
 from app.workspaces.errors import ArchivedWorkspaceError, WorkspaceForbidden
 
@@ -681,6 +682,8 @@ class InvestigationService:
             href = f"/w/{slug}/data/pipelines"
         elif row.kind in {"operational_observation", "quality_result", "freshness", "operational_alert", "lineage_dependency"}:
             href = f"/w/{slug}/data/quality"
+            if snapshot.get("category") == PIPELINE_RUN:
+                href = f"/w/{slug}/data/pipelines"
         return EvidenceItem(
             id=row.id,
             investigation_id=row.investigation_id,

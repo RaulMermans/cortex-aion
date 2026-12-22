@@ -179,36 +179,19 @@ class SyntheticCatalogAdapter(UnsupportedMixin):
     def semantic_query(self, context: AdapterContext, asset_id: str, spec: SemanticQuerySpec) -> AdapterResult:
         detail = self.inspect(context, asset_id)
         table = TABLES.get(asset_id) or CONTAINERS.get(asset_id)
-        rows = list(table.get("rows") or [])
         columns = {item["name"] for item in detail.columns}
-        if spec.measure_column and spec.measure_column not in columns and spec.aggregation != "count":
+        if spec.measure_column and spec.measure_column not in columns:
             return AdapterResult(ok=False, capability="semantic_query", failure_category="invalid_configuration", notes="Measure column is not in the inspected schema.", labelled_synthetic=True)
-        filtered = [row for row in rows if _row_matches(row, spec)]
-        value = _aggregate(filtered, spec)
-        series = []
-        if spec.group_by_columns:
-            groups: dict[str, list[dict[str, Any]]] = {}
-            for row in filtered:
-                key = "|".join(str(row.get(col, "")) for col in spec.group_by_columns)
-                groups.setdefault(key, []).append(row)
-            for key, group_rows in groups.items():
-                series.append({"key": key, "value": _aggregate(group_rows, spec), "count": len(group_rows)})
-        bounded = series[: context.max_rows]
         return AdapterResult(
             ok=True,
             capability="semantic_query",
             data={
-                "value": value,
-                "matching_row_count": len(filtered),
-                "source_row_count": len(rows),
-                "series": bounded,
-                "truncated": len(series) > context.max_rows,
+                "records": [dict(row) for row in table.get("rows") or []],
+                "observed_at": datetime.now(timezone.utc).isoformat(),
                 "provenance": "synthetic_demo",
-                "ontology_revision_id": spec.ontology_revision_id,
-                "metric_id": spec.metric_id,
             },
             labelled_synthetic=True,
-            notes="Synthetic catalog execution. Not Databricks.",
+            notes="Synthetic catalog rows. Not Databricks.",
         )
 
     def preview(self, context: AdapterContext, asset_id: str) -> AdapterResult:
@@ -227,40 +210,3 @@ class SyntheticCatalogAdapter(UnsupportedMixin):
             labelled_synthetic=True,
             notes="Normalized synthetic Data Factory-shaped observations.",
         )
-
-
-def _row_matches(row: dict[str, Any], spec: SemanticQuerySpec) -> bool:
-    for item in spec.filters:
-        column = item.get("column")
-        operator = item.get("operator")
-        value = item.get("value")
-        cell = row.get(column)
-        if operator == "eq" and str(cell) != str(value):
-            return False
-        if operator == "neq" and str(cell) == str(value):
-            return False
-    if spec.date_column and (spec.date_from or spec.date_to):
-        cell = str(row.get(spec.date_column) or "")
-        if spec.date_from and cell < spec.date_from:
-            return False
-        if spec.date_to and cell > spec.date_to:
-            return False
-    return True
-
-
-def _aggregate(rows: list[dict[str, Any]], spec: SemanticQuerySpec) -> float | int | None:
-    if spec.aggregation == "count":
-        return len(rows)
-    values = [row.get(spec.measure_column) for row in rows if spec.measure_column]
-    numbers = [float(item) for item in values if item is not None]
-    if spec.aggregation == "sum":
-        return sum(numbers)
-    if spec.aggregation == "average":
-        return (sum(numbers) / len(numbers)) if numbers else None
-    if spec.aggregation == "min":
-        return min(numbers) if numbers else None
-    if spec.aggregation == "max":
-        return max(numbers) if numbers else None
-    if spec.aggregation == "count_distinct":
-        return len({str(item) for item in values if item is not None})
-    return None

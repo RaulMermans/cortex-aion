@@ -5,6 +5,7 @@ from typing import Optional
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.config import Settings
 from app.db.models import (
     DataContractRecord,
     DataContractValidationRecord,
@@ -17,11 +18,13 @@ from app.db.models import (
 )
 from app.datasets.errors import DatasetNotFound, DuplicateDatasetSlugError, SourceNotFound, VersionNotFound
 from app.datasets.storage import LocalDatasetStorage
+from app.integrations.access import source_access
 
 
 class DatasetRepository:
-    def __init__(self, session: Session, storage: LocalDatasetStorage) -> None:
+    def __init__(self, session: Session, storage: LocalDatasetStorage, settings: Settings) -> None:
         self.session = session
+        self.settings = settings
         self.storage = storage
 
     def _with_current_availability(self, row: DatasetVersionRecord) -> DatasetVersionRecord:
@@ -29,6 +32,9 @@ class DatasetRepository:
         if row.storage_kind == "local_file" and row.storage_key:
             present = self.storage.exists(row.workspace_id, row.storage_key)
             row.availability = "available" if present else "missing_local_file"
+        elif row.storage_kind == "connection_asset":
+            reachable = source_access(self.session, self.settings, row).code is None
+            row.availability = "available" if reachable else "registered_not_connected"
         return row
 
     def list_sources(self, workspace_id: str) -> list[DataSourceRecord]:

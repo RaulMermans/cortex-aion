@@ -123,6 +123,39 @@ export function QualityApp({ route }: { route: string }) {
             <Stat label="Failed rules" value={`${quality.rules_failed} / ${quality.rules_evaluated + quality.rules_not_evaluated}`} hint={quality.denominators.rules_failed} />
             <Stat label="Not evaluated" value={quality.rules_not_evaluated} hint={quality.denominators.rules_not_evaluated} />
           </div>
+          {quality.connected_sources.length ? (
+            <div className="overflow-x-auto" data-testid="connected-sources">
+              <h2 className="text-sm font-semibold">Connected sources</h2>
+              <table className="mt-2 w-full min-w-[640px] text-left text-sm">
+                <thead className="text-[11px] uppercase tracking-wide text-[var(--muted)]">
+                  <tr>
+                    <th className="py-2">Dataset</th>
+                    <th>State</th>
+                    <th>Source version</th>
+                    <th>Data through</th>
+                    <th>Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {quality.connected_sources.map((item) => (
+                    <tr key={item.dataset_id} className="border-t border-[var(--border)]">
+                      <td className="py-2 pr-3">
+                        <Link href={workspaceHref(workspace.slug, `data/hub/${item.dataset_id}`)} className="hover:underline">
+                          {item.dataset_name}
+                        </Link>
+                      </td>
+                      <td className="pr-3">
+                        <Badge tone={statusTone(item.state)}>{item.state.replaceAll("_", " ")}</Badge>
+                      </td>
+                      <td className="pr-3">{item.source_version ?? "Unknown"}</td>
+                      <td className="pr-3">{item.data_through ?? "Unknown"}</td>
+                      <td className="max-w-md text-[var(--muted)]">{item.notes}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
           {quality.limitations.map((item) => (
             <p key={item} className="text-sm text-[var(--muted)]">
               {item}

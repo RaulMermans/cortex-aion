@@ -1,7 +1,13 @@
 # Scratchpad
 
 ## Current sprint
-Sprint 12A — Security, Persistence & Reliability; **software complete offline, Azure activation pending**. Pull request open; do not merge without explicit authorization (main deploys to Azure). Sprint 12B not started.
+Sprint 12B — End-to-End Enterprise Integration; **software complete offline, live Azure acceptance pending**. Pull request open; do not merge without explicit authorization (main deploys to Azure). Sprint 12C not started.
+
+## Sprint 12B handoff
+- Flows and mappings: `docs/architecture/ENTERPRISE_INTEGRATION.md`. Live checks: `docs/integrations/LIVE_ACCEPTANCE_MATRIX.md`. Report: `docs/sprints/SPRINT_12B_COMPLETION_REPORT.md`.
+- `IntelligenceService.query` is the only way to compute a metric; `app/integrations/access.py` decides whether a connected source may answer.
+- Gold rows are daily totals by store and category, never transactions. An owner adds the metrics to the draft and publishes them.
+- No migration, no new required setting, no Foundry tool schema change.
 
 ## Sprint 12A handoff
 - Findings: `docs/SECURITY_RELIABILITY_ASSESSMENT.md`. Report: `docs/sprints/SPRINT_12A_COMPLETION_REPORT.md`. Recovery: `docs/integrations/PERSISTENCE_RECOVERY.md`.
@@ -16,10 +22,9 @@ Sprint 12A — Security, Persistence & Reliability; **software complete offline,
 - Design tokens live in `apps/web/app/globals.css`. Shared primitives stay in `apps/web/components/ui/`. No second UI framework.
 
 ## Remaining
-- Operator: Azure IAM + env bindings + `CORTEX_LIVE_INTEGRATIONS=1`, then verify one Databricks/ADLS/ADF/UC read in the app.
+- Operator: Azure IAM + env bindings + `CORTEX_LIVE_INTEGRATIONS=1`, then work through the live acceptance matrix (Sprint 12B).
 - Operator: Foundry portal tools and live tool-backed turn (Sprint 09B leftover).
 - Operator: provision durable state and run the recovery drill (Sprint 12A handoff). Public demo is Sprint 12D.
-- 12B: ADF bindings authorize the factory name but runs are filtered by pipeline name, so live runs never appear.
 
 ## Blockers
 UAX directory prevents manual Entra application registration. No public ingress or live enterprise data until a verified user authorization boundary exists. Live Azure data verification remains operator-side.

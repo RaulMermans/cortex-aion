@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import io
+from datetime import date, datetime
 import logging
 import re
 from typing import Any, Optional
@@ -10,14 +11,19 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.compare import apply_typed_filter, cell_key
+from app.compare import apply_typed_filter, cell_key, parse_decimal
 from app.config import Settings
 from app.datasets.preview import preview_records
-from app.db.models import AnalyticalViewRecord, utcnow
+from app.datasets.service import AGGREGATE_ONLY
+from app.db.models import AnalyticalViewRecord, DatasetVersionRecord, utcnow
+from app.integrations.access import SourceAccess, source_access
+from app.integrations.errors import ProviderUnavailable
+from app.integrations.schemas import SemanticQuerySpec
 from app.intelligence.errors import DuplicateViewSlugError, InvalidAnalyticalQuery, ViewNotFound
 from app.intelligence.execution import (
     ISO_WEEK_NOTE,
     aggregate_group,
+    execution_mode,
     format_value,
     in_date_range,
     time_bucket,
@@ -46,9 +52,10 @@ from app.ontology.models import NUMERIC_SEMANTIC
 from app.ontology.service import OntologyService, _slugify
 from app.ontology.validation import filter_operator_compatible
 from app.security.local_identity import ROLE_RANK
-from app.workspaces.errors import ArchivedWorkspaceError, WorkspaceForbidden
+from app.workspaces.errors import ArchivedWorkspaceError, WorkspaceError, WorkspaceForbidden
 
 logger = logging.getLogger("cortex.intelligence")
+CURRENCY_CODE = re.compile(r"[A-Z]{3}")
 FORMULA_PREFIX = ("=", "+", "-", "@", "\t", "\r")
 
 
@@ -59,14 +66,32 @@ class IntelligenceService:
         self.datasets = ontology.datasets
         self.workspaces = ontology.workspaces
         self.settings = settings
+        # One instance serves one request or agent turn, so a dashboard of several metrics reads each source once.
+        self._source_results: dict[str, dict[str, Any] | WorkspaceError] = {}
 
-    def live_retailsur(self, workspace_id: str) -> dict[str, Any]:
-        """Opt-in, owner-only aggregate read, separate from pinned ontology metrics."""
+    def connect_live_gold(self, workspace_id: str, *, agent_access: bool) -> dict[str, Any]:
+        from app.intelligence import gold_semantics
+
+        self._require_gold_owner(workspace_id)
+        if not self.settings.retailsur_live_enabled:
+            raise ProviderUnavailable("Live Gold is disabled by the operator.")
+        return gold_semantics.connect(self, workspace_id, agent_access=agent_access)
+
+    def live_gold_state(self, workspace_id: str) -> str:
+        from app.intelligence import gold_semantics
+
+        return gold_semantics.semantic_state(self, workspace_id)
+
+    def _require_gold_owner(self, workspace_id: str) -> None:
         workspace = self._member(workspace_id)
         if workspace.id != RETAILSUR_ID or workspace.role != "owner":
             raise WorkspaceForbidden("This live source is not authorized for this workspace or role.")
         if workspace.status == "archived":
             raise ArchivedWorkspaceError("Archived workspaces cannot query live sources.")
+
+    def live_retailsur(self, workspace_id: str) -> dict[str, Any]:
+        """Owner-only check of the raw Gold totals. Published metrics are the business-facing path."""
+        self._require_gold_owner(workspace_id)
         if not self.settings.retailsur_live_enabled:
             return live_gold.unavailable("not_configured", "Live Gold is disabled by the operator.")
         if self.settings.auth != "managed_identity" or not self.settings.retailsur_storage_account:
@@ -100,14 +125,20 @@ class IntelligenceService:
             mapping = (entity or {}).get("dataset_mapping") or {}
             availability = mapping.get("availability") or context.data_availability.get((entity or {}).get("slug", ""), "unmapped")
             definition_only = metric.get("definition_status") == "definition_only"
-            executable = bool(metric.get("executable")) and not definition_only and availability == "available"
+            version, access = self._mapped_source(workspace_id, mapping)
+            executable = (
+                not definition_only
+                and availability == "available"
+                and metric.get("validation_status") != "invalid"
+                and (access is not None or bool(metric.get("executable")))
+            )
             reason = None
             status = "unavailable"
             if definition_only:
                 status = "incomplete_definition"
                 reason = metric.get("execution_note") or "Definition only."
             elif availability != "available":
-                reason = f"Pinned dataset is {availability}."
+                reason = access.message if access else f"Pinned dataset is {availability}."
             elif executable:
                 status = "available"
             props = list((entity or {}).get("properties") or [])
@@ -148,6 +179,11 @@ class IntelligenceService:
                     definition_status=metric.get("definition_status") or "executable",
                     executable=executable,
                     status=status,
+                    execution_mode=execution_mode(  # type: ignore[arg-type]
+                        "incomplete_definition" if definition_only else "ok" if executable else "provider_unavailable",
+                        access.provenance if access else version.provenance_kind if version else None,
+                        access.code if access else None,
+                    ),
                     availability_reason=reason,
                     ontology_revision_id=context.ontology_revision_id,
                     compatible_dimensions=dimensions,
@@ -156,7 +192,7 @@ class IntelligenceService:
             )
         return result
 
-    def overview(self, workspace_id: str) -> OverviewResponse:
+    def overview(self, workspace_id: str, *, for_agent: bool = False) -> OverviewResponse:
         workspace = self._member(workspace_id)
         context = self.ontology.context(workspace_id)
         readiness = []
@@ -176,7 +212,7 @@ class IntelligenceService:
         featured = None
         for metric in metrics[:8]:
             query = AnalyticalQuery(metric_id=metric.id, ontology_revision_id=context.ontology_revision_id)
-            result = self.query(workspace_id, query)
+            result = self.query(workspace_id, query, for_agent=for_agent)
             kpis.append(result)
             dimension = next(
                 (item for item in metric.compatible_dimensions if item.semantic_type == "category"),
@@ -191,13 +227,14 @@ class IntelligenceService:
                         group_by_property_ids=[dimension.id],
                         limit=8,
                     ),
+                    for_agent=for_agent,
                 )
         if any(item.status in {"provider_unavailable", "missing_dataset", "unverified_mapping"} for item in kpis):
             readiness.append("Published metrics are waiting on authorized data connectivity.")
         if any(item.status == "incomplete_definition" for item in kpis):
             readiness.append("Some indicators are definition-only and will not be calculated.")
         if any(item.status == "ok" for item in kpis):
-            readiness.append("Indicators are calculated from the published ontology and pinned dataset versions.")
+            readiness.append("Indicators are calculated from the published ontology and its mapped sources.")
         next_action = None
         if not any(item.status == "ok" for item in kpis):
             next_action = "Register and map datasets in Data Hub, then publish executable metric definitions."
@@ -213,6 +250,16 @@ class IntelligenceService:
         )
 
     def query(self, workspace_id: str, query: AnalyticalQuery, *, for_agent: bool = False) -> AnalyticalResult:
+        """The one path for every consumer: overview, Intelligence, saved views, evidence and agent tools."""
+        result = self._execute(workspace_id, query, for_agent=for_agent)
+        result.execution_mode = execution_mode(  # type: ignore[assignment]
+            result.status, result.provenance.provenance_kind, result.reason_code
+        )
+        if result.metric_slug:
+            result.evidence_reference = f"intelligence:{result.metric_id}"
+        return result
+
+    def _execute(self, workspace_id: str, query: AnalyticalQuery, *, for_agent: bool) -> AnalyticalResult:
         workspace = self._member(workspace_id)
         computed = utcnow()
         if query.group_by_property_ids and query.time_granularity:
@@ -246,6 +293,7 @@ class IntelligenceService:
         base.metric_slug = metric.get("slug")
         base.aggregation = metric.get("aggregation")
         base.unit = metric.get("unit")
+        base.description = metric.get("description")
         base.entity_type_id = metric.get("entity_type_id")
         base.ontology_revision_id = context.ontology_revision_id
         base.definition_status = metric.get("definition_status")
@@ -288,16 +336,29 @@ class IntelligenceService:
             availability=version.availability,
             workspace_kind=workspace.kind,
         )
-        if not provider_ok:
+        access = source_access(self.session, self.settings, version) if version.storage_kind == "connection_asset" else None
+        if access:
+            base.provenance.connection_id = access.connection.id if access.connection else None
+            base.provenance.source_resource = access.asset_id
+            if for_agent and access.connection is not None and not access.connection.agent_access:
+                access.code, access.message = "agent_access_denied", "This connection is not authorized for Aion agent access."
+        if not provider_ok or (access and access.code):
             base.status = "provider_unavailable"
-            base.message = provider_reason
+            base.reason_code = access.code if access else None
+            base.message = access.message if access else provider_reason
             return base
         properties = {item["id"]: item for item in entity.get("properties") or []}
-        if version.storage_kind == "connection_asset":
-            return self._query_connection_asset(
-                workspace, base, query, metric, entity, properties, version, context, for_agent=for_agent
-            )
-        availability, records = self.datasets.try_load_records(workspace.id, dataset_id, version_id)
+        measure = properties.get(metric.get("measure_property_id")) or {}
+        if measure.get("semantic_type") == "currency_amount" and not metric.get("currency_property_id"):
+            # The definition states the currency instead of a column.
+            base.currency = base.unit if CURRENCY_CODE.fullmatch(base.unit or "") else None
+        if access:
+            data = self._read_source(base, query, metric, properties, version, context)
+            if data is None or "records" not in data:
+                return base if data is None else self._pushdown_result(base, query, metric, measure, data)
+            availability, records = "available", data["records"]
+        else:
+            availability, records = self.datasets.try_load_records(workspace.id, dataset_id, version_id)
         if records is None:
             base.status = "provider_unavailable" if availability != "missing_local_file" else "missing_dataset"
             base.message = f"Records are not available ({availability})."
@@ -305,7 +366,7 @@ class IntelligenceService:
         if len(records) > self.settings.max_tabular_rows:
             base.status = "limit_exceeded"
             base.source_row_count = len(records)
-            base.message = "Dataset exceeds the bounded local analytics row limit."
+            base.message = "Dataset exceeds the bounded analytics row limit."
             return base
         resolved_filters, error = self._resolve_filters(metric, query, properties)
         if error:
@@ -337,18 +398,12 @@ class IntelligenceService:
             filtered.append(row)
         applied = [item.model_dump() for item in resolved_filters]
         if query.date_property_id:
-            applied.append(
-                {
-                    "property_id": query.date_property_id,
-                    "operator": "between",
-                    "value": {"from": query.date_from.isoformat() if query.date_from else None, "to": query.date_to.isoformat() if query.date_to else None},
-                }
-            )
+            applied.append(_date_filter(query))
         base.applied_filters = applied
         base.source_row_count = len(records)
         base.matching_row_count = len(filtered)
-        warnings: list[str] = []
-        currency = None
+        warnings: list[str] = list(base.warnings)
+        currency = base.currency
         currency_prop = metric.get("currency_property_id")
         if currency_prop:
             col = column_by_prop.get(currency_prop)
@@ -360,22 +415,9 @@ class IntelligenceService:
                     missing += 1
                 else:
                     present.add(code)
-            if missing and present:
-                base.status = "unresolved_currency"
-                base.message = (
-                    "Qualifying rows mix known currency codes with missing or unknown currencies. "
-                    "They are not aggregated as a single monetary amount."
-                )
+            if not _single_currency(base, len(present), missing, sorted(present)):
                 return base
-            if missing and not present:
-                base.status = "unresolved_currency"
-                base.message = "Monetary rows have no currency code. A currency is not invented."
-                return base
-            if len(present) > 1:
-                base.status = "mixed_currency"
-                base.message = f"Qualifying rows mix currencies {sorted(present)}. Mixed currencies are not aggregated."
-                return base
-            if len(present) == 1:
+            if present:
                 currency = next(iter(present))
                 base.currency = currency
         measure_id = metric.get("measure_property_id")
@@ -424,7 +466,8 @@ class IntelligenceService:
                     )
                 )
             series = self._sort_series(series, query.sort or "key_asc")
-            if query.limit:
+            if query.limit and len(series) > query.limit:
+                base.truncated = True
                 series = series[: query.limit]
             if len(series) > 400:
                 base.status = "limit_exceeded"
@@ -474,6 +517,7 @@ class IntelligenceService:
             series = self._sort_series(series, query.sort or "value_desc")
             limit = query.limit or 250
             if len(series) > limit:
+                base.truncated = True
                 warnings.append(f"Returning the first {limit} groups of {len(series)}.")
                 series = series[:limit]
             return self._finish_result(
@@ -554,7 +598,9 @@ class IntelligenceService:
         version = self.datasets.repo.get_version(workspace.id, dataset_id, version_id)
         availability, records = self.datasets.try_load_records(workspace.id, dataset_id, version_id)
         if records is None:
-            raise InvalidAnalyticalQuery(f"Records are not available ({availability}).")
+            raise InvalidAnalyticalQuery(
+                AGGREGATE_ONLY if availability == "aggregate_only" else f"Records are not available ({availability})."
+            )
         properties = {item["id"]: item for item in entity.get("properties") or []}
         resolved, error = self._resolve_filters(metric, query, properties)
         if error:
@@ -617,7 +663,7 @@ class IntelligenceService:
             return payload, "application/json", filename
         buffer = io.StringIO()
         writer = csv.writer(buffer)
-        writer.writerow(["key", "label", "value", "matching_row_count", "metric_id", "revision_id", "dataset_version_id", "computed_at"])
+        writer.writerow(["key", "label", "value", "matching_row_count", "metric_id", "revision_id", "dataset_version_id", "computed_at", "execution_mode", "unit", "source_version"])
         rows = result.series or [
             SeriesPoint(
                 key="scalar",
@@ -637,6 +683,9 @@ class IntelligenceService:
                     result.ontology_revision_id or "",
                     result.dataset_version_id or "",
                     result.computed_at.isoformat(),
+                    result.execution_mode,
+                    _csv_cell(result.currency or result.unit),
+                    _csv_cell(result.provenance.source_version),
                 ]
             )
         filename = _safe_filename(result.metric_slug or result.metric_id, "csv")
@@ -890,78 +939,139 @@ class IntelligenceService:
             updated_at=row.updated_at,
         )
 
-    def _query_connection_asset(self, workspace, base, query, metric, entity, properties, version, context, *, for_agent: bool = False):
-        from app.integrations.errors import IntegrationError
-        from app.integrations.schemas import SemanticQuerySpec
+    def _mapped_source(
+        self, workspace_id: str, mapping: dict[str, Any]
+    ) -> tuple[DatasetVersionRecord | None, SourceAccess | None]:
+        """The pinned version and, when a connection backs it, whether that connection can answer."""
+        version = self.session.get(DatasetVersionRecord, mapping.get("dataset_version_id") or "")
+        if version is None or version.workspace_id != workspace_id:
+            return None, None
+        return version, source_access(self.session, self.settings, version) if version.storage_kind == "connection_asset" else None
+
+    def _read_source(self, base, query, metric, properties, version, context) -> dict[str, Any] | None:
+        """Runs the published definition on its connection. None means the reason is already on the result."""
         from app.integrations.service import IntegrationService
 
         resolved_filters, error = self._resolve_filters(metric, query, properties)
         if error:
-            base.status = error[0]  # type: ignore[assignment]
-            base.message = error[1]
-            return base
-        column_by_prop, _missing = self._property_columns(properties, [])
-        required_ids = [item.property_id for item in resolved_filters]
-        if query.date_property_id:
-            required_ids.append(query.date_property_id)
-        required_ids.extend(query.group_by_property_ids)
-        if metric.get("measure_property_id"):
-            required_ids.append(metric["measure_property_id"])
-        if any(prop_id not in column_by_prop for prop_id in required_ids):
+            base.status, base.message = error
+            return None
+        columns, _missing = self._property_columns(properties, [])
+        used = [item.property_id for item in resolved_filters] + list(query.group_by_property_ids)
+        used += [item for item in (query.date_property_id, metric.get("measure_property_id"), metric.get("currency_property_id")) if item]
+        if any(item not in columns for item in used):
             base.status = "unverified_mapping"
             base.message = "A required property is not mapped on the published entity."
-            return base
+            return None
         spec = SemanticQuerySpec(
             aggregation=metric["aggregation"],
-            measure_column=column_by_prop.get(metric.get("measure_property_id")),
+            measure_column=columns.get(metric.get("measure_property_id")),
             filters=[
-                {"column": column_by_prop[item.property_id], "operator": item.operator, "value": item.value}
+                {
+                    "column": columns[item.property_id],
+                    "operator": item.operator,
+                    "value": item.value,
+                    "semantic_type": properties[item.property_id].get("semantic_type"),
+                }
                 for item in resolved_filters
             ],
-            group_by_columns=[column_by_prop[item] for item in query.group_by_property_ids],
-            date_column=column_by_prop.get(query.date_property_id) if query.date_property_id else None,
+            group_by_columns=[columns[item] for item in query.group_by_property_ids],
+            date_column=columns.get(query.date_property_id),
             date_from=query.date_from.isoformat() if query.date_from else None,
             date_to=query.date_to.isoformat() if query.date_to else None,
-            ontology_revision_id=context.ontology_revision_id,
-            metric_id=metric.get("id"),
+            time_granularity=query.time_granularity,
+            currency_column=columns.get(metric.get("currency_property_id")),
+            null_treatment=metric.get("null_treatment") or "skip",
+            sort=query.sort,
+            limit=query.limit,
         )
-        integrations = IntegrationService(self.session, self.workspaces, self.datasets, self.settings)
-        backing = integrations.connection_for_dataset(workspace.id, version.dataset_id, version.id)
-        if backing is not None and for_agent and not backing.agent_access:
-            base.status = "provider_unavailable"
-            base.message = "This connection is not authorized for Aion agent access."
-            return base
-        try:
-            data = integrations.execute_published_metric(workspace.id, version.dataset_id, version.id, spec)
-        except (IntegrationError, LimitExceeded) as exc:
-            base.status = "provider_unavailable"
-            base.message = exc.message
-            return base
+        # Row sources answer every metric with the same rows; the others answer one specification at a time.
+        whole_source = f"{version.id}:rows"
+        key = f"{version.id}:{spec.model_dump_json()}"
+        data = self._source_results.get(whole_source) or self._source_results.get(key)
         if data is None:
+            integrations = IntegrationService(self.session, self.workspaces, self.datasets, self.settings)
+            try:
+                data = integrations.execute_published_metric(version, spec)
+            except WorkspaceError as exc:
+                data = exc
+            # A provider that is down stays down for this request. An invalid query concerns only itself.
+            shared = getattr(data, "code", None) != "invalid_connection_config" if isinstance(data, WorkspaceError) else "records" in data
+            self._source_results[whole_source if shared else key] = data
+        if isinstance(data, WorkspaceError):
             base.status = "provider_unavailable"
-            base.message = "No authorized connection backs this dataset."
-            return base
-        if "matching_row_count" not in data:
-            base.status = "provider_unavailable"
-            base.message = "The connection did not return a usable result for this metric."
-            return base
-        value = data.get("value")
-        base.source_row_count = int(data.get("source_row_count") or 0)
-        base.matching_row_count = int(data.get("matching_row_count") or 0)
-        base.evaluated_row_count = base.matching_row_count
-        base.series = [
-            SeriesPoint(key=str(item.get("key")), label=str(item.get("key")), value=str(item.get("value")), matching_row_count=int(item.get("count") or 0))
-            for item in data.get("series") or []
-        ]
-        if base.matching_row_count == 0:
-            base.status = "empty"
-            base.message = "No qualifying records matched the published filters."
-            return base
-        base.status = "ok"
-        base.value = None if value is None else str(value)
-        base.warnings = ["Executed through an authorized connection adapter. Published metric revision is unchanged."]
-        if data.get("provenance") == "synthetic_demo":
+            base.reason_code = data.code
+            base.message = data.message
+            return None
+        live = data.get("provenance") == "live_azure"
+        coverage = data.get("coverage") or {}
+        base.provenance.provenance_kind = "verified_live" if live else "synthetic_demo"
+        base.provenance.source_version = data.get("source_version")
+        base.provenance.observed_at = datetime.fromisoformat(data["observed_at"]) if data.get("observed_at") else None
+        base.provenance.data_from = coverage.get("date_from")
+        base.provenance.data_through = coverage.get("date_to")
+        base.applied_filters = [item.model_dump() for item in resolved_filters]
+        if not live:
             base.warnings.append("Result is labelled synthetic. It is not live Azure data.")
+        elif not data.get("source_version"):
+            base.warnings.append("The provider does not report which table version it read.")
+        if coverage.get("incomplete_days"):
+            base.warnings.append(
+                f"{coverage['incomplete_days']} of {coverage['recorded_days']} recorded days have incomplete store coverage. "
+                "Missing records are not zero sales."
+            )
+        return data
+
+    def _pushdown_result(self, base, query, metric, measure, data) -> AnalyticalResult:
+        """The provider aggregated; the same rules as local execution decide what may be shown."""
+        aggregation = metric["aggregation"]
+        monetary = measure.get("semantic_type") == "currency_amount"
+        total = data.get("total") or {"value": None, "matching": 0, "measured": 0, "currencies": 0, "currency_rows": 0}
+
+        def shown(row: dict[str, Any]) -> str | None:
+            return format_value(parse_decimal(row["value"]), aggregation=aggregation, monetary=monetary)
+
+        if query.date_property_id:
+            base.applied_filters.append(_date_filter(query))
+        base.source_row_count = None
+        base.matching_row_count = total["matching"]
+        base.evaluated_row_count = total["measured"]
+        base.null_count = total["matching"] - total["measured"]
+        if metric.get("currency_property_id"):
+            if not _single_currency(base, total["currencies"], total["matching"] - total["currency_rows"]):
+                return base
+            base.currency = total.get("currency")
+        for row in data.get("groups") or []:
+            if query.time_granularity and row["key"] is None:
+                base.warnings.append(f"{row['matching']} row(s) had no date and were excluded from time buckets.")
+                continue
+            key, label = str(row["key"]), str(row["key"])
+            if query.time_granularity:
+                key, label = time_bucket(date.fromisoformat(key), query.time_granularity)
+            base.series.append(
+                SeriesPoint(
+                    key=key,
+                    label=label,
+                    value=shown(row),
+                    matching_row_count=row["matching"],
+                    evaluated_row_count=row["measured"],
+                    null_count=row["matching"] - row["measured"],
+                    currency=base.currency,
+                )
+            )
+        if query.time_granularity:
+            base.warnings.append(ISO_WEEK_NOTE)
+        if data.get("truncated"):
+            base.truncated = True
+            base.warnings.append(f"Returning the first {len(base.series)} groups. More exist.")
+        if aggregation == "count":
+            base.status, base.value = "ok", str(total["matching"])
+        elif total["matching"] == 0:
+            base.status, base.message = "empty", "No qualifying records matched the published filters."
+        elif total["value"] is None and aggregation == "average":
+            base.status, base.message = "undefined", "Average is undefined for an empty numeric population."
+        else:
+            base.status, base.value = "ok", shown(total)
         return base
 
     def _member(self, workspace_id: str):
@@ -974,6 +1084,36 @@ class IntelligenceService:
         if ROLE_RANK.get(detail.role or "viewer", 0) < ROLE_RANK["editor"]:
             raise WorkspaceForbidden("Local identity is not authorized for this workspace operation.")
         return detail
+
+
+def _single_currency(base: AnalyticalResult, currencies: int, missing: int, names: list[str] | None = None) -> bool:
+    """Amounts in unknown or different currencies are never added together."""
+    if missing and currencies:
+        base.status = "unresolved_currency"
+        base.message = (
+            "Qualifying rows mix known currency codes with missing or unknown currencies. "
+            "They are not aggregated as a single monetary amount."
+        )
+    elif missing:
+        base.status = "unresolved_currency"
+        base.message = "Monetary rows have no currency code. A currency is not invented."
+    elif currencies > 1:
+        base.status = "mixed_currency"
+        base.message = f"Qualifying rows mix currencies {names or currencies}. Mixed currencies are not aggregated."
+    else:
+        return True
+    return False
+
+
+def _date_filter(query: AnalyticalQuery) -> dict[str, Any]:
+    return {
+        "property_id": query.date_property_id,
+        "operator": "between",
+        "value": {
+            "from": query.date_from.isoformat() if query.date_from else None,
+            "to": query.date_to.isoformat() if query.date_to else None,
+        },
+    }
 
 
 def _safe_filename(slug: str, extension: str) -> str:

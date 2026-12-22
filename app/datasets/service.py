@@ -53,6 +53,7 @@ from app.datasets.schemas import (
     ValidateRequest,
     VersionSummary,
 )
+from app.integrations.access import source_access
 from app.datasets.storage import LocalDatasetStorage
 from app.security.local_identity import ROLE_RANK
 from app.workspaces.errors import ArchivedWorkspaceError, WorkspaceForbidden
@@ -64,13 +65,16 @@ _TABLE_CACHE: dict[str, tuple[str, list[dict[str, Any]]]] = {}
 _TABLE_CACHE_LOCK = Lock()
 
 
+AGGREGATE_ONLY = "This connected source answers governed metrics only. Individual rows are not read from it."
+
+
 class DatasetService:
     def __init__(self, session: Session, workspace_service: WorkspaceService, settings: Settings) -> None:
         self.session = session
         self.workspaces = workspace_service
         self.settings = settings
         self.storage = LocalDatasetStorage(settings)
-        self.repo = DatasetRepository(session, self.storage)
+        self.repo = DatasetRepository(session, self.storage, settings)
 
     def list_sources(self, workspace_id: str) -> list[SourceSummary]:
         workspace = self._member(workspace_id)
@@ -126,7 +130,10 @@ class DatasetService:
             if version.availability == "missing_local_file":
                 warnings.append("The registered local file is missing from application storage.")
             if version.availability == "registered_not_connected":
-                warnings.append("This dataset is registered but not connected. Preview and profiling are unavailable.")
+                reason = source_access(self.session, self.settings, version).message if version.storage_kind == "connection_asset" else None
+                warnings.append(reason or "This dataset is registered but not connected. Preview and profiling are unavailable.")
+            elif version.storage_kind == "connection_asset":
+                warnings.append(AGGREGATE_ONLY)
         return DatasetDetail(**summary.model_dump(), current_version=current, warnings=warnings)
 
     def create_dataset(self, workspace_id: str, payload: DatasetCreateRequest) -> DatasetDetail:
@@ -301,6 +308,8 @@ class DatasetService:
             self.session.flush()
         elif existing is not None:
             return self._profile_payload(existing)
+        if version.storage_kind == "connection_asset":
+            return unavailable_profile(reason=AGGREGATE_ONLY, version_id=version.id)
         if version.availability == "registered_not_connected":
             payload = unavailable_profile(
                 reason="External datasets are not connected. Profiling is not fabricated.",
@@ -329,6 +338,8 @@ class DatasetService:
     def preview(self, workspace_id: str, dataset_id: str, request: PreviewRequest) -> dict[str, Any]:
         workspace = self._member(workspace_id)
         _dataset, version = self._version(workspace.id, dataset_id, request.version_id)
+        if version.storage_kind == "connection_asset":
+            raise ProviderUnavailableError(AGGREGATE_ONLY)
         if version.availability == "registered_not_connected":
             raise ProviderUnavailableError("This dataset is registered but not connected. Preview is unavailable.")
         if version.availability == "missing_local_file":
@@ -410,7 +421,8 @@ class DatasetService:
         else:
             raise InvalidDatasetError("Provide contract_id or rules to validate.")
         columns = [self._column_schema(item).model_dump() for item in self.repo.list_columns(version.id)]
-        available = version.availability == "available"
+        schema_only = version.storage_kind == "connection_asset"
+        available = version.availability == "available" and not schema_only
         records = self._load_records(version) if available else None
         result = evaluate_contract(
             rules=rules,
@@ -418,8 +430,11 @@ class DatasetService:
             records=records,
             version_id=version.id,
             available=available,
+            schema_only=schema_only,
             unavailable_reason=(
-                "External datasets are not connected."
+                AGGREGATE_ONLY
+                if schema_only
+                else "External datasets are not connected."
                 if version.availability == "registered_not_connected"
                 else "Local data is missing."
                 if version.availability == "missing_local_file"
@@ -776,6 +791,8 @@ class DatasetService:
         version = self.repo.get_version(workspace_id, dataset_id, version_id)
         if version.workspace_id != workspace_id:
             raise VersionNotFound("Dataset version not found for this dataset.")
+        if version.storage_kind == "connection_asset" and version.availability == "available":
+            return "aggregate_only", None
         if version.availability == "registered_not_connected" or version.storage_kind != "local_file":
             return version.availability, None
         try:

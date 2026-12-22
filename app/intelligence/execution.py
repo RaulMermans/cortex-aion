@@ -6,8 +6,33 @@ from decimal import Decimal
 from typing import Any, Optional
 
 from app.compare import cell_key, parse_decimal, parse_source_date
+from app.integrations.access import BLOCKED_CODES
 
 ISO_WEEK_NOTE = "Week buckets use ISO weeks (Monday start) from the source calendar date. No timezone conversion is applied."
+
+UNAVAILABLE_STATUSES = {
+    "provider_unavailable",
+    "missing_dataset",
+    "unpublished",
+    "unverified_mapping",
+    "invalid_metric",
+    "filter_incompatible",
+    "limit_exceeded",
+}
+MODE_BY_PROVENANCE = {
+    "verified_live": "live",
+    "synthetic_demo": "synthetic",
+    "historical_documented": "historical",
+    "authorized_local_upload": "uploaded",
+}
+
+
+def execution_mode(status: str, provenance_kind: str | None, reason_code: str | None = None) -> str:
+    if status == "incomplete_definition":
+        return "definition_only"
+    if status in UNAVAILABLE_STATUSES:
+        return "blocked" if reason_code in BLOCKED_CODES else "unavailable"
+    return MODE_BY_PROVENANCE.get(provenance_kind or "", "unavailable")
 
 
 def time_bucket(value: date, granularity: str) -> tuple[str, str]:

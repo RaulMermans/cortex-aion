@@ -12,9 +12,11 @@ import {
   fetchIntelligenceMetrics,
   fetchViews,
   formatIndicator,
+  modeLabel,
+  modeTone,
   patchView,
   queryMetric,
-  statusTone,
+  sourceLine,
 } from "@/lib/intelligence";
 import { ApiError } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
@@ -170,6 +172,11 @@ export function IntelligenceApp() {
   }
 
   const chartPoints = result?.series ?? [];
+  const mode = result?.metric_id === selected?.id && result ? result.execution_mode : (selected?.execution_mode ?? "unavailable");
+  const source = result ? sourceLine(result) : "";
+  // Connected sources answer with totals only, so there are no records to open.
+  const canInspect = Boolean(result && !result.provenance.connection_id);
+  const inspectPoint = canInspect ? (point: { key: string }) => void inspectGroup(point.key) : undefined;
   const canChart = Boolean(chartPoints.length);
 
   return (
@@ -212,7 +219,7 @@ export function IntelligenceApp() {
               >
                 <span className="block truncate">{item.name}</span>
                 <span className="mt-0.5 block text-[11px] text-[var(--muted)]">
-                  {item.aggregation} · {item.status.replaceAll("_", " ")}
+                  {item.aggregation} · {modeLabel(item.execution_mode)}
                 </span>
               </button>
             </li>
@@ -222,7 +229,7 @@ export function IntelligenceApp() {
       </aside>
 
       <section className="space-y-4">
-        {workspace.slug === "retailsur" && workspace.role === "owner" ? <LiveGoldPanel key={workspace.id} workspaceId={workspace.id} /> : null}
+        {workspace.slug === "retailsur" && workspace.role === "owner" ? <LiveGoldPanel key={workspace.id} workspaceId={workspace.id} workspaceSlug={workspace.slug} /> : null}
         {selected ? (
           <>
             <header className="border-b border-[var(--border)] pb-3">
@@ -231,7 +238,7 @@ export function IntelligenceApp() {
                   <h2 className="text-lg font-semibold">{selected.name}</h2>
                   <p className="mt-1 max-w-2xl text-sm text-[var(--muted)]">{selected.description}</p>
                 </div>
-                <Badge tone={statusTone(result?.status ?? selected.status)}>{result?.status ?? selected.status}</Badge>
+                <Badge tone={modeTone(mode)}>{modeLabel(mode)}</Badge>
               </div>
               {selected.availability_reason ? (
                 <p className="mt-2 text-sm text-[var(--muted)]">{selected.availability_reason}</p>
@@ -383,7 +390,8 @@ export function IntelligenceApp() {
                     <p className="text-[11px] tracking-wide text-[var(--muted)]">Result</p>
                     <p className="mt-1 text-2xl font-semibold tabular-nums">{formatIndicator(result)}</p>
                     <p className="mt-1 text-sm text-[var(--muted)]">
-                      {result.matching_row_count} qualifying of {result.source_row_count} source rows
+                      {result.matching_row_count} qualifying
+                      {result.source_row_count == null ? " source rows" : ` of ${result.source_row_count} source rows`}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -402,6 +410,11 @@ export function IntelligenceApp() {
                   </div>
                 </div>
                 {result.message ? <p className="text-sm text-[var(--muted)]">{result.message}</p> : null}
+                {source ? (
+                  <p className="text-xs break-words text-[var(--muted)]" data-testid="result-source">
+                    {source}
+                  </p>
+                ) : null}
                 {result.warnings.map((warning) => (
                   <p key={warning} className="text-xs text-[var(--muted)]">
                     {warning}
@@ -418,16 +431,16 @@ export function IntelligenceApp() {
                   </dl>
                 ) : null}
                 {chartType === "bar" && canChart ? (
-                  <BarChart points={chartPoints} onSelect={(point) => void inspectGroup(point.key)} />
+                  <BarChart points={chartPoints} onSelect={inspectPoint} />
                 ) : null}
                 {chartType === "bar_horizontal" && canChart ? (
-                  <BarChart points={chartPoints} horizontal onSelect={(point) => void inspectGroup(point.key)} />
+                  <BarChart points={chartPoints} horizontal onSelect={inspectPoint} />
                 ) : null}
                 {chartType === "line" && canChart ? <LineChart points={chartPoints} /> : null}
                 {(chartType === "table" || (canChart && chartType === "kpi")) && canChart ? (
-                  <ResultTable points={chartPoints} onSelect={(point) => void inspectGroup(point.key)} />
+                  <ResultTable points={chartPoints} onSelect={inspectPoint} />
                 ) : null}
-                {result.status === "ok" || result.status === "empty" ? (
+                {canInspect && (result.status === "ok" || result.status === "empty") ? (
                   <Button onClick={() => void inspectGroup(canChart ? chartPoints[0].key : "")}>
                     Inspect supporting records
                   </Button>

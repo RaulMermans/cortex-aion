@@ -731,6 +731,20 @@ class OntologyService:
             else:
                 prop_map.mapping_status = "validated"
         availability, records = self.datasets.try_load_records(entity.workspace_id, dataset.id, version.id)
+        if availability == "aggregate_only":
+            mapping.mapping_status = "invalid" if missing or incompatible else "validated"
+            results.append(
+                finding(
+                    scope="data",
+                    status="not_evaluated",
+                    severity="info",
+                    message=f"{entity.name} is mapped to a connected source. The mapping was checked against its schema; rows were not read.",
+                    entity_type_id=entity.id,
+                    dataset_version_id=version.id,
+                    evaluated_at=now,
+                )
+            )
+            return results
         if records is None:
             mapping.mapping_status = "unavailable_for_validation"
             results.append(
@@ -997,6 +1011,21 @@ class OntologyService:
             )
             return results
         availability, records = self.datasets.try_load_records(metric.workspace_id, mapping.dataset_id, mapping.dataset_version_id)
+        if availability == "aggregate_only":
+            if metric.validation_status != "invalid":
+                metric.validation_status = "validated"
+            results.append(
+                finding(
+                    scope="data",
+                    status="not_evaluated",
+                    severity="info",
+                    message=f"Metric '{metric.name}' runs on a connected source. Its values are checked when it runs.",
+                    metric_id=metric.id,
+                    dataset_version_id=mapping.dataset_version_id,
+                    evaluated_at=now,
+                )
+            )
+            return results
         if records is None:
             if metric.validation_status != "invalid":
                 metric.validation_status = "unavailable_for_validation"
@@ -1356,7 +1385,7 @@ class OntologyService:
         if definition_only:
             note = "Definition only. This indicator is not calculated from local records."
         elif executable:
-            note = "Executable against the pinned published mapping and local provider."
+            note = "Executable against the pinned published mapping."
         elif availability and availability != "available":
             note = f"Data is not available for execution ({availability})."
         else:
