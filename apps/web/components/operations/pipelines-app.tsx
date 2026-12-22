@@ -8,6 +8,7 @@ import { ApiError } from "@/lib/api";
 import { workspaceHref } from "@/lib/modules";
 import {
   fetchObservations,
+  fetchObservedRuns,
   fetchOpsOverview,
   fetchPipeline,
   fetchPipelineRuns,
@@ -16,6 +17,7 @@ import {
   formatUnknown,
   provenanceLabel,
   provenanceTone,
+  refreshObservedRuns,
   statusTone,
 } from "@/lib/operations";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +27,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { AttachToInvestigation } from "@/components/investigations/attach-dialog";
 import { OpsGraph } from "@/components/operations/ops-graph";
 import type {
+  ObservedRuns,
   OperationsOverview,
   OpsObservation,
   PipelineDetail,
@@ -123,46 +126,56 @@ export function PipelinesApp({ route }: { route: string }) {
             <Stat label="Failed quality rules" value={overview.quality_failed_rules} />
             <Stat label="Azure live telemetry" value={overview.azure_live ? "Connected" : "Not connected"} />
           </div>
+          <ObservedRunsSection
+            key={workspace.id}
+            workspaceId={workspace.id}
+            workspaceSlug={workspace.slug}
+            canEdit={workspace.role === "owner" || workspace.role === "editor"}
+            onRefreshed={() => void load().catch(() => undefined)}
+          />
+          <h2 className="text-sm font-semibold">Documented evidence</h2>
           {overview.provenance_notes.map((note) => (
             <p key={note} className="text-sm text-[var(--muted)]">
               {note}
             </p>
           ))}
-          <table className="w-full text-left text-sm">
-            <thead className="text-[11px] uppercase tracking-wide text-[var(--muted)]">
-              <tr>
-                <th className="py-2">Pipeline</th>
-                <th>Provider</th>
-                <th>Provenance</th>
-                <th>Latest evidence</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pipelines.map((item) => (
-                <tr key={item.id} className="border-t border-[var(--border)]">
-                  <td className="py-2">
-                    <Link
-                      href={workspaceHref(workspace.slug, `data/pipelines/${item.id}`)}
-                      className="font-medium hover:underline"
-                    >
-                      {item.name}
-                    </Link>
-                  </td>
-                  <td className="text-[var(--muted)]">{item.provider_kind.replaceAll("_", " ")}</td>
-                  <td>
-                    <Badge tone={provenanceTone(item.provenance.provenance)}>
-                      {provenanceLabel(item.provenance.provenance)}
-                    </Badge>
-                  </td>
-                  <td>
-                    <Badge tone={statusTone(item.latest_run_status ?? "none")}>
-                      {item.latest_run_status ?? "No run evidence"}
-                    </Badge>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-[11px] uppercase tracking-wide text-[var(--muted)]">
+                <tr>
+                  <th className="py-2">Pipeline</th>
+                  <th>Provider</th>
+                  <th>Provenance</th>
+                  <th>Latest evidence</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {pipelines.map((item) => (
+                  <tr key={item.id} className="border-t border-[var(--border)]">
+                    <td className="py-2">
+                      <Link
+                        href={workspaceHref(workspace.slug, `data/pipelines/${item.id}`)}
+                        className="font-medium hover:underline"
+                      >
+                        {item.name}
+                      </Link>
+                    </td>
+                    <td className="text-[var(--muted)]">{item.provider_kind.replaceAll("_", " ")}</td>
+                    <td>
+                      <Badge tone={provenanceTone(item.provenance.provenance)}>
+                        {provenanceLabel(item.provenance.provenance)}
+                      </Badge>
+                    </td>
+                    <td>
+                      <Badge tone={statusTone(item.latest_run_status ?? "none")}>
+                        {item.latest_run_status ?? "No run evidence"}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       ) : null}
       {tab === "Catalog" && detail ? (
@@ -306,6 +319,127 @@ export function PipelinesApp({ route }: { route: string }) {
         </section>
       ) : null}
     </div>
+  );
+}
+
+function ObservedRunsSection({
+  workspaceId,
+  workspaceSlug,
+  canEdit,
+  onRefreshed,
+}: {
+  workspaceId: string;
+  workspaceSlug: string;
+  canEdit: boolean;
+  onRefreshed: () => void;
+}) {
+  const [observed, setObserved] = useState<ObservedRuns | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchObservedRuns(workspaceId)
+      .then(setObserved)
+      .catch((err: unknown) => setError(err instanceof ApiError ? err.message : "Observed runs are unavailable."));
+  }, [workspaceId]);
+
+  async function refresh() {
+    setBusy(true);
+    setError(null);
+    try {
+      setObserved(await refreshObservedRuns(workspaceId));
+      onRefreshed();
+    } catch (err: unknown) {
+      setError(err instanceof ApiError ? err.message : "The provider could not be checked.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="space-y-3 rounded-lg border border-[var(--border)] p-4" data-testid="observed-runs">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-semibold">Runs reported by providers</h2>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Last answers from connected providers. Checking reads run history and never starts a pipeline.
+          </p>
+        </div>
+        {canEdit && observed?.sources.length ? (
+          <Button disabled={busy} onClick={() => void refresh()}>
+            {busy ? "Checking…" : "Check for runs"}
+          </Button>
+        ) : null}
+      </div>
+      {error ? (
+        <p role="alert" className="text-sm text-[var(--warn)]">
+          {error}
+        </p>
+      ) : null}
+      {observed && !observed.sources.length ? (
+        <p className="text-sm text-[var(--muted)]">
+          No connection in this workspace may observe pipelines.{" "}
+          <Link href={workspaceHref(workspaceSlug, "data/connections")} className="text-[var(--accent)] hover:underline">
+            Open Integration Hub
+          </Link>
+        </p>
+      ) : null}
+      {observed?.sources.map((item) => (
+        <div key={item.connection_id} className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-medium">{item.name}</span>
+          <Badge tone={statusTone(item.state)}>{item.state.replaceAll("_", " ")}</Badge>
+          <Badge tone={provenanceTone(item.provenance)}>{provenanceLabel(item.provenance)}</Badge>
+          <span className="text-xs text-[var(--muted)]">
+            {item.last_observed_at ? `Checked ${item.last_observed_at.slice(0, 16).replace("T", " ")} UTC` : "Never checked"}
+            {item.state !== "verified" && item.message ? ` · ${item.message}` : ""}
+          </span>
+        </div>
+      ))}
+      {observed?.runs.length ? (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] text-left text-sm">
+            <thead className="text-[11px] uppercase tracking-wide text-[var(--muted)]">
+              <tr>
+                <th className="py-2">Pipeline</th>
+                <th>Status</th>
+                <th>Started</th>
+                <th>Duration</th>
+                <th>Source</th>
+                <th>
+                  <span className="sr-only">Evidence</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {observed.runs.map((item) => (
+                <tr key={item.observation_id} className="border-t border-[var(--border)]">
+                  <td className="py-2 pr-3">
+                    <p className="font-medium">{item.pipeline_name}</p>
+                    <p className="font-mono text-[11px] text-[var(--muted)]">{item.run_id}</p>
+                  </td>
+                  <td className="pr-3">
+                    <Badge tone={statusTone(item.status)}>{item.status}</Badge>
+                    {item.error ? <p className="text-[11px] text-[var(--muted)]">{item.error}</p> : null}
+                  </td>
+                  <td className="pr-3">{item.started_at ? item.started_at.slice(0, 16).replace("T", " ") : "Unknown"}</td>
+                  <td className="pr-3">{item.duration_ms == null ? "Unknown" : `${Math.round(item.duration_ms / 1000)} s`}</td>
+                  <td className="pr-3">
+                    <Badge tone={provenanceTone(item.provenance)}>{provenanceLabel(item.provenance)}</Badge>
+                  </td>
+                  <td>
+                    <AttachToInvestigation
+                      payload={{ kind: "operational_observation", resource_id: item.observation_id, title: item.pipeline_name }}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : observed?.sources.length ? (
+        <p className="text-sm text-[var(--muted)]">No runs have been reported yet.</p>
+      ) : null}
+    </section>
   );
 }
 

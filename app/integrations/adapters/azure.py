@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
 import json
+import re
 import time
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -18,11 +20,30 @@ from app.integrations.errors import (
     ProviderUnavailable,
 )
 from app.integrations.schemas import AssetDetail, AssetSummary, SemanticQuerySpec
+from app.integrations.access import in_scope as _in_scope
 from app.integrations.sql import require_ident, semantic_select
 
 
 MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 TRANSIENT_STATUS = {429, 502, 503, 504}
+MAX_GROUPS = 250
+RUN_WINDOW = timedelta(days=7)
+UNITY_TYPES = {
+    **dict.fromkeys(("BYTE", "SHORT", "INT", "LONG"), "integer"),
+    **dict.fromkeys(("DECIMAL", "DOUBLE", "FLOAT"), "decimal"),
+    **dict.fromkeys(("STRING", "CHAR", "VARCHAR"), "string"),
+    **dict.fromkeys(("TIMESTAMP", "TIMESTAMP_NTZ"), "timestamp"),
+    "BOOLEAN": "boolean",
+    "DATE": "date",
+}
+RUN_STATUS = {
+    "queued": "queued",
+    "inprogress": "running",
+    "canceling": "running",
+    "succeeded": "succeeded",
+    "failed": "failed",
+    "cancelled": "cancelled",
+}
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -56,10 +77,6 @@ def _blob_service(context: AdapterContext):
         retry_total=1,
     ) as client:
         yield client
-
-
-def _in_scope(qualified: str, authorized: list[str]) -> bool:
-    return any(qualified == item or qualified.startswith(f"{item}.") or qualified.startswith(f"{item}/") for item in authorized)
 
 
 class DatabricksSqlAdapter(UnsupportedMixin):
@@ -104,19 +121,8 @@ class DatabricksSqlAdapter(UnsupportedMixin):
         parts = asset_id.split(".")
         if len(parts) != 3:
             raise AssetNotFound("Databricks table references must be catalog.schema.table.")
-        sql, params = semantic_select(
-            catalog=parts[0],
-            schema=parts[1],
-            table=parts[2],
-            aggregation=spec.aggregation,
-            measure=spec.measure_column,
-            filters=[(item["column"], item["operator"], item.get("value")) for item in spec.filters],
-            group_by=spec.group_by_columns,
-            date_column=spec.date_column,
-            date_from=spec.date_from,
-            date_to=spec.date_to,
-            max_rows=context.max_rows,
-        )
+        max_groups = min(spec.limit or MAX_GROUPS, context.max_rows)
+        sql, parameters = semantic_select(catalog=parts[0], schema=parts[1], table=parts[2], spec=spec, max_groups=max_groups)
         warehouse_id = context.binding_config.get("warehouse_id")
         # Submitting a statement to a stopped warehouse starts it.
         if _databricks_get(context, f"/api/2.0/sql/warehouses/{quote(str(warehouse_id), safe='')}").get("state") != "RUNNING":
@@ -127,7 +133,7 @@ class DatabricksSqlAdapter(UnsupportedMixin):
             {
                 "warehouse_id": warehouse_id,
                 "statement": sql,
-                "parameters": [{"value": str(item)} for item in params],
+                "parameters": parameters,
                 # Give up on the server first, so a slow statement is cancelled rather than orphaned.
                 "wait_timeout": f"{max(5, min(10, int(context.request_timeout()) - 1))}s",
                 "on_wait_timeout": "CANCEL",
@@ -143,13 +149,34 @@ class DatabricksSqlAdapter(UnsupportedMixin):
                 failure_category="compute_unavailable" if status in {"PENDING", "RUNNING"} else "invalid_configuration",
                 notes="Databricks did not complete the bounded statement.",
             )
-        data_array = ((payload.get("result") or {}).get("data_array")) or []
+        rows = [_aggregate_row(item) for item in (payload.get("result") or {}).get("data_array") or []]
+        groups = [item for item in rows if not item["is_total"]]
         return AdapterResult(
             ok=True,
             capability="semantic_query",
-            data={"rows": data_array[: context.max_rows], "statement_id": payload.get("statement_id"), "sql_shape": "semantic_select"},
+            data={
+                "total": next((item for item in rows if item["is_total"]), None),
+                "groups": groups[:max_groups] if spec.group_by_columns or spec.time_granularity else [],
+                "truncated": len(groups) > max_groups,
+                "observed_at": datetime.now(timezone.utc).isoformat(),
+                "provenance": "live_azure",
+            },
             notes="Executed through the authorized Databricks SQL adapter.",
         )
+
+
+def _aggregate_row(row: list[Any]) -> dict[str, Any]:
+    is_total, key, value, matching, measured, currencies, currency, currency_rows = row
+    return {
+        "is_total": str(is_total) == "1",
+        "key": key,
+        "value": value,
+        "matching": int(matching),
+        "measured": int(measured),
+        "currencies": int(currencies),
+        "currency": currency,
+        "currency_rows": int(currency_rows),
+    }
 
 
 class UnityCatalogAdapter(UnsupportedMixin):
@@ -210,7 +237,10 @@ class UnityCatalogAdapter(UnsupportedMixin):
         for part in parts:
             require_ident(part)
         payload = _databricks_get(context, f"/api/2.1/unity-catalog/tables/{quote(parts[0])}.{quote(parts[1])}.{quote(parts[2])}")
-        columns = [{"name": item.get("name"), "type": item.get("type_name") or item.get("type_text")} for item in payload.get("columns") or []]
+        columns = [
+            {"name": item.get("name"), "type": UNITY_TYPES.get(str(item.get("type_name") or "").upper(), "unknown")}
+            for item in payload.get("columns") or []
+        ]
         return AssetDetail(
             id=asset_id,
             kind="table",
@@ -324,34 +354,58 @@ class DataFactoryAdapter(UnsupportedMixin):
             return AdapterResult(ok=False, capability="verify", failure_category="not_configured", notes="Live Data Factory monitoring is disabled.")
         payload = _arm_get(context, _factory_path(context) + "/pipelines?api-version=2018-06-01")
         names = [item.get("name") for item in payload.get("value") or [] if item.get("name")]
-        allowed = [name for name in names if _in_scope(name, context.authorized_resources)] if context.authorized_resources else names
-        return AdapterResult(ok=True, capability="verify", data={"pipelines_observed": allowed[: context.max_rows]}, notes="Pipeline identifiers only. Cortex Aion does not orchestrate ADF.")
+        return AdapterResult(ok=True, capability="verify", data={"pipelines_observed": names[: context.max_rows]}, notes="Pipeline identifiers only. Cortex Aion does not orchestrate ADF.")
 
     def operations(self, context: AdapterContext) -> AdapterResult:
         require_live(context)
+        # The approved resource is the factory itself, so its pipelines need no further scope check.
+        if context.binding_config.get("factory_name") not in context.authorized_resources:
+            raise AuthorizationDenied("This Data Factory is outside the authorized resource scope.")
+        now = datetime.now(timezone.utc)
         query = _arm_post(
             context,
             _factory_path(context) + "/queryPipelineRuns?api-version=2018-06-01",
-            {"lastUpdatedAfter": "1970-01-01T00:00:00.0000000Z", "lastUpdatedBefore": "2100-01-01T00:00:00.0000000Z"},
+            {
+                "lastUpdatedAfter": (now - RUN_WINDOW).isoformat(),
+                "lastUpdatedBefore": now.isoformat(),
+                "orderBy": [{"orderBy": "RunStart", "order": "DESC"}],
+            },
         )
-        runs = []
-        for item in (query.get("value") or [])[: context.max_rows]:
-            pipeline = item.get("pipelineName")
-            if context.authorized_resources and pipeline and not _in_scope(pipeline, context.authorized_resources):
-                continue
-            runs.append(
-                {
-                    "pipeline_id": pipeline,
-                    "name": pipeline,
-                    "status": str(item.get("status") or "unknown").lower(),
-                    "run_id": item.get("runId"),
-                    "started_at": item.get("runStart"),
-                    "completed_at": item.get("runEnd"),
-                    "duration_ms": item.get("durationInMs"),
-                    "error": ((item.get("message") or "")[:240]) or None,
-                }
-            )
-        return AdapterResult(ok=True, capability="operations_observe", data={"runs": runs, "labelled": "live"}, notes="Normalized ADF run observations. Azure remains the execution owner.")
+        found = query.get("value") or []
+        runs = [
+            {
+                "pipeline_id": item.get("pipelineName"),
+                "name": item.get("pipelineName"),
+                "status": RUN_STATUS.get(str(item.get("status") or "").lower(), "unknown"),
+                "run_id": item.get("runId"),
+                "started_at": item.get("runStart"),
+                "completed_at": item.get("runEnd"),
+                "duration_ms": item.get("durationInMs"),
+                "error": _run_error(item),
+            }
+            for item in found[: context.max_rows]
+            if item.get("runId") and item.get("pipelineName")
+        ]
+        return AdapterResult(
+            ok=True,
+            capability="operations_observe",
+            data={
+                "runs": runs,
+                "observed_at": now.isoformat(),
+                "window_days": RUN_WINDOW.days,
+                "truncated": bool(query.get("continuationToken")) or len(found) > context.max_rows,
+                "labelled": "live",
+            },
+            notes="Normalized ADF run observations. Azure remains the execution owner.",
+        )
+
+
+def _run_error(item: dict[str, Any]) -> str | None:
+    """ADF messages can quote storage paths and account names, so only the error code is kept."""
+    if str(item.get("status") or "").lower() != "failed":
+        return None
+    code = re.search(r"ErrorCode=(\w{1,80})", str(item.get("message") or ""))
+    return code.group(1) if code else "pipeline_failed"
 
 
 class FoundryRuntimeAdapter(UnsupportedMixin):

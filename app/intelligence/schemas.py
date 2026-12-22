@@ -26,6 +26,9 @@ AnalyticalStatus = Literal[
     "limit_exceeded",
 ]
 
+# Where a value came from, or why there is none. Uploaded files are none of live, historical or synthetic.
+ExecutionMode = Literal["live", "historical", "synthetic", "uploaded", "definition_only", "unavailable", "blocked"]
+
 
 class AnalyticalFilter(BaseModel):
     property_id: str
@@ -67,6 +70,10 @@ class ExportRequest(AnalyticalQuery):
     format: Literal["csv", "json"] = "json"
 
 
+class GoldConnectRequest(BaseModel):
+    agent_access: bool = False
+
+
 class SeriesPoint(BaseModel):
     key: str
     label: str
@@ -88,13 +95,22 @@ class AnalyticalProvenance(BaseModel):
     provenance_kind: Optional[str] = None
     availability: Optional[str] = None
     workspace_kind: Optional[str] = None
+    connection_id: Optional[str] = None
+    source_resource: Optional[str] = None
+    source_version: Optional[str] = None
+    observed_at: Optional[datetime] = None
+    data_from: Optional[str] = None
+    data_through: Optional[str] = None
 
 
 class AnalyticalResult(BaseModel):
     metric_id: str
     metric_name: Optional[str] = None
     metric_slug: Optional[str] = None
+    description: Optional[str] = None
     status: AnalyticalStatus
+    execution_mode: ExecutionMode = "unavailable"
+    reason_code: Optional[str] = None
     value: Optional[str] = None
     series: list[SeriesPoint] = Field(default_factory=list)
     unit: Optional[str] = None
@@ -106,7 +122,7 @@ class AnalyticalResult(BaseModel):
     dataset_version_id: Optional[str] = None
     content_hash: Optional[str] = None
     applied_filters: list[dict[str, Any]] = Field(default_factory=list)
-    source_row_count: int = 0
+    source_row_count: Optional[int] = 0  # None when the provider aggregates and does not report it
     matching_row_count: int = 0
     evaluated_row_count: int = 0
     null_count: int = 0
@@ -115,6 +131,8 @@ class AnalyticalResult(BaseModel):
     warnings: list[str] = Field(default_factory=list)
     message: Optional[str] = None
     definition_status: Optional[str] = None
+    truncated: bool = False
+    evidence_reference: Optional[str] = None
 
 
 class CompatibleProperty(BaseModel):
@@ -140,6 +158,7 @@ class PublishedMetric(BaseModel):
     definition_status: str
     executable: bool
     status: str
+    execution_mode: ExecutionMode = "unavailable"
     availability_reason: Optional[str] = None
     ontology_revision_id: Optional[str] = None
     compatible_dimensions: list[CompatibleProperty] = Field(default_factory=list)

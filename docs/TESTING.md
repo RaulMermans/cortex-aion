@@ -23,6 +23,7 @@ Prefer a small, meaningful suite over repetitive tests. Cover critical behaviour
 | Investigations | `tests/test_investigations.py` | Lifecycle, immutable evidence, reasoning/report, isolation, Sprint 07 lineage/seed regressions |
 | Aion Agent | `tests/test_agent.py`, `tests/test_foundry_provider.py` | Ownership, tools, citations, Foundry continuation, budgets, production harness lockout |
 | Integrations | `tests/test_integrations.py` | Connection lifecycle, discovery isolation, semantic SQL safety, labelled ADF fixtures, 09B toolset regression |
+| Enterprise journeys | `tests/test_enterprise_integration.py` | Gold, Databricks, ADF and Horizon end to end over simulated providers |
 | Governance | `tests/test_governance.py` | Proposal lifecycle, deny-by-default policy, isolation, approval integrity, blocked external execute, audit |
 | Customization | `tests/test_customization.py` | Configuration compatibility, templates, mandatory modules, dashboard isolation, integration/governance preservation |
 | Hardening | `tests/test_hardening.py` | Unsafe configuration, isolation, migration, backup, provider failure, limits and log content |

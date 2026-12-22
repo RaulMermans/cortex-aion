@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { AgentScreenSync } from "@/lib/agent-screen";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import { workspaceHref } from "@/lib/modules";
-import { fetchOverviewAnalytics, formatIndicator } from "@/lib/intelligence";
+import { fetchOverviewAnalytics, formatIndicator, modeLabel, sourceLine } from "@/lib/intelligence";
 import { fetchDashboard } from "@/lib/customization";
 import { ApiError } from "@/lib/api";
 import { BarChart } from "@/components/intelligence/charts";
@@ -178,7 +178,7 @@ function WidgetCard({
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-sm font-medium">{widget.title}</h3>
         <span className="text-[11px] tracking-wide text-[var(--muted)]">
-          {widget.status === "ok" ? "observed" : widget.status}
+          {widget.status === "ok" ? (widget.provenance ? modeLabel(widget.provenance) : "Current") : modeLabel(widget.provenance === "blocked" ? "blocked" : widget.status)}
         </span>
       </div>
       {widget.status !== "ok" ? (
@@ -187,6 +187,9 @@ function WidgetCard({
       {widget.status === "ok" && widget.type === "metric" && payload.status ? (
         <div className="mt-2">
           <p className="text-2xl font-semibold tabular-nums">{formatIndicator(payload as never)}</p>
+          {sourceLine(payload as never) ? (
+            <p className="mt-1 text-[11px] break-words text-[var(--muted)]">{sourceLine(payload as never)}</p>
+          ) : null}
         </div>
       ) : null}
       {widget.status === "ok" && widget.type === "metric_breakdown" && Array.isArray(payload.series) ? (
@@ -201,7 +204,10 @@ function WidgetCard({
         </dl>
       ) : null}
       {widget.status === "ok" && widget.type === "connection_summary" ? (
-        <p className="mt-2 text-sm">{String(payload.total ?? 0)} registered connections</p>
+        <p className="mt-2 text-sm">
+          {String(payload.total ?? 0)} registered
+          {Object.entries((payload.by_status as Record<string, number>) ?? {}).map(([status, count]) => ` · ${count} ${status.replaceAll("_", " ")}`)}
+        </p>
       ) : null}
       {widget.status === "ok" && widget.type === "recent_investigations" ? (
         <p className="mt-2 text-sm">{String(payload.open_count ?? 0)} open investigations</p>
@@ -239,7 +245,7 @@ function nextSetupAction(slug: string, dataKind: string, kind: string, overview:
     return {
       href: workspaceHref(slug, "intelligence"),
       label: "Explore Intelligence",
-      detail: "Published metrics are executing against pinned local datasets. Open Intelligence to group, filter and inspect evidence.",
+      detail: "Published metrics are calculated from their mapped sources. Open Intelligence to group, filter and inspect evidence.",
     };
   }
   if (kind === "synthetic") {

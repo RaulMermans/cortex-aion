@@ -47,6 +47,7 @@ from app.db.models import (
 )
 from app.limits import LimitExceeded, expensive
 from app.observability import log_event
+from app.integrations.service import IntegrationService
 from app.providers.agent import AgentTurnOutcome, AgentTurnRequest, UnavailableFoundryProvider
 from app.providers.foundry import resolve_foundry_runtime
 from app.workspaces.errors import WorkspaceError, WorkspaceForbidden
@@ -84,6 +85,7 @@ class AgentService:
         self.entities = entities
         self.datasets = datasets
         self.operations = operations
+        self.integrations = IntegrationService(session, workspaces, datasets, settings)
         self.investigations = investigations
         self.settings = settings
         self.context = ContextAssembler(self)

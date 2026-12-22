@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from hashlib import sha1
-from typing import Any, Optional
+from hashlib import sha256
+from typing import TYPE_CHECKING, Any, Optional
 from uuid import uuid4
 
 from sqlalchemy import select
@@ -26,10 +27,12 @@ from app.db.models import (
     OperationalObservationRecord,
     PipelineDefinitionRecord,
     PipelineRunRecord,
+    WorkspaceConnectionRecord,
     utcnow,
 )
 from app.datasets.models import SECRET_KEYS
 from app.datasets.service import DatasetService
+from app.integrations.access import source_access
 from app.operations.errors import (
     AlertNotFound,
     InvalidOperationsRequest,
@@ -40,12 +43,16 @@ from app.operations.evidence import INTERPRETATION, QUARANTINED_LINES, README_SO
 from app.operations.providers import UnconnectedAzureMonitorProvider
 from app.operations.schemas import (
     AssetRef,
+    ConnectedSourceQuality,
     EvidenceRef,
     FreshnessPolicyWrite,
     FreshnessStatus,
     LineageEdge,
     LineageGraph,
     LineageNode,
+    ObservedRun,
+    ObservedRuns,
+    ObservedSource,
     OperationalAlert,
     OperationsContext,
     OperationsOverview,
@@ -68,8 +75,21 @@ from app.workspaces.errors import ArchivedWorkspaceError, WorkspaceForbidden
 from app.workspaces.service import WorkspaceService
 from app.security.local_identity import ROLE_RANK
 
+if TYPE_CHECKING:
+    from app.integrations.service import IntegrationService
+
 MAX_LINEAGE_NODES = 80
 MAX_LINEAGE_DEPTH = 6
+
+# Runs reported by a provider, stored as observations and listed apart from documented evidence.
+PIPELINE_RUN = "pipeline_run"
+
+
+def _sortable(value: Optional[datetime]) -> datetime:
+    """SQLite returns times without a zone and PostgreSQL with one; both are UTC."""
+    if value is None:
+        return datetime.min.replace(tzinfo=timezone.utc)
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
 def ops_provenance(kind: str | None) -> str:
@@ -95,14 +115,15 @@ class OperationsService:
         self.datasets = datasets
         self.azure = UnconnectedAzureMonitorProvider()
 
-    def overview(self, workspace_id: str) -> OperationsOverview:
+    def overview(self, workspace_id: str, *, for_agent: bool = False) -> OperationsOverview:
         workspace = self._member(workspace_id)
+        observed = self.observed_runs(workspace.id, for_agent=for_agent, limit=5)
         pipelines = self.list_pipelines(workspace.id)
         runs = [self._run_summary(row) for row in self._runs(workspace.id)]
         quality = self.quality(workspace.id)
         alerts = [item for item in self.alerts(workspace.id) if item.active and not item.acknowledged]
         freshness = self.freshness(workspace.id)
-        latest = sorted(runs, key=lambda item: item.completed_at or datetime.min.replace(tzinfo=timezone.utc), reverse=True)[:5]
+        latest = sorted(runs, key=lambda item: _sortable(item.completed_at), reverse=True)[:5]
         return OperationsOverview(
             pipelines=len([item for item in pipelines if item.status == "active"]),
             runs_with_evidence=len(runs),
@@ -110,12 +131,136 @@ class OperationsService:
             quality_failed_rules=quality.rules_failed,
             active_alerts=len(alerts),
             freshness_unknown=len([item for item in freshness if item.state == "unknown"]),
-            azure_live=False,
+            # A successful answer from Data Factory within a day; past runs alone never set this.
+            azure_live=any(item.provenance == "verified_live" and item.state == "verified" for item in observed.sources),
+            observed=observed,
             provenance_notes=[
                 "Local, historical and synthetic evidence are listed separately.",
                 "Azure execution remains in Data Factory. Cortex Aion only shows authorized observations.",
             ],
         )
+
+    def observed_runs(self, workspace_id: str, *, for_agent: bool = False, limit: int = 50) -> ObservedRuns:
+        """The last answers from providers. Reading them never contacts Azure."""
+        workspace = self._member(workspace_id)
+        integrations = self._integrations()
+        sources: list[ObservedSource] = []
+        for row in integrations.pipeline_connections(workspace.id):
+            if for_agent and not row.agent_access:
+                continue
+            ready = next(item for item in integrations.readiness(row) if item.capability == "operations_observe")
+            sources.append(
+                ObservedSource(
+                    connection_id=row.id,
+                    name=row.name,
+                    provenance="synthetic_demonstration" if row.provider_type == "synthetic" else "verified_live",
+                    state="stale" if ready.state == "verified" and ready.stale else ready.state,
+                    last_observed_at=ready.last_observed_at,
+                    message=ready.notes,
+                )
+            )
+        rows = self.session.scalars(
+            select(OperationalObservationRecord)
+            .where(
+                OperationalObservationRecord.workspace_id == workspace.id,
+                OperationalObservationRecord.category == PIPELINE_RUN,
+                OperationalObservationRecord.resource_id.in_([item.connection_id for item in sources]),
+            )
+            .order_by(OperationalObservationRecord.observed_at.desc())
+            .limit(500)
+        )
+        runs = [
+            ObservedRun(
+                observation_id=row.id,
+                connection_id=row.resource_id or "",
+                observed_at=row.observed_at,  # type: ignore[arg-type]
+                provenance=row.provenance_kind,  # type: ignore[arg-type]
+                **row.value_json,
+            )
+            for row in rows
+        ]
+        runs.sort(key=lambda item: _sortable(item.started_at), reverse=True)
+        return ObservedRuns(sources=sources, runs=runs[:limit])
+
+    def refresh_observed_runs(self, workspace_id: str) -> ObservedRuns:
+        """Asks the authorized providers now and stores what they answer. It never starts or changes a run."""
+        workspace = self._editor(workspace_id)
+        for connection, payload in self._integrations().observe_pipelines(workspace.id):
+            for run in (payload or {}).get("runs") or []:
+                self._store_run(workspace.id, connection, run, (payload or {})["observed_at"])
+        self.session.flush()
+        return self.observed_runs(workspace.id)
+
+    def _store_run(self, workspace_id: str, connection: WorkspaceConnectionRecord, run: dict[str, Any], observed_at: str) -> None:
+        # shortcut: observations are never pruned, add retention if a factory runs hundreds of times a day
+        key = "run:" + sha256(f"{connection.id}:{run['run_id']}".encode()).hexdigest()
+        row = self.session.scalar(
+            select(OperationalObservationRecord).where(
+                OperationalObservationRecord.workspace_id == workspace_id, OperationalObservationRecord.seed_key == key
+            )
+        )
+        if row is None:
+            row = OperationalObservationRecord(
+                id=str(uuid4()), workspace_id=workspace_id, seed_key=key, category=PIPELINE_RUN, resource_kind="pipeline"
+            )
+            self.session.add(row)
+        synthetic = connection.provider_type == "synthetic"
+        value = ObservedRun(
+            observation_id=row.id,
+            connection_id=connection.id,
+            pipeline_name=run["name"],
+            observed_at=observed_at,  # type: ignore[arg-type]
+            provenance="synthetic_demonstration" if synthetic else "verified_live",
+            **{key: run.get(key) for key in ("run_id", "status", "started_at", "completed_at", "duration_ms", "error")},
+        )
+        row.resource_id = connection.id
+        row.severity = "error" if value.status == "failed" else "info"
+        row.title = f"{value.pipeline_name}: {value.status}"[:200]
+        row.description = "Pipeline run reported by a synthetic fixture." if synthetic else "Pipeline run reported by Azure Data Factory."
+        row.observed_at = value.observed_at
+        row.provenance_kind = value.provenance
+        row.evidence_reference = f"pipeline_run:{value.run_id}"[:240]
+        row.value_json = value.model_dump(
+            mode="json", include={"pipeline_name", "run_id", "status", "started_at", "completed_at", "duration_ms", "error"}
+        )
+
+    def _source_note(self, version: DatasetVersionRecord) -> dict[str, Any]:
+        """What the last successful read said about this source."""
+        access = source_access(self.session, self.datasets.settings, version)
+        noted = (access.connection.last_success_json or {}).get("sources") if access.connection else None
+        return (noted or {}).get(access.asset_id) or {}
+
+    def _integrations(self) -> IntegrationService:
+        from app.integrations.service import IntegrationService
+
+        return IntegrationService(self.session, self.workspaces, self.datasets, self.datasets.settings)
+
+    def _connected_sources(self, workspace_id: str, datasets: list[DatasetRecord]) -> list[ConnectedSourceQuality]:
+        integrations = self._integrations()
+        items = []
+        for dataset in datasets:
+            version = self.session.get(DatasetVersionRecord, dataset.current_version_id or "")
+            if version is None or version.storage_kind != "connection_asset":
+                continue
+            access = source_access(self.session, self.datasets.settings, version)
+            ready = None
+            source = self._source_note(version)
+            if access.connection is not None:
+                ready = next((item for item in integrations.readiness(access.connection) if item.capability == "semantic_query"), None)
+            items.append(
+                ConnectedSourceQuality(
+                    dataset_id=dataset.id,
+                    dataset_name=dataset.name,
+                    availability="available" if access.code is None else "registered_not_connected",
+                    state=ready.state if ready else "not_configured",
+                    last_observed_at=ready.last_observed_at if ready else None,
+                    failure_category=ready.failure_category if ready else access.code,
+                    source_version=source.get("source_version"),
+                    data_through=source.get("data_through"),
+                    notes=access.message or "Schema contracts can be checked. Row-level rules are not evaluated on connected sources.",
+                )
+            )
+        return items
 
     def list_pipelines(self, workspace_id: str, *, include_archived: bool = False) -> list[PipelineSummary]:
         workspace = self._member(workspace_id)
@@ -739,6 +884,7 @@ class OperationsService:
             rules=rules,
             quarantine=self._quarantine(workspace.id, workspace.slug, datasets),
             schema_changes=schema_changes,
+            connected_sources=self._connected_sources(workspace.id, datasets),
             limitations=[
                 "A failed structural rule does not by itself establish fraud, operational failure or commercial impact.",
                 "A record that violates a contract is not necessarily a quarantined record.",
@@ -818,7 +964,14 @@ class OperationsService:
                 continue
             observed = None
             provenance: str = "locally_observed"
-            if policy.basis in {"last_local_import", "last_dataset_version"}:
+            if version and version.storage_kind == "connection_asset":
+                # Its version row dates from registration, which says nothing about the data.
+                provenance = "unavailable"
+                through = self._source_note(version).get("data_through")
+                if policy.basis == "last_verified_source_update" and through:
+                    provenance = ops_provenance(source_access(self.session, self.datasets.settings, version).provenance)
+                    observed = datetime.fromisoformat(through)
+            elif policy.basis in {"last_local_import", "last_dataset_version"}:
                 if version and version.storage_kind == "local_file":
                     observed = version.created_at
                 elif version and version.availability == "registered_not_connected":
@@ -1107,7 +1260,7 @@ class OperationsService:
             ProviderHealthItem(
                 id="foundry.agent",
                 title="Microsoft Foundry",
-                implementation_status="stub",
+                implementation_status="adapter",
                 configuration_status=foundry.kind,
                 connectivity="unverified",
                 provenance="unavailable",
@@ -1116,15 +1269,10 @@ class OperationsService:
         ]
 
     def _connection_health(self, workspace_id: str) -> list[ProviderHealthItem]:
-        try:
-            from app.integrations.service import IntegrationService
-
-            integrations = IntegrationService(self.session, self.workspaces, self.datasets, self.datasets.settings)
-        except Exception:
-            return []
+        integrations = self._integrations()
         items: list[ProviderHealthItem] = []
         for connection in integrations.list_connections(workspace_id):
-            if connection.provider_type not in {"azure_data_factory", "synthetic", "databricks_sql", "adls_gen2", "unity_catalog"}:
+            if connection.provider_type not in {"azure_data_factory", "synthetic", "databricks_sql", "adls_gen2", "unity_catalog", "delta_gold"}:
                 continue
             provenance = "synthetic_demonstration" if connection.labelled_synthetic else "unavailable"
             if connection.status == "operational" and not connection.labelled_synthetic:
@@ -1156,7 +1304,10 @@ class OperationsService:
         observations = list(
             self.session.scalars(
                 select(OperationalObservationRecord)
-                .where(OperationalObservationRecord.workspace_id == workspace.id)
+                .where(
+                    OperationalObservationRecord.workspace_id == workspace.id,
+                    OperationalObservationRecord.category != PIPELINE_RUN,
+                )
                 .order_by(OperationalObservationRecord.created_at.desc())
                 .limit(12)
             )
@@ -1238,7 +1389,10 @@ class OperationsService:
         return list(
             self.session.scalars(
                 select(OperationalObservationRecord)
-                .where(OperationalObservationRecord.workspace_id == workspace.id)
+                .where(
+                    OperationalObservationRecord.workspace_id == workspace.id,
+                    OperationalObservationRecord.category != PIPELINE_RUN,
+                )
                 .order_by(OperationalObservationRecord.title.asc())
             )
         )

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.compare import apply_typed_filter, cell_key, parse_source_date, sort_tuple
 from app.config import Settings
 from app.db.models import EntityPresentationRecord, EntitySegmentRecord, utcnow
+from app.datasets.service import AGGREGATE_ONLY
 from app.entities.errors import (
     DuplicateSegmentSlugError,
     EntityNotFound,
@@ -474,7 +475,10 @@ class EntityService:
         warnings: list[str] = []
         if readiness == "available":
             availability, records = self._records(workspace_id, mapping["dataset_id"], mapping["dataset_version_id"])
-            if records is None:
+            if availability == "aggregate_only":
+                readiness, reason = "unavailable", AGGREGATE_ONLY
+                provenance.provider = "connection_adapter"
+            elif records is None:
                 readiness = "missing_local_data" if availability == "missing_local_file" else "unavailable"
                 reason = f"Records are not available ({availability})."
             elif len(records) > self.settings.max_tabular_rows:

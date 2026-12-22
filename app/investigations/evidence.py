@@ -19,10 +19,10 @@ from app.db.models import (
     utcnow,
 )
 from app.entities.schemas import RelatedQueryRequest
-from app.intelligence.schemas import AnalyticalQuery
+from app.intelligence.schemas import AnalyticalQuery, AnalyticalResult
 from app.investigations.errors import EvidenceResolutionError
 from app.investigations.schemas import EvidenceAttachRequest
-from app.operations.service import ops_provenance
+from app.operations.service import PIPELINE_RUN, ops_provenance
 
 MAX_SNAPSHOT_CHARS = 12_000
 MAX_SERIES = 40
@@ -97,6 +97,26 @@ def bound_snapshot(payload: dict[str, Any]) -> dict[str, Any]:
         "keys": sorted(payload.keys())[:20],
     }
     return compact
+
+
+def _result_provenance(result: AnalyticalResult) -> str:
+    """A read that failed is evidence of unavailability, not of the source it could not reach."""
+    if result.execution_mode in {"unavailable", "blocked", "definition_only"}:
+        return "unavailable"
+    return ops_provenance(result.provenance.provenance_kind)
+
+
+def _result_source(result: AnalyticalResult) -> dict[str, Any]:
+    """What identifies the exact data behind the value, so later reads can be told apart from it."""
+    source = result.provenance
+    return {
+        "currency": result.currency,
+        "execution_mode": result.execution_mode,
+        "source_resource": source.source_resource,
+        "source_version": source.source_version,
+        "data_from": source.data_from,
+        "data_through": source.data_through,
+    }
 
 
 class EvidenceResolver:
@@ -189,8 +209,9 @@ class EvidenceResolver:
             kind = "analytical_grouped"
         else:
             kind = "analytical_metric"
-        provenance = ops_provenance(result.provenance.provenance_kind)
         limitations = list(result.warnings)
+        if result.message:
+            limitations.append(result.message)
         if result.provenance.workspace_kind == "synthetic":
             limitations.append("This calculation used synthetic demonstration data. It is not an enterprise business result.")
         limitations.extend(payload.limitations or [])
@@ -198,8 +219,8 @@ class EvidenceResolver:
             kind=kind,
             title=payload.title or result.metric_name or "Metric result",
             source_reference=f"intelligence:{result.metric_id}",
-            provenance=provenance,
-            observed_at=None,
+            provenance=_result_provenance(result),
+            observed_at=result.provenance.observed_at,
             evaluated_at=result.computed_at,
             ontology_revision_id=result.ontology_revision_id,
             dataset_version_id=result.dataset_version_id,
@@ -209,6 +230,7 @@ class EvidenceResolver:
                 "status": result.status,
                 "value": result.value,
                 "unit": result.unit,
+                **_result_source(result),
                 "series": series_payload,
                 **(
                     {
@@ -261,6 +283,7 @@ class EvidenceResolver:
             "metric_id": metric_id,
             "status": result.status,
             "value": result.value,
+            **_result_source(result),
             "series": series_payload,
             "query": query.model_dump(mode="json"),
         }
@@ -270,13 +293,13 @@ class EvidenceResolver:
             kind="analytical_view",
             title=payload.title or title,
             source_reference=f"analytical_views:{view_id}",
-            provenance=ops_provenance(result.provenance.provenance_kind),
-            observed_at=None,
+            provenance=_result_provenance(result),
+            observed_at=result.provenance.observed_at,
             evaluated_at=result.computed_at,
             ontology_revision_id=revision or result.ontology_revision_id,
             dataset_version_id=result.dataset_version_id,
             snapshot=snapshot,
-            limitations=list(result.warnings) + (payload.limitations or []),
+            limitations=[*result.warnings, *([result.message] if result.message else []), *(payload.limitations or [])],
             href="/intelligence",
         )
 
@@ -657,7 +680,7 @@ class EvidenceResolver:
                 "value": row.value_json,
             },
             limitations=payload.limitations or [],
-            href="/data/quality",
+            href="/data/pipelines" if row.category == PIPELINE_RUN else "/data/quality",
         )
 
     def _freshness(self, workspace_id: str, payload: EvidenceAttachRequest) -> ResolvedEvidence:

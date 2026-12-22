@@ -45,6 +45,13 @@ PROVIDER_CATALOG = (
         "restrictions": ["Read-only.", "No arbitrary SQL.", "Compute-sensitive operations stay gated."],
     },
     {
+        "provider_type": "delta_gold",
+        "display_name": "RetailSur Gold (Delta)",
+        "capabilities": ["verify", "discover", "inspect", "semantic_query"],
+        "setup": ["CORTEX_RETAILSUR_LIVE_ENABLED must be set by the operator."],
+        "restrictions": ["One approved table.", "RetailSur owners only.", "Read-only aggregates."],
+    },
+    {
         "provider_type": "unity_catalog",
         "display_name": "Unity Catalog",
         "capabilities": ["verify", "discover", "inspect"],
@@ -286,6 +293,7 @@ class CustomizationService:
                             "name": item.name,
                             "status": item.status,
                             "enabled": item.enabled,
+                            "readiness": [entry.model_dump(mode="json") for entry in item.readiness],
                         }
                         for item in provider_connections
                     ],
@@ -449,16 +457,20 @@ class CustomizationService:
         query = AnalyticalQuery(metric_id=metric.id, ontology_revision_id=context.ontology_revision_id)
         if breakdown:
             dimension = next((item for item in metric.compatible_dimensions if item.semantic_type == "category"), None)
-            if dimension is None:
+            if dimension is not None:
+                query.group_by_property_ids = [dimension.id]
+                query.limit = 8
+            elif metric.compatible_date_properties:
+                query.date_property_id = metric.compatible_date_properties[0].id
+                query.time_granularity = "month"
+            else:
                 return WidgetResult(
                     id=widget.id,
                     type=widget.type,
                     title=metric.name,
                     status="unavailable",
-                    message="This metric has no published categorical breakdown.",
+                    message="This metric has no published category or date to break it down by.",
                 )
-            query.group_by_property_ids = [dimension.id]
-            query.limit = 8
         result = self.intelligence.query(workspace_id, query)
         if result.status == "ok":
             status = "ok"
@@ -475,7 +487,7 @@ class CustomizationService:
             title=widget.title or (f"{metric.name} breakdown" if breakdown else metric.name),
             status=status,  # type: ignore[arg-type]
             message=message,
-            provenance=result.provenance.provider,
+            provenance=result.execution_mode,
             payload=result.model_dump(mode="json"),
         )
 

@@ -51,8 +51,8 @@ export function fetchConnectionOperations(workspaceId: string, connectionId: str
 }
 
 export function statusTone(status: string): "accent" | "warn" | "muted" | "neutral" {
-  if (status === "operational") return "accent";
+  if (status === "operational" || status === "verified") return "accent";
   if (status === "disabled" || status === "unverified" || status === "not_configured") return "muted";
-  if (status === "unavailable" || status === "degraded") return "warn";
+  if (["unavailable", "degraded", "failed", "restricted", "compute_unavailable"].includes(status)) return "warn";
   return "neutral";
 }

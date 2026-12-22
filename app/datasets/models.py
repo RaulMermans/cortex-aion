@@ -43,7 +43,7 @@ Availability = Literal[
 ValidationStatus = Literal["accepted", "rejected", "not_applicable"]
 ProfileStatus = Literal["complete", "unavailable", "missing_local_file"]
 StatisticsKind = Literal["exact", "sample", "approximate", "unavailable"]
-StorageKind = Literal["local_file", "none"]
+StorageKind = Literal["local_file", "connection_asset", "none"]
 FilterOperator = Literal[
     "eq",
     "neq",

@@ -2826,6 +2826,53 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/intelligence/live-gold/connect": {
+      "post": {
+        "summary": "Connect Live Gold",
+        "operationId": "connect_live_gold_api_v1_workspaces__workspace_id__intelligence_live_gold_connect_post",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoldConnectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/intelligence/overview": {
       "get": {
         "summary": "Overview",
@@ -4306,6 +4353,80 @@
             "schema": {
               "type": "string",
               "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/operations/observed-runs": {
+      "get": {
+        "summary": "Observed Runs",
+        "operationId": "observed_runs_api_v1_workspaces__workspace_id__operations_observed_runs_get",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/operations/observed-runs/refresh": {
+      "post": {
+        "summary": "Refresh Observed Runs",
+        "operationId": "refresh_observed_runs_api_v1_workspaces__workspace_id__operations_observed_runs_refresh_post",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
             }
           }
         ],
@@ -10120,6 +10241,17 @@
           "warning_threshold_seconds"
         ],
         "title": "FreshnessPolicyWrite"
+      },
+      "GoldConnectRequest": {
+        "properties": {
+          "agent_access": {
+            "type": "boolean",
+            "title": "Agent Access",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "GoldConnectRequest"
       },
       "HTTPValidationError": {
         "properties": {

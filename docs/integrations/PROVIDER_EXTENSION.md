@@ -21,7 +21,9 @@ This document describes the current extension points. It is not a plugin marketp
 3. Register an operator-owned binding id. Workspace users select that binding; they cannot submit hosts, URLs, connection strings or secrets.
 4. Declare supported capabilities on the binding and connection. Unknown capabilities are rejected.
 
-Current implemented provider types: `foundry` (agent status), `databricks_sql`, `unity_catalog`, `adls_gen2`, `azure_data_factory`, `local`, `synthetic`.
+Current implemented provider types: `foundry` (agent status), `databricks_sql`, `unity_catalog`, `adls_gen2`, `azure_data_factory`, `delta_gold`, `local`, `synthetic`.
+
+A semantic query returns either bounded `records`, which the semantic engine aggregates, or a `total` with `groups` computed by the provider. Both must include the observation time, and the source version and data dates when known.
 
 Do not add MongoDB, Snowflake, Google Cloud or other SDKs unless a later sprint implements and verifies them.
 

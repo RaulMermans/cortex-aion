@@ -434,6 +434,35 @@ function ConnectionDetailView({ connectionId }: { connectionId: string }) {
           ))}
         </dl>
       ) : null}
+      {section === "overview" && detail.readiness.length ? (
+        <div className="overflow-x-auto" data-testid="capability-readiness">
+          <table className="w-full text-left text-sm">
+            <thead className="text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
+              <tr>
+                <th className="py-2 pr-3">Capability</th>
+                <th className="pr-3">State</th>
+                <th>Last observed</th>
+                <th>Detail</th>
+              </tr>
+            </thead>
+            <tbody>
+              {detail.readiness.map((item) => (
+                <tr key={item.capability} className="border-t border-[var(--border)]">
+                  <td className="py-2 pr-3">{item.capability.replaceAll("_", " ")}</td>
+                  <td className="pr-3">
+                    <Badge tone={statusTone(item.state)}>{item.state.replaceAll("_", " ")}</Badge>
+                  </td>
+                  <td className="pr-3 whitespace-nowrap text-[var(--muted)]">
+                    {item.last_observed_at ? item.last_observed_at.slice(0, 16).replace("T", " ") : "Never"}
+                    {item.stale ? " · stale" : ""}
+                  </td>
+                  <td className="text-[var(--muted)]">{item.notes ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
       {section === "overview" && detail.limitations.length ? (
         <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--muted)]">
           {detail.limitations.map((item) => (

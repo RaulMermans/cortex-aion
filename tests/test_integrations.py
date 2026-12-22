@@ -113,7 +113,7 @@ def test_semantic_query_adapter_and_local_horizon_metrics():
                 "horizon_demo.hospitality.bookings",
                 SemanticQuerySpec(aggregation="count"),
             )
-            assert result["value"] == 4
+            assert len(result["records"]) == 4
             assert result["provenance"] == "synthetic_demo"
         metrics = client.get(f"/api/v1/workspaces/{workspace['id']}/intelligence/metrics").json()["metrics"]
         bookings = next(item for item in metrics if item["slug"] == "total-booking-records")
@@ -160,6 +160,7 @@ def test_data_factory_observations_are_labelled_synthetic():
 
 
 def test_safe_sql_and_sprint_09b_toolset_regression(monkeypatch):
+    from app.integrations.schemas import SemanticQuerySpec
     from app.integrations.sql import semantic_select
     from app.providers.foundry import FoundryAgentProvider
     from tests.test_foundry_provider import _client, settings
@@ -167,36 +168,18 @@ def test_safe_sql_and_sprint_09b_toolset_regression(monkeypatch):
     from unittest.mock import Mock
     from app.providers.agent import AgentTurnRequest
 
-    sql, params = semantic_select(
-        catalog="main",
-        schema="gold",
-        table="sales",
+    spec = SemanticQuerySpec(
         aggregation="sum",
-        measure="amount",
-        filters=[("region", "eq", "ES")],
-        group_by=["region"],
-        date_column=None,
-        date_from=None,
-        date_to=None,
-        max_rows=20,
+        measure_column="amount",
+        filters=[{"column": "region", "operator": "eq", "value": "ES' OR 1=1", "semantic_type": "category"}],
+        group_by_columns=["region"],
     )
-    assert "DROP" not in sql.upper()
-    assert "?" in sql
-    assert params == ["ES"]
+    sql, params = semantic_select(catalog="main", schema="gold", table="sales", spec=spec, max_groups=20)
+    # Databricks accepts named markers only, and the value never reaches the statement text.
+    assert ":p0" in sql and "?" not in sql and "OR 1=1" not in sql
+    assert params == [{"name": "p0", "value": "ES' OR 1=1", "type": "STRING"}]
     try:
-        semantic_select(
-            catalog="main;drop",
-            schema="gold",
-            table="sales",
-            aggregation="sum",
-            measure="amount",
-            filters=[],
-            group_by=[],
-            date_column=None,
-            date_from=None,
-            date_to=None,
-            max_rows=10,
-        )
+        semantic_select(catalog="main;drop", schema="gold", table="sales", spec=spec, max_groups=10)
         raise AssertionError("invalid identifier accepted")
     except ValueError:
         pass

@@ -18,10 +18,12 @@ from app.datasets.service import DatasetService
 from app.db.models import (
     ConnectionAuditRecord,
     ConnectionObservationRecord,
+    DatasetVersionRecord,
     OperatorBindingRecord,
     WorkspaceConnectionRecord,
     utcnow,
 )
+from app.integrations.access import LIVE_PROVIDERS, approved, in_scope, live_enabled, source_access
 from app.integrations.adapters import adapter_for
 from app.integrations.adapters.base import AdapterContext, AdapterResult
 from app.integrations.bindings import binding_summary, sync_operator_bindings
@@ -40,6 +42,7 @@ from app.integrations.schemas import (
     AssetDetail,
     AssetSummary,
     AuditEvent,
+    CapabilityReadiness,
     ConnectionDetail,
     ConnectionPatchRequest,
     ConnectionPolicy,
@@ -53,12 +56,22 @@ from app.limits import expensive
 from app.observability import log_event
 from app.security.local_identity import ROLE_RANK
 from app.workspaces.errors import ArchivedWorkspaceError, WorkspaceError, WorkspaceForbidden
+from app.workspaces.schemas import WorkspaceDetail
 from app.workspaces.service import WorkspaceService
 
 logger = logging.getLogger("cortex.integrations")
 
 STALE_AFTER = timedelta(hours=24)
-LIVE_PROVIDERS = {"databricks_sql", "unity_catalog", "adls_gen2", "azure_data_factory"}
+TABLE_PROVIDERS = {"databricks_sql", "unity_catalog", "delta_gold", "synthetic"}
+READINESS_BY_FAILURE = {
+    "not_configured": "not_configured",
+    "compute_unavailable": "compute_unavailable",
+    "compute_not_permitted": "restricted",
+    "authorization_denied": "restricted",
+    "timeout": "degraded",
+    "rate_limited": "degraded",
+    "limit_exceeded": "degraded",
+}
 
 
 class IntegrationService:
@@ -71,7 +84,7 @@ class IntegrationService:
 
     def list_bindings(self) -> list:
         rows = list(self.session.scalars(select(OperatorBindingRecord).order_by(OperatorBindingRecord.name)))
-        return [binding_summary(item, live_enabled=self.settings.live_integrations_enabled) for item in rows]
+        return [binding_summary(item, self.settings) for item in rows]
 
     def list_connections(self, workspace_id: str, *, q: str = "", provider: str = "", status: str = "") -> list[ConnectionSummary]:
         workspace = self._member(workspace_id)
@@ -106,8 +119,10 @@ class IntegrationService:
         binding = self._binding(row.binding_id)
         summary = self._summary(row)
         limitations = []
-        if row.provider_type in LIVE_PROVIDERS and not self.settings.live_integrations_enabled:
+        if row.provider_type in LIVE_PROVIDERS and not live_enabled(self.settings, row.provider_type):
             limitations.append("Adapter is implemented. Live Azure calls are disabled in this environment.")
+        if row.provider_type == "delta_gold":
+            limitations.append("Only owners of the RetailSur workspace may read this source.")
         if binding.compute_sensitive and not self.settings.databricks_allow_compute:
             limitations.append("Compute-sensitive operations require an explicit operator policy.")
         if row.provider_type == "synthetic":
@@ -122,7 +137,7 @@ class IntegrationService:
                 max_result_bytes=row.max_result_bytes,
                 max_rows=row.max_rows,
             ),
-            binding=binding_summary(binding, live_enabled=self.settings.live_integrations_enabled),
+            binding=binding_summary(binding, self.settings),
             last_success=row.last_success_json,
             last_failure=row.last_failure_json,
             observations=[self._observation(item) for item in observations],
@@ -132,6 +147,7 @@ class IntegrationService:
     def create_connection(self, workspace_id: str, payload: ConnectionWriteRequest) -> ConnectionDetail:
         workspace = self._editor(workspace_id)
         binding = self._binding(payload.binding_id)
+        self._require_binding_scope(binding, workspace)
         capabilities = self._subset(payload.capabilities or list(binding.capabilities_json or []), list(binding.capabilities_json or []))
         resources = self._subset(payload.authorized_resources or list(binding.eligible_resources_json or []), list(binding.eligible_resources_json or []))
         row = WorkspaceConnectionRecord(
@@ -200,7 +216,7 @@ class IntegrationService:
         }
         row.last_verification_json = payload
         if result_ok:
-            row.last_success_json = payload
+            self._note_success(row, payload)
         else:
             row.last_failure_json = payload
         row.updated_at = utcnow()
@@ -212,7 +228,7 @@ class IntegrationService:
         row = self._require_enabled(workspace.id, connection_id)
         self._require_capability(row, "discover")
         assets = self._call(row, "discover", lambda adapter, context: adapter.discover(context))
-        row.last_success_json = {"capability": "discover", "observed_at": utcnow().isoformat()}
+        self._note_success(row, {"capability": "discover", "observed_at": utcnow().isoformat()})
         return assets
 
     def inspect(self, workspace_id: str, connection_id: str, asset_id: str) -> AssetDetail:
@@ -232,7 +248,7 @@ class IntegrationService:
         self._require_capability(row, "inspect")
         asset = self.inspect(workspace.id, connection_id, payload.asset_id)
         source_type = "azure_data_lake" if row.provider_type == "adls_gen2" else (
-            "other_external" if row.provider_type == "synthetic" else "azure_databricks"
+            "other_external" if row.provider_type == "synthetic" else "azure_data_lake" if row.provider_type == "delta_gold" else "azure_databricks"
         )
         provider_kind = "external_reference"
         declared = [DeclaredColumn(name=str(item.get("name")), declared_type=str(item.get("type") or "unknown")) for item in asset.columns if item.get("name")]
@@ -265,9 +281,9 @@ class IntegrationService:
                 "labelled_synthetic": row.provider_type == "synthetic",
                 "notes": "Registered from authorized discovery. Publishing a semantic mapping is a separate step.",
             }
+            if row.provider_type in TABLE_PROVIDERS and asset.kind in {"table", "file"}:
+                version.storage_kind = "connection_asset"  # availability follows the connection on every read
             if row.provider_type == "synthetic":
-                version.storage_kind = "connection_asset"
-                version.availability = "available"
                 version.provenance_kind = "synthetic_demo"
                 version.row_count = (asset.metadata or {}).get("row_count")
         self.session.flush()
@@ -282,7 +298,19 @@ class IntegrationService:
         result = self._call(row, "semantic_query", lambda adapter, context: adapter.semantic_query(context, asset_id, spec))
         if not result.ok:
             raise ProviderUnavailable(result.notes or "Provider did not execute the semantic query.")
-        return result.data
+        data = result.data
+        source = {
+            "source_version": data.get("source_version"),
+            "data_through": (data.get("coverage") or {}).get("date_to"),
+            "observed_at": data.get("observed_at"),
+        }
+        sources = {**((row.last_success_json or {}).get("sources") or {}), asset_id: source}
+        row.last_success_json = {
+            "capability": "semantic_query",
+            "observed_at": data.get("observed_at"),
+            "sources": sources,
+        }
+        return data
 
     def operations(self, workspace_id: str, connection_id: str) -> dict[str, Any]:
         workspace = self._member(workspace_id)
@@ -315,63 +343,92 @@ class IntegrationService:
             for item in rows
         ]
 
-    def connection_for_dataset(self, workspace_id: str, dataset_id: str, version_id: str) -> WorkspaceConnectionRecord | None:
-        version = self.datasets.repo.get_version(workspace_id, dataset_id, version_id)
-        connection_id = (version.provenance_json or {}).get("connection_id")
-        if not connection_id:
-            return None
-        try:
-            return self._connection(workspace_id, connection_id)
-        except ConnectionNotFound:
-            return None
+    def execute_published_metric(self, version: DatasetVersionRecord, spec: SemanticQuerySpec) -> dict[str, Any]:
+        access = source_access(self.session, self.settings, version)
+        if access.code or access.connection is None or access.asset_id is None:
+            raise ProviderUnavailable(access.message or "No authorized connection backs this dataset.")
+        return self.query_asset(version.workspace_id, access.connection.id, access.asset_id, spec)
 
-    def execute_published_metric(self, workspace_id: str, dataset_id: str, version_id: str, spec: SemanticQuerySpec) -> dict[str, Any] | None:
-        row = self.connection_for_dataset(workspace_id, dataset_id, version_id)
-        if row is None:
-            return None
-        version = self.datasets.repo.get_version(workspace_id, dataset_id, version_id)
-        asset_id = (version.provenance_json or {}).get("asset_id")
-        if not asset_id:
-            return None
-        if not row.enabled:
-            raise ConnectionDisabled("The backing connection is disabled.")
-        return self.query_asset(workspace_id, row.id, asset_id, spec)
+    def observe_pipelines(self, workspace_id: str) -> list[tuple[WorkspaceConnectionRecord, dict[str, Any] | None]]:
+        """Asks each authorized provider for recent runs. None means that provider gave no answer."""
+        workspace = self._editor(workspace_id)
+        collected: list[tuple[WorkspaceConnectionRecord, dict[str, Any] | None]] = []
+        for row in self.pipeline_connections(workspace.id):
+            try:
+                collected.append((row, self.operations(workspace.id, row.id)))
+            except WorkspaceError:
+                collected.append((row, None))  # recorded and logged by _call; other connections still report
+        return collected
 
-    def adf_observations(self, workspace_id: str) -> list[dict[str, Any]]:
-        workspace = self._member(workspace_id)
-        rows = list(
-            self.session.scalars(
-                select(WorkspaceConnectionRecord).where(
-                    WorkspaceConnectionRecord.workspace_id == workspace.id,
-                    WorkspaceConnectionRecord.provider_type.in_(("azure_data_factory", "synthetic")),
-                    WorkspaceConnectionRecord.enabled.is_(True),
+    def pipeline_connections(self, workspace_id: str) -> list[WorkspaceConnectionRecord]:
+        rows = self.session.scalars(
+            select(WorkspaceConnectionRecord)
+            .where(
+                WorkspaceConnectionRecord.workspace_id == workspace_id,
+                WorkspaceConnectionRecord.provider_type.in_(("azure_data_factory", "synthetic")),
+                WorkspaceConnectionRecord.enabled.is_(True),
+            )
+            .order_by(WorkspaceConnectionRecord.name)
+        )
+        return [row for row in rows if "operations_observe" in self._capabilities(row)]
+
+    def readiness(self, row: WorkspaceConnectionRecord) -> list[CapabilityReadiness]:
+        binding = self._binding(row.binding_id)
+        latest: dict[str, ConnectionObservationRecord] = {}
+        for capability in row.capabilities_json or []:
+            found = self.session.scalar(
+                select(ConnectionObservationRecord)
+                .where(
+                    ConnectionObservationRecord.connection_id == row.id,
+                    ConnectionObservationRecord.capability == capability,
+                )
+                .order_by(ConnectionObservationRecord.observed_at.desc())
+                .limit(1)
+            )
+            if found is not None:
+                latest[capability] = found
+        items = []
+        for capability in row.capabilities_json or []:
+            seen = self._observation(latest[capability]) if capability in latest else None
+            state, notes = "unverified", None
+            if not binding.capabilities_json:
+                state, notes = "not_configured", "The operator binding is no longer configured."
+            elif capability not in self._capabilities(row):
+                state, notes = "unsupported", "The operator binding does not offer this capability."
+            elif not row.enabled:
+                state, notes = "restricted", "The connection is disabled."
+            elif row.provider_type in LIVE_PROVIDERS and not live_enabled(self.settings, row.provider_type):
+                state, notes = "restricted", "Live access is disabled by the operator."
+            elif row.provider_type == "databricks_sql" and capability == "semantic_query" and not self.settings.databricks_allow_compute:
+                state, notes = "restricted", "SQL Warehouse compute is not enabled by the operator."
+            elif seen is not None:
+                state = "verified" if seen.outcome == "ok" else READINESS_BY_FAILURE.get(seen.failure_category or "", "failed")
+                notes = seen.notes
+            items.append(
+                CapabilityReadiness(
+                    capability=capability,
+                    state=state,  # type: ignore[arg-type]
+                    last_observed_at=seen.observed_at if seen else None,
+                    stale=bool(seen and seen.stale),
+                    failure_category=seen.failure_category if seen else None,
+                    notes=notes,
                 )
             )
-        )
-        collected: list[dict[str, Any]] = []
-        for row in rows:
-            if "operations_observe" not in self._capabilities(row):
-                continue
-            try:
-                payload = self._call(row, "operations_observe", lambda adapter, context: adapter.operations(context), record=False)
-            except WorkspaceError:
-                continue  # logged by _call; other connections still report
-            labelled = "synthetic_demonstration" if row.provider_type == "synthetic" else "verified_live"
-            for item in payload.data.get("runs") or []:
-                collected.append({**item, "connection_id": row.id, "provenance": labelled, "labelled_synthetic": row.provider_type == "synthetic"})
-        return collected
+        return items
 
     def _call(
         self,
         row: WorkspaceConnectionRecord,
         capability: str,
         operation: Callable[[Any, AdapterContext], Any],
-        *,
-        record: bool = True,
     ) -> Any:
         """Every provider call goes through here: budget, normalized errors, observation and log."""
+        workspace = self.workspaces.get(row.workspace_id)
+        self._require_binding_scope(self._binding(row.binding_id), workspace)
         context = self._context(row)
-        live = row.provider_type in LIVE_PROVIDERS and self.settings.live_integrations_enabled
+        live = row.provider_type in LIVE_PROVIDERS and live_enabled(self.settings, row.provider_type)
+        if live and workspace.status == "archived":
+            raise ArchivedWorkspaceError("Archived workspaces cannot query live sources.")
         started = monotonic()
         failure: WorkspaceError | None = None
         result: Any = None
@@ -399,21 +456,29 @@ class IntegrationService:
             error=category,
             duration_ms=duration,
         )
-        if record:
-            self._record_observation(row, capability, "ok" if ok else "failed", category, duration, notes)
-            self.session.commit()  # a raised failure rolls the request back; the observation must survive
+        self._record_observation(row, capability, "ok" if ok else "failed", category, duration, notes)
+        self.session.commit()  # a raised failure rolls the request back; the observation must survive
         if failure is not None:
             raise failure
         return result
 
     def _capabilities(self, row: WorkspaceConnectionRecord) -> list[str]:
-        """Limited to what the operator approves now, not when the connection was created."""
-        approved = self._binding(row.binding_id).capabilities_json or []
-        return [item for item in row.capabilities_json or [] if item in approved]
+        return approved(row.capabilities_json, self._binding(row.binding_id).capabilities_json)
 
     def _resources(self, row: WorkspaceConnectionRecord) -> list[str]:
-        approved = self._binding(row.binding_id).eligible_resources_json or []
-        return [item for item in row.authorized_resources_json or [] if item in approved]
+        return approved(row.authorized_resources_json, self._binding(row.binding_id).eligible_resources_json)
+
+    def _require_binding_scope(self, binding: OperatorBindingRecord, workspace: WorkspaceDetail) -> None:
+        """An operator may limit a binding to one workspace and a minimum role."""
+        only = (binding.config_json or {}).get("workspace_id")
+        minimum = (binding.config_json or {}).get("minimum_role", "viewer")
+        if (only and only != workspace.id) or ROLE_RANK[workspace.role or "viewer"] < ROLE_RANK[minimum]:
+            raise AuthorizationDenied("This source is not authorized for this workspace or role.")
+
+    def _note_success(self, row: WorkspaceConnectionRecord, payload: dict[str, Any]) -> None:
+        """Keeps what is known about each source; freshness reads it."""
+        sources = (row.last_success_json or {}).get("sources")
+        row.last_success_json = {**payload, **({"sources": sources} if sources else {})}
 
     def _summary(self, row: WorkspaceConnectionRecord) -> ConnectionSummary:
         status = self._status(row)
@@ -440,6 +505,7 @@ class IntegrationService:
             last_verified_stale=stale,
             compute_sensitive=bool(binding.compute_sensitive) if binding else False,
             labelled_synthetic=row.provider_type == "synthetic",
+            readiness=self.readiness(row),
             configuration_revision=row.configuration_revision,
             updated_at=row.updated_at,
         )
@@ -450,9 +516,6 @@ class IntegrationService:
         binding = self.session.get(OperatorBindingRecord, row.binding_id)
         if binding is None or not binding.capabilities_json:
             return "not_configured"
-        if row.provider_type in LIVE_PROVIDERS and not self.settings.live_integrations_enabled:
-            if not row.last_verification_json:
-                return "unverified"
         if not row.last_verification_json:
             return "unverified"
         outcome = row.last_verification_json.get("outcome")
@@ -524,7 +587,7 @@ class IntegrationService:
             max_duration_ms=row.max_duration_ms,
             max_result_bytes=row.max_result_bytes,
             max_rows=row.max_rows,
-            live_enabled=self.settings.live_integrations_enabled,
+            live_enabled=live_enabled(self.settings, row.provider_type),
             allow_compute=self.settings.databricks_allow_compute,
             auth=self.settings.auth,
             deadline=monotonic() + min(4 * row.max_duration_ms / 1000, 90),
@@ -544,7 +607,7 @@ class IntegrationService:
         allowed = self._resources(row)
         if not allowed:
             raise AuthorizationDenied("No authorized resources are configured for this connection.")
-        if any(asset_id == item or asset_id.startswith(f"{item}.") or asset_id.startswith(f"{item}/") for item in allowed):
+        if in_scope(asset_id, allowed):
             return
         raise AuthorizationDenied("The requested asset is outside the authorized resource scope.")
 

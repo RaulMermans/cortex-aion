@@ -92,6 +92,16 @@ def get_run(workspace_id: str, run_id: str, service: OperationsService = Depends
     return _run(lambda: service.get_run(workspace_id, run_id).model_dump(mode="json"))
 
 
+@router.get("/workspaces/{workspace_id}/operations/observed-runs")
+def observed_runs(workspace_id: str, service: OperationsService = Depends(get_service)):
+    return _run(lambda: service.observed_runs(workspace_id).model_dump(mode="json"))
+
+
+@router.post("/workspaces/{workspace_id}/operations/observed-runs/refresh")
+def refresh_observed_runs(workspace_id: str, service: OperationsService = Depends(get_service)):
+    return _run(lambda: service.refresh_observed_runs(workspace_id).model_dump(mode="json"))
+
+
 @router.get("/workspaces/{workspace_id}/operations/lineage")
 def lineage(workspace_id: str, asset_id: str | None = None, service: OperationsService = Depends(get_service)):
     return _run(lambda: service.lineage(workspace_id, asset_id).model_dump(mode="json"))

@@ -675,13 +675,33 @@ export type AnalyticalProvenance = {
   provenance_kind: string | null;
   availability: string | null;
   workspace_kind: string | null;
+  connection_id: string | null;
+  source_resource: string | null;
+  source_version: string | null;
+  observed_at: string | null;
+  data_from: string | null;
+  data_through: string | null;
 };
+
+export type ExecutionMode =
+  | "live"
+  | "historical"
+  | "synthetic"
+  | "uploaded"
+  | "definition_only"
+  | "unavailable"
+  | "blocked";
 
 export type AnalyticalResult = {
   metric_id: string;
   metric_name: string | null;
   metric_slug: string | null;
+  description: string | null;
   status: string;
+  execution_mode: ExecutionMode;
+  reason_code: string | null;
+  truncated: boolean;
+  evidence_reference: string | null;
   value: string | null;
   series: SeriesPoint[];
   unit: string | null;
@@ -693,7 +713,7 @@ export type AnalyticalResult = {
   dataset_version_id: string | null;
   content_hash: string | null;
   applied_filters: Record<string, unknown>[];
-  source_row_count: number;
+  source_row_count: number | null;
   matching_row_count: number;
   evaluated_row_count: number;
   null_count: number;
@@ -727,6 +747,7 @@ export type PublishedMetric = {
   definition_status: string;
   executable: boolean;
   status: string;
+  execution_mode: ExecutionMode;
   availability_reason: string | null;
   ontology_revision_id: string | null;
   compatible_dimensions: CompatibleProperty[];
@@ -1124,6 +1145,18 @@ export type QuarantineEvidence = {
   hub_href: string | null;
 };
 
+export type ConnectedSourceQuality = {
+  dataset_id: string;
+  dataset_name: string;
+  availability: string;
+  state: string;
+  last_observed_at: string | null;
+  failure_category: string | null;
+  source_version: string | null;
+  data_through: string | null;
+  notes: string;
+};
+
 export type QualityOverview = {
   datasets_total: number;
   datasets_with_profiles: number;
@@ -1139,6 +1172,7 @@ export type QualityOverview = {
   rules: QualityRuleResult[];
   quarantine: QuarantineEvidence[];
   schema_changes: Record<string, unknown>[];
+  connected_sources: ConnectedSourceQuality[];
   limitations: string[];
 };
 
@@ -1187,6 +1221,30 @@ export type ProviderHealthItem = {
   notes: string;
 };
 
+export type ObservedRuns = {
+  sources: {
+    connection_id: string;
+    name: string;
+    provenance: EvidenceProvenance;
+    state: string;
+    last_observed_at: string | null;
+    message: string | null;
+  }[];
+  runs: {
+    observation_id: string;
+    connection_id: string;
+    pipeline_name: string;
+    run_id: string;
+    status: string;
+    started_at: string | null;
+    completed_at: string | null;
+    duration_ms: number | null;
+    error: string | null;
+    observed_at: string;
+    provenance: EvidenceProvenance;
+  }[];
+};
+
 export type OperationsOverview = {
   pipelines: number;
   runs_with_evidence: number;
@@ -1195,6 +1253,7 @@ export type OperationsOverview = {
   active_alerts: number;
   freshness_unknown: number;
   azure_live: boolean;
+  observed: ObservedRuns;
   provenance_notes: string[];
 };
 
@@ -1576,6 +1635,14 @@ export type ConnectionSummary = {
   last_verified_stale: boolean;
   compute_sensitive: boolean;
   labelled_synthetic: boolean;
+  readiness: {
+    capability: string;
+    state: string;
+    last_observed_at: string | null;
+    stale: boolean;
+    failure_category: string | null;
+    notes: string | null;
+  }[];
   configuration_revision: number;
   updated_at: string;
 };

@@ -12,6 +12,7 @@ from app.intelligence.schemas import (
     BatchQueryRequest,
     DrilldownRequest,
     ExportRequest,
+    GoldConnectRequest,
     ViewPatchRequest,
     ViewWriteRequest,
 )
@@ -61,7 +62,12 @@ def list_metrics(workspace_id: str, revision_id: str | None = None, service: Int
 
 @router.get("/workspaces/{workspace_id}/intelligence/live-gold")
 def live_gold(workspace_id: str, service: IntelligenceService = Depends(get_service)):
-    return _run(lambda: service.live_retailsur(workspace_id))
+    return _run(lambda: {**service.live_retailsur(workspace_id), "semantic_state": service.live_gold_state(workspace_id)})
+
+
+@router.post("/workspaces/{workspace_id}/intelligence/live-gold/connect")
+def connect_live_gold(workspace_id: str, payload: GoldConnectRequest, service: IntelligenceService = Depends(get_service)):
+    return _run(lambda: service.connect_live_gold(workspace_id, agent_access=payload.agent_access))
 
 
 @router.get("/workspaces/{workspace_id}/intelligence/overview")

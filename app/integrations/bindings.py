@@ -6,7 +6,10 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db.models import OperatorBindingRecord, utcnow
+from app.integrations.access import live_enabled
 from app.integrations.schemas import BindingSummary
+from app.intelligence import live_gold
+from app.workspaces.models import RETAILSUR_ID
 
 BUILTIN = (
     {
@@ -105,6 +108,23 @@ def sync_operator_bindings(session: Session, settings: Settings) -> None:
                 "origin": "environment",
             }
         )
+    if settings.retailsur_live_enabled and settings.retailsur_storage_account:
+        definitions.append(
+            {
+                "id": "binding.retailsur.gold",
+                "name": "Approved RetailSur Gold table",
+                "provider_type": "delta_gold",
+                "capabilities": ["verify", "discover", "inspect", "semantic_query"],
+                "eligible_resources": [live_gold.TABLE],
+                "config": {
+                    "account": settings.retailsur_storage_account,
+                    "workspace_id": RETAILSUR_ID,
+                    "minimum_role": "owner",
+                },
+                "compute_sensitive": False,
+                "origin": "environment",
+            }
+        )
     definitions.append(
         {
             "id": "binding.foundry.runtime",
@@ -156,11 +176,13 @@ def sync_operator_bindings(session: Session, settings: Settings) -> None:
     session.flush()
 
 
-def binding_summary(row: OperatorBindingRecord, *, live_enabled: bool) -> BindingSummary:
+def binding_summary(row: OperatorBindingRecord, settings: Settings) -> BindingSummary:
     configured = row.origin == "builtin" or bool(row.config_json)
     if row.provider_type in {"databricks_sql", "unity_catalog", "adls_gen2", "azure_data_factory"}:
         configured = bool(row.config_json.get("host") or row.config_json.get("account") or row.config_json.get("factory_name"))
-        notes = None if live_enabled else "Adapter implemented. Live calls remain disabled until CORTEX_LIVE_INTEGRATIONS=1."
+        notes = None if live_enabled(settings, row.provider_type) else "Adapter implemented. Live calls remain disabled until CORTEX_LIVE_INTEGRATIONS=1."
+    elif row.provider_type == "delta_gold":
+        notes = "One approved table, for owners of the RetailSur workspace."
     elif row.provider_type == "foundry":
         configured = bool(row.config_json.get("configured"))
         notes = "Uses the existing Foundry runtime contracts."

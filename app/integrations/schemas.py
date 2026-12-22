@@ -14,6 +14,7 @@ ProviderType = Literal[
     "unity_catalog",
     "adls_gen2",
     "azure_data_factory",
+    "delta_gold",
     "foundry",
 ]
 Capability = Literal["discover", "inspect", "verify", "semantic_query", "preview", "operations_observe"]
@@ -107,6 +108,26 @@ class Observation(BaseModel):
     notes: Optional[str] = None
 
 
+class CapabilityReadiness(BaseModel):
+    """What one capability last did. A verified connection says nothing about the others."""
+
+    capability: str
+    state: Literal[
+        "not_configured",
+        "unverified",
+        "verified",
+        "restricted",
+        "compute_unavailable",
+        "degraded",
+        "failed",
+        "unsupported",
+    ]
+    last_observed_at: Optional[datetime] = None
+    stale: bool = False
+    failure_category: Optional[str] = None
+    notes: Optional[str] = None
+
+
 class ConnectionSummary(BaseModel):
     id: str
     workspace_id: str
@@ -122,6 +143,7 @@ class ConnectionSummary(BaseModel):
     last_verified_stale: bool = False
     compute_sensitive: bool = False
     labelled_synthetic: bool = False
+    readiness: list[CapabilityReadiness] = Field(default_factory=list)
     configuration_revision: int
     updated_at: datetime
 
@@ -180,5 +202,10 @@ class SemanticQuerySpec(BaseModel):
     date_column: Optional[str] = None
     date_from: Optional[str] = None
     date_to: Optional[str] = None
+    time_granularity: Optional[str] = None
+    currency_column: Optional[str] = None
+    null_treatment: str = "skip"
+    sort: Optional[str] = None
+    limit: Optional[int] = None
     ontology_revision_id: Optional[str] = None
     metric_id: Optional[str] = None

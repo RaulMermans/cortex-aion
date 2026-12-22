@@ -168,7 +168,7 @@ A deterministic incident ID and MongoDB-compatible upserts prevent duplicate rec
 | Horizon CRM-style exploration | Implemented — generic components over Guest, Property, Booking, Service, Service transaction |
 | RetailSur entity browsing | Unavailable — published definitions; datasets registered, not connected |
 | Data Operations Center | Implemented — pipelines, quality, lineage, freshness, alerts (local/historical/synthetic) |
-| Live Azure pipeline monitoring | Unavailable — typed provider stub; no SDK calls |
+| Live Azure pipeline monitoring | Run history can be read through an authorized connection; live acceptance pending |
 | RetailSur Data Hub descriptors | Registered, not connected — original files are not stored |
 | Health, status, capabilities APIs | Implemented |
 | DataProvider / AgentProvider contracts | Implemented (Foundry: unavailable) |

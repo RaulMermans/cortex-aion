@@ -24,7 +24,7 @@ export function BarChart({
       <ul className="space-y-2">
         {usable.map((item) => (
           <li key={item.key}>
-            <button type="button" className="block w-full text-left" onClick={() => onSelect?.(item)}>
+            <button type="button" className="block w-full text-left" disabled={!onSelect} onClick={() => onSelect?.(item)}>
               <div className="mb-1 flex justify-between gap-3 text-xs">
                 <span className="min-w-0 truncate" title={item.label}>
                   {item.label}
@@ -56,7 +56,7 @@ export function BarChart({
         const y = plotBottom - barHeight;
         const label = item.label.length > 14 ? `${item.label.slice(0, 13)}…` : item.label;
         return (
-          <g key={item.key} onClick={() => onSelect?.(item)} className="cursor-pointer">
+          <g key={item.key} onClick={() => onSelect?.(item)} className={onSelect ? "cursor-pointer" : undefined}>
             <title>{`${item.label}: ${item.value}`}</title>
             <rect x={x} y={y} width={barWidth} height={barHeight} fill={FILL} rx="2" />
             <text

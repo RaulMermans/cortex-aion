@@ -65,11 +65,11 @@ class UnconnectedAzureMonitorProvider:
             ProviderHealthItem(
                 id="azure.data_factory.monitor",
                 title="Azure Data Factory monitoring",
-                implementation_status="stub",
+                implementation_status="adapter",
                 configuration_status="not_configured",
                 connectivity="unverified",
                 provenance="unavailable",
-                notes="Live ADF monitoring stays unconfigured. Authorized observations use the Integration Control Plane when a connection is verified.",
+                notes="Observed through a workspace connection. An authorized connection is listed separately with its own state.",
             ),
             ProviderHealthItem(
                 id="azure.databricks.jobs",

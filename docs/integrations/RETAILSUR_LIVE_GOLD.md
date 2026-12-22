@@ -51,8 +51,18 @@ Limits: 64 active files, 32 MiB compressed bytes and 100k rows (or lower process
 row limit). Requires row-count statistics and exact numeric financial measures.
 These are data-scan limits, not a hard deadline or total metadata/HTTP budget.
 Unsupported Delta reader features fail closed. No caching or background polling.
-Coverage is not guaranteed by the recorded amounts. This is a separate live
-aggregate endpoint, not a published ontology metric or full Data Hub provider.
-Other Gold, Silver and Bronze tables need their own authorization; Unity Catalog
-credential vending, ADF, persistent state and generalized connector discovery
-remain separate integrations.
+Coverage is not guaranteed by the recorded amounts. Other Gold, Silver and Bronze
+tables need their own authorization.
+
+## Published metrics (Sprint 12B)
+
+The same reader now backs the operator binding `binding.retailsur.gold`, which
+exists only while the settings above are present and is limited to RetailSur
+owners. An owner clicks **Add Gold metrics to the draft** after a successful
+refresh, reviews the ontology and publishes it. From then on, Intelligence,
+Overview, agent tools and investigations use those metrics, and the separate
+`live_gold` block is no longer added to the agent's workspace overview.
+
+The agent can use the published metrics only if agent access was allowed on the
+connection. Mapping, coverage rules and limits: `docs/architecture/ENTERPRISE_INTEGRATION.md`.
+Live checks: `LIVE_ACCEPTANCE_MATRIX.md`.
