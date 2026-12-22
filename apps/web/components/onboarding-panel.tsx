@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fetchOnboarding, patchWorkspaceConfiguration } from "@/lib/customization";
 import { workspaceHref } from "@/lib/modules";
+import { useWorkspaceContext } from "@/lib/workspace-context";
 import type { OnboardingResponse, WorkspaceDetail } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 
@@ -14,13 +15,14 @@ export function OnboardingPanel({
   workspace: WorkspaceDetail;
   onChanged: () => Promise<void> | void;
 }) {
+  const { demo } = useWorkspaceContext();
   const [state, setState] = useState<OnboardingResponse | null>(null);
 
   useEffect(() => {
     fetchOnboarding(workspace.id).then(setState).catch(() => setState(null));
   }, [workspace.id, workspace.updated_at]);
 
-  if (!state || state.dismissed || state.ready) return null;
+  if (demo || !state || state.dismissed || state.ready) return null;
   const canEdit = workspace.role === "owner" || workspace.role === "editor";
 
   async function skip(stepId: string) {

@@ -8,6 +8,10 @@ permissions:
   contents: read
 
 jobs:
+  # Deployment starts only after this workflow succeeds, so a leaked secret or a known vulnerability stops a release.
+  security:
+    uses: ./.github/workflows/security.yml
+
   backend:
     runs-on: ubuntu-latest
     services:
@@ -84,3 +88,8 @@ jobs:
           CI: "true"
           CORTEX_MODE: demo
         run: npm run test:e2e
+      - name: Public demonstration journeys
+        working-directory: apps/web
+        env:
+          CI: "true"
+        run: npm run test:e2e:demo

@@ -6,6 +6,7 @@ import { Search } from "lucide-react";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import { workspaceHref } from "@/lib/modules";
 import { searchWorkspaceObjects } from "@/lib/entities";
+import { Dialog } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import type { ObjectSearchHit } from "@/lib/types";
 
@@ -17,7 +18,7 @@ export function CommandPalette({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
-  const { state, workspaces, switchTo } = useWorkspaceContext();
+  const { state, workspaces, switchTo, demo } = useWorkspaceContext();
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<ObjectSearchHit[]>([]);
   const workspace = state.kind === "ready" ? state.workspace : null;
@@ -43,7 +44,7 @@ export function CommandPalette({
   }, [open, query, workspace]);
 
   const results = useMemo(() => {
-    const navItems = workspace?.modules.filter((item) => item.enabled) ?? [];
+    const navItems = workspace?.modules.filter((item) => item.enabled && !(demo && item.id === "settings")) ?? [];
     const q = query.trim().toLowerCase();
     const modules = q
       ? navItems.filter((item) => item.display_name.toLowerCase().includes(q))
@@ -53,25 +54,15 @@ export function CommandPalette({
         ? [{ id: "report", display_name: "Executive report", route: "intelligence/report", implementation_status: "implemented" }]
         : [];
     const spaces = q
-      ? workspaces.filter((item) => item.name.toLowerCase().includes(q) || item.slug.includes(q))
+      ? workspaces.filter((item) => item.id !== workspace?.id && (item.name.toLowerCase().includes(q) || item.slug.includes(q)))
       : [];
     return { modules: [...modules, ...pages], spaces };
-  }, [query, workspace, workspaces]);
+  }, [demo, query, workspace, workspaces]);
 
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-[15vh]"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Command palette"
-      onClick={() => onOpenChange(false)}
-    >
-      <div
-        className="w-full max-w-lg overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-xl"
-        onClick={(event) => event.stopPropagation()}
-      >
+    <Dialog label="Command palette" onClose={() => onOpenChange(false)} className="mt-[15vh]">
         <div className="flex items-center gap-2 border-b border-[var(--border)] px-3 py-2">
           <Search className="size-4 text-[var(--muted)]" aria-hidden />
           <input
@@ -143,7 +134,6 @@ export function CommandPalette({
             <li className="px-3 py-6 text-center text-sm text-[var(--muted)]">No matching places</li>
           ) : null}
         </ul>
-      </div>
-    </div>
+    </Dialog>
   );
 }

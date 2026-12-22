@@ -98,7 +98,7 @@ export function InvestigationWorkspace({ investigationId }: { investigationId: s
   if (!detail) return <p className="text-sm text-[var(--muted)]">Opening investigation…</p>;
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid gap-6 @5xl/main:grid-cols-[minmax(0,1fr)_20rem]">
       <AgentScreenSync
         module="investigations"
         attachment={{
@@ -342,19 +342,15 @@ export function InvestigationWorkspace({ investigationId }: { investigationId: s
       </div>
       <aside className="space-y-3 text-sm">
         <h2 className="text-sm font-semibold">Context</h2>
-        <p className="text-xs text-[var(--muted)]">Aion Agent is not configured. Context is assembled for a future Foundry session.</p>
+        <p className="text-xs text-[var(--muted)]">What Aion can read about this case. Written notes and individual records are left out.</p>
         {context ? (
           <dl className="space-y-2 text-xs">
             <div>
-              <dt className="uppercase tracking-wide text-[var(--muted)]">Agent</dt>
-              <dd>{context.agent_status}</dd>
-            </div>
-            <div>
-              <dt className="uppercase tracking-wide text-[var(--muted)]">Revisions</dt>
+              <dt className="uppercase tracking-wide text-[var(--muted)]">Ontology revisions</dt>
               <dd>{context.ontology_revision_references.length || "None pinned"}</dd>
             </div>
             <div>
-              <dt className="uppercase tracking-wide text-[var(--muted)]">Evidence refs</dt>
+              <dt className="uppercase tracking-wide text-[var(--muted)]">Evidence</dt>
               <dd>{context.evidence_references.length}</dd>
             </div>
           </dl>

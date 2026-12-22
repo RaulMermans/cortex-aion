@@ -47,6 +47,7 @@ export function AgentScreenProvider({ children }: { children: ReactNode }) {
       if (current.active_module !== next.active_module && next.active_module !== "agent") {
         setPinned(null);
         setDetachedState(false);
+        setDraft(null);
       }
       return next;
     });

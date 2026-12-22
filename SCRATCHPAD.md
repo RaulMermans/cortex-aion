@@ -1,7 +1,13 @@
 # Scratchpad
 
 ## Current sprint
-Sprint 12C — Executive Intelligence & Agentic Experience; **software complete offline, live Azure and Foundry acceptance pending**. Do not merge without explicit authorization (main deploys to Azure). Sprint 12D not started.
+Sprint 12D — Release Qualification, Public Demo & Final Delivery; **release-candidate-ready (0.9.0-rc.1), private and public Azure acceptance pending**. Do not merge, tag or release without explicit authorization (main deploys to Azure). No further feature sprint is planned.
+
+## Sprint 12D handoff
+- Report: `docs/sprints/SPRINT_12D_COMPLETION_REPORT.md`. Gates and findings: `docs/releases/QUALIFICATION_v0.9.0-rc.1.md`.
+- The public demonstration is a separate default-deny profile (ADR-019, `app/public_demo.py`, `docs/integrations/PUBLIC_DEMO_DEPLOYMENT.md`). A new API operation stays closed there until it is listed.
+- Secret and dependency scans now run inside `ci`, so they block deployment.
+- No migration, no new setting for the private instance, no Foundry tool schema change.
 
 ## Sprint 12C handoff
 - Report: `docs/sprints/SPRINT_12C_COMPLETION_REPORT.md`. Design: `docs/design/EXECUTIVE_EXPERIENCE.md`. Statistics: `docs/STATISTICAL_METHODS.md`.
@@ -30,7 +36,7 @@ Sprint 12C — Executive Intelligence & Agentic Experience; **software complete 
 ## Remaining
 - Operator: Azure IAM + env bindings + `CORTEX_LIVE_INTEGRATIONS=1`, then work through the live acceptance matrix (Sprint 12B).
 - Operator: Foundry portal tools and live tool-backed turn (Sprint 09B leftover).
-- Operator: provision durable state and run the recovery drill (Sprint 12A handoff). Public demo is Sprint 12D.
+- Operator: provision durable state and run the recovery drill (Sprint 12A handoff). Deploying the public demonstration is a separate operator step.
 
 ## Blockers
 UAX directory prevents manual Entra application registration. No public ingress or live enterprise data until a verified user authorization boundary exists. Live Azure data verification remains operator-side.

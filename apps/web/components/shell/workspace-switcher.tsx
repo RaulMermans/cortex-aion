@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { state, workspaces, switchTo, reload } = useWorkspaceContext();
+  const { state, workspaces, switchTo, reload, demo } = useWorkspaceContext();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
@@ -38,7 +38,7 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={current ? `Workspace ${current.name}` : "Workspace selector"}
+        aria-label={current ? `Workspace ${current.name} ${current.kind}` : "Workspace selector"}
         onClick={() => setOpen((value) => !value)}
         className={cn(
           "flex w-full items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-2 py-1.5 text-left text-sm hover:bg-[var(--surface-3)]",
@@ -46,10 +46,10 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
         )}
       >
         <span
+          aria-hidden
           className="flex size-6 shrink-0 items-center justify-center rounded text-[10px] font-semibold"
           style={{
-            background: "color-mix(in srgb, var(--workspace-accent) 18%, var(--surface-2))",
-            color: "var(--workspace-accent)",
+            background: "color-mix(in srgb, var(--workspace-accent) 24%, var(--surface-2))",
           }}
         >
           {current?.short_label ?? current?.name.slice(0, 1) ?? "W"}
@@ -87,7 +87,7 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
                   aria-selected={workspace.id === current?.id}
                   onClick={() => {
                     setOpen(false);
-                    void switchTo(workspace, currentRoute);
+                    if (workspace.id !== current?.id) void switchTo(workspace, currentRoute);
                   }}
                   className="flex w-full flex-col rounded px-2 py-2 text-left text-sm hover:bg-[var(--surface-2)]"
                 >
@@ -112,7 +112,7 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
               <li className="px-2 py-3 text-sm text-[var(--muted)]">No matching workspaces</li>
             ) : null}
           </ul>
-          <div className="mt-1 border-t border-[var(--border)] pt-1">
+          {demo ? null : <div className="mt-1 border-t border-[var(--border)] pt-1">
             <button
               type="button"
               className="flex w-full items-center gap-2 rounded px-2 py-2 text-sm hover:bg-[var(--surface-2)]"
@@ -137,7 +137,7 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
                 Manage workspaces
               </button>
             ) : null}
-          </div>
+          </div>}
         </div>
       ) : null}
       <CreateWorkspaceDialog open={creating} onOpenChange={setCreating} onCreated={reload} />

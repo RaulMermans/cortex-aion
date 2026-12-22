@@ -13,6 +13,14 @@ There is exactly one user. Azure Easy Auth signs in, the web gateway admits one 
 
 Full findings: `docs/SECURITY_RELIABILITY_ASSESSMENT.md`.
 
+## Public demonstration boundary (Sprint 12D)
+
+- A separate profile in a separate environment, with synthetic data only (ADR-019). It cannot start with private settings, a managed identity or an enabled live feature.
+- The API refuses every operation that is not on the list in `app/public_demo.py`, including legacy routes and documentation. Hidden buttons are never the control.
+- Each visitor's changes go to a private copy. The shared database is opened read-only.
+- Both gateway profiles refuse a request body without a stated length, so it cannot hide a second request.
+- The public gateway admits a list of paths, forwards only the demonstration cookie, and serves nothing from an API that does not report the public profile.
+
 Sprint 02 is a local developer workspace with a **server-controlled local identity**. Do not expose it on a public network. This is not production multi-tenant security.
 
 ## Current controls
@@ -34,7 +42,7 @@ Sprint 02 is a local developer workspace with a **server-controlled local identi
 | Demo mistaken for live | provenance in API and UI | workspace policy |
 | SSRF via storage account | account name charset check; path prefix `nyc311/` | allowlists |
 | Workspace cross-talk | server-side membership + workspace IDs | Entra / real tenancy |
-| Agent prompt injection | untrusted source text isolated from control metadata; Foundry not connected | Foundry + action governance |
+| Agent prompt injection | untrusted source text isolated from control metadata; the agent has read-only tools and cannot approve; notes and records are withheld from investigation evidence | evaluation against live answers |
 | Unauthenticated public bind | localhost default | reverse proxy + Entra |
 
 ## Data Hub controls (Sprint 03)

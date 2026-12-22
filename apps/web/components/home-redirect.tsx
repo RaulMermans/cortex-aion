@@ -6,18 +6,24 @@ import { ApiError, fetchJson } from "@/lib/api";
 import { workspaceHref } from "@/lib/modules";
 import type { BootstrapResponse } from "@/lib/types";
 import { CreateWorkspaceDialog } from "@/components/workspaces/create-workspace-dialog";
+import { DemoEntry } from "@/components/demo/demo-entry";
 import { ProductMark } from "@/components/shell/product-mark";
 
 export function HomeRedirect() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [empty, setEmpty] = useState(false);
+  const [demoWorkspace, setDemoWorkspace] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     fetchJson<BootstrapResponse>("/api/v1/bootstrap")
       .then((body) => {
         if (cancelled) return;
+        if (body.public_demo && body.workspaces[0]) {
+          setDemoWorkspace(body.workspaces[0].id);
+          return;
+        }
         if (body.default_workspace_slug) {
           router.replace(workspaceHref(body.default_workspace_slug, "overview"));
           return;
@@ -34,6 +40,7 @@ export function HomeRedirect() {
     };
   }, [router]);
 
+  if (demoWorkspace) return <DemoEntry workspaceId={demoWorkspace} />;
   if (error) {
     return (
       <main className="p-8">
@@ -42,7 +49,7 @@ export function HomeRedirect() {
           Cortex Aion
         </h1>
         <p role="alert" className="mt-4 max-w-lg rounded-md border border-[var(--warn-border)] bg-[var(--warn-bg)] px-3 py-2 text-sm">
-          {error} Start the API on port 8000.
+          {error} Try again in a minute. When running locally, check that the API is started.
         </p>
       </main>
     );

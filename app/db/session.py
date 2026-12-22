@@ -3,15 +3,22 @@ from __future__ import annotations
 
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
+from pathlib import Path
 from typing import Optional
 
 from fastapi import Depends
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
+
+SessionFactory = sessionmaker[Session]
 
 _engine: Optional[Engine] = None
-_SessionLocal: Optional[sessionmaker[Session]] = None
+_SessionLocal: Optional[SessionFactory] = None
+# Set only by the public demonstration, where each visitor works on their own copy.
+_request_factory: ContextVar[Optional[SessionFactory]] = ContextVar("request_factory", default=None)
 
 
 def _enable_sqlite_foreign_keys(engine: Engine) -> None:
@@ -42,6 +49,27 @@ def init_engine(database_url: str) -> Engine:
     return _engine
 
 
+def sqlite_factory(path: Path) -> SessionFactory:
+    """Sessions on one existing SQLite file. mode=rw never recreates a file that was removed."""
+    engine = create_engine(
+        f"sqlite:///file:{path}?mode=rw&uri=true",
+        hide_parameters=True,
+        poolclass=NullPool,
+        connect_args={"check_same_thread": False, "timeout": 15},
+    )
+    _enable_sqlite_foreign_keys(engine)
+    return sessionmaker(bind=engine, autoflush=False, expire_on_commit=False, future=True)
+
+
+@contextmanager
+def use_session_factory(factory: Optional[SessionFactory]) -> Iterator[None]:
+    token = _request_factory.set(factory)
+    try:
+        yield
+    finally:
+        _request_factory.reset(token)
+
+
 def reset_engine() -> None:
     global _engine, _SessionLocal
     if _engine is not None:
@@ -57,9 +85,10 @@ def get_engine() -> Engine:
 
 
 def get_session() -> Session:
-    if _SessionLocal is None:
+    factory = _request_factory.get() or _SessionLocal
+    if factory is None:
         raise RuntimeError("Database session factory is not initialised")
-    return _SessionLocal()
+    return factory()
 
 
 @contextmanager

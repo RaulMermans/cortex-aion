@@ -14,6 +14,7 @@ import { EntityExplorer } from "@/components/entities/entity-explorer";
 import { PipelinesApp } from "@/components/operations/pipelines-app";
 import { QualityApp } from "@/components/operations/quality-app";
 import { InvestigationsApp } from "@/components/investigations/investigations-app";
+import { DemoAion } from "@/components/demo/demo-aion";
 import { AgentWorkspace } from "@/components/agent/agent-workspace";
 import { ApprovalsApp } from "@/components/governance/approvals-app";
 import { GovernanceOverviewApp } from "@/components/governance/governance-overview";
@@ -27,7 +28,7 @@ const SPRINT_HINT: Record<string, string> = {
 };
 
 export function ModuleScreen({ route }: { route: string }) {
-  const { state } = useWorkspaceContext();
+  const { state, demo } = useWorkspaceContext();
 
   if (state.kind === "loading") {
     return <p className="text-sm text-[var(--muted)]">Resolving workspace…</p>;
@@ -43,7 +44,7 @@ export function ModuleScreen({ route }: { route: string }) {
         <p className="text-sm text-[var(--muted)]">
           {unknown
             ? "The URL does not match an accessible workspace. No other workspace was substituted."
-            : "Start the API on port 8000 or check local authorization."}
+            : "Try again in a minute. When running locally, check that the API is started."}
         </p>
         <Link href="/" className="text-sm text-[var(--accent)] hover:underline">
           Return to Cortex Aion
@@ -72,6 +73,9 @@ export function ModuleScreen({ route }: { route: string }) {
   }
 
   if (route === "overview") return <OverviewBoard />;
+  if (demo && route.startsWith("settings")) {
+    return <NotInDemo title="Settings" slug={workspace.slug} />;
+  }
   if (route === "settings/workspaces") return <WorkspaceManager />;
   if (route === "settings") return <SettingsPanel />;
 
@@ -89,6 +93,7 @@ export function ModuleScreen({ route }: { route: string }) {
       </section>
     );
   }
+  if (demo && !entry.enabled) return <NotInDemo title={entry.display_name} slug={workspace.slug} />;
   if (!entry.enabled) {
     return (
       <section className="max-w-xl space-y-3">
@@ -130,7 +135,7 @@ export function ModuleScreen({ route }: { route: string }) {
     return <InvestigationsApp route={route} />;
   }
   if (entry.id === "agent" && entry.availability === "enabled") {
-    return <AgentWorkspace />;
+    return demo ? <DemoAion page /> : <AgentWorkspace />;
   }
   if (entry.id === "approvals" && entry.availability === "enabled") {
     return <ApprovalsApp />;
@@ -144,5 +149,17 @@ export function ModuleScreen({ route }: { route: string }) {
       sprint={SPRINT_HINT[entry.id] ?? "later"}
       description={entry.description}
     />
+  );
+}
+
+function NotInDemo({ title, slug }: { title: string; slug: string }) {
+  return (
+    <section className="max-w-xl space-y-3">
+      <h1 className="text-2xl font-semibold">{title} is not part of this demonstration</h1>
+      <p className="text-sm text-[var(--muted)]">Data sources, pipelines and configuration are available only in a private deployment.</p>
+      <Link href={workspaceHref(slug, "overview")} className="text-sm text-[var(--accent)] hover:underline">
+        Return to the Command Center
+      </Link>
+    </section>
   );
 }

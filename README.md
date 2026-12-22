@@ -1,315 +1,118 @@
 <div align="center">
 
-<img src="docs/brand/cortex-aion-lockup.png" alt="Cortex Aion" width="480" />
+<img src="docs/brand/cortex-aion-lockup.png" alt="Cortex Aion" width="440" />
 
-**From fragmented business data to evidence-backed decisions.**
+**Cortex Aion — An Azure-native Agentic Enterprise OS for governed business intelligence and decision-making.**
 
-An Azure-native business operating system prototype for data engineering, semantic analytics, data operations and business investigations.
-
-![Azure](https://img.shields.io/badge/Azure-0078D4?logo=microsoftazure&logoColor=white) ![Databricks](https://img.shields.io/badge/Databricks-FF3621?logo=databricks&logoColor=white) ![PySpark](https://img.shields.io/badge/PySpark-E25A1C?logo=apachespark&logoColor=white) ![Delta Lake](https://img.shields.io/badge/Delta%20Lake-334155) ![Next.js](https://img.shields.io/badge/Next.js-000000?logo=nextdotjs) ![Status](https://img.shields.io/badge/status-active%20prototype-64748b)
-
-[Lakehouse evidence](#enterprise-lakehouse--retailsur-v03) · [Document publishing](#track-a--document-intelligence-unit-4) · [Capability matrix](#what-is-implemented-vs-planned) · [Roadmap](ROADMAP.md)
+[Try it locally](#try-it) · [Architecture](#architecture) · [What is verified](#what-is-verified) · [Limitations](#known-limitations) · [Documentation](#documentation)
 
 </div>
 
----
+![Command Center with synthetic hotel data: room revenue, rooms sold and occupancy against the earlier period, a daily chart with two unusual days marked, and revenue by property](evidence/sprint-12d/02-command-center.png)
+
+<sub>Release candidate 0.9.0-rc.1. All screenshots show the running application with synthetic data for a fictional hotel group.</sub>
 
 ## The problem
 
-Operational data lives across transactional systems, CRM, ERP and analytical stores. Dashboards alone cannot explain whether a missing record is a business event or a data-quality failure. CORTEX AION explores how governed data pipelines, explicit semantic definitions and evidence-linked investigations can turn those fragmented records into reviewable decisions.
+A dashboard says revenue fell. It does not say whether customers left, a pipeline failed or a definition changed. Finding out means asking several teams, and the evidence behind the decision ends up in messages nobody can trace.
 
-## Engineering at a glance
+Cortex Aion keeps those steps in one place. A figure leads to its source, an AI agent explains the evidence, an investigation stores what was seen, and a person approves what happens next.
 
-| Data engineering | Semantic & operational intelligence | Application engineering |
-|---|---|---|
-| Azure Databricks, ADLS Gen2, Unity Catalog, Spark SQL, Bronze/Silver/Gold Delta tables, quarantine and reconciliation | Entity definitions, relationship mappings, quality contracts, lineage, freshness, evidence snapshots and decision records | Next.js workspace, SQLite or PostgreSQL persistence, bounded local analytics, conversations and provider contracts |
+## One workflow, end to end
 
-| Documented historical execution | Result |
-|---|---:|
-| Source transaction lines | 105,275 |
-| Valid Silver transaction lines | 103,093 |
-| Persisted Delta tables | 13 |
-| Core quality assertions | 5/5 PASS |
-| Persisted content comparisons | 13/13 PASS |
+1. The **Command Center** shows room revenue up 9.1% and marks two unusually high days.
+2. **Analytics Studio** opens that metric with its rule, its distribution and the properties behind the change.
+3. **Aion** receives the selected point, recalculated by the server, and explains what the evidence shows and what it does not.
+4. An **investigation** stores the evidence as it was at that moment. Newer data does not change it.
+5. A **proposal** passes policy checks and waits. A person approves or rejects it, and the audit trail records who and why.
+6. An **executive report** brings the figures, findings and decisions together, with their sources and limits.
 
-These are developer-documented results of a fixed historical academic dataset, not throughput, customer adoption or production-scale benchmarks. The original source data is not distributed.
+| | |
+|---|---|
+| ![Analytics Studio](evidence/sprint-12d/03-analytics-studio.png) | ![Aion with the evidence it receives](evidence/sprint-12d/05-aion-context.png) |
+| Analytics Studio: comparison, moving average, unusual values | Aion in the public demonstration: calculated evidence and a labelled example reply, no model running |
+| ![Governed decision](evidence/sprint-12d/07-governed-decision.png) | ![Executive report](evidence/sprint-12d/08-executive-report.png) |
+| A proposal with its policy checks and audit trail | An executive report built from calculated results |
 
-## Architecture and delivery status
+## Capabilities
+
+- **Semantic intelligence.** Metrics are defined once, on a business ontology with published revisions. Every screen, report and agent answer uses the same calculation.
+- **Statistical analysis.** Comparable periods, distributions, moving averages, unusual values and correlation, with minimum sample sizes and stated limits. No forecasts and no claims about cause. See [the methods](docs/STATISTICAL_METHODS.md).
+- **Azure data.** Read-only adapters for Databricks SQL, Unity Catalog, a Delta Gold table on ADLS and Data Factory runs. Only sources the operator approved can be read.
+- **Agent.** A named Microsoft Foundry agent works through a fixed list of read-only tools. Its citations are checked against evidence the application holds.
+- **Governance.** A closed list of actions, denied by default. The agent can suggest; it cannot approve. No action changes anything in Azure.
+- **Honest data states.** Every result says whether it is live, historical, synthetic, uploaded, unavailable or blocked. Missing data never becomes a zero or a substitute.
+
+## Architecture
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/generated/architecture-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/architecture/generated/architecture-light.svg">
-  <img src="docs/architecture/generated/architecture-light.svg" alt="Cortex Aion architecture: Azure data platform, Cortex Aion OS and Microsoft Foundry, with historical and gated integrations distinguished." width="1160">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/overview.dark.svg">
+  <img src="docs/architecture/overview.light.svg" alt="The private instance reads Azure data sources, calls the Foundry agent and keeps its own state in PostgreSQL. A separate public demonstration holds synthetic data only and connects to none of them.">
 </picture>
 
-*Generated with [Archify](https://github.com/tt-a1i/archify). Dashed paths distinguish unavailable serving and gated agent integration. [Download the interactive HTML](https://raw.githubusercontent.com/RaulMermans/cortex-aion/main/docs/architecture/generated/architecture.html) and open it locally, or inspect the [editable architecture definition](docs/architecture/architecture.archify.json). See [architecture details](docs/ARCHITECTURE.md) for boundaries.*
+Azure stores and processes the data, Microsoft Foundry runs the agent, and this repository holds the meaning, the rules and the interface. The application never copies enterprise data into its own database.
 
-**Status (14 December 2026, Sprint 09B):** historical RetailSur lakehouse execution is documented. Workspace investigations, evidence snapshots, data operations and the Aion application (conversations, context, read-only tools, Foundry Responses bridge) run locally. Native function-call transport is implemented and gated. RetailSur is not connected to live Azure data. Microsoft Foundry live tool acceptance is pending operator portal registration. Kafka and Airflow are not deployed.
+**Stack:** Next.js 15, React 19, TypeScript, Tailwind CSS · FastAPI, Pydantic, SQLAlchemy, Alembic · PostgreSQL or SQLite · Azure Container Apps, Databricks, ADLS Gen2, Data Factory, Microsoft Foundry · GitHub Actions with OIDC.
 
-RetailSur is the historical retail implementation and primary product workspace. NYC 311 is preserved as earlier academic work; Horizon Hospitality is a synthetic demonstration. Azure is the data execution track, Microsoft Foundry is the agent execution track, and this repository provides the application and integration layer.
+### Two separate deployments
 
-[Agent instructions](AGENTS.md) · [Roadmap](ROADMAP.md) · [Capability evidence and boundaries](docs/MOCKED_VS_LIVE.md)
+| | Private instance | Public demonstration |
+|---|---|---|
+| Access | One owner, signed in through Azure | Anyone, on a fixed list of pages and operations |
+| Data | Approved Azure sources | Invented data only |
+| Agent | Microsoft Foundry, with daily limits | None; labelled example replies |
+| State | PostgreSQL | One temporary copy per visitor |
 
-## Enterprise Lakehouse — RetailSur (v0.3)
+They use the same images but cannot be combined: each refuses to start with the other's settings. The public deployment is prepared, not yet published. See [the deployment guide](docs/integrations/PUBLIC_DEMO_DEPLOYMENT.md).
 
-A second business domain, independent of NYC 311, implements a historical retail lakehouse on Azure Databricks, ADLS Gen2, Unity Catalog and Delta Lake. It demonstrates PySpark and Spark SQL transformations, CRM/ERP customer integration, quarantine, financial aggregation and snapshot-level idempotency.
+## Try it
 
-```mermaid
-flowchart TD
-    A["Six CSV / JSON sources"] --> B["Bronze — 6 Delta tables"]
-    B --> S["Silver — validation, deduplication and enrichment"]
-    S --> Q["Quarantine — rejected transaction lines"]
-    S --> V["Validated sales and consolidated customers"]
-    B --> C["Store/day completeness"]
-    V --> G["Gold — 3 business indicators"]
-    C --> G
-    G --> R["Financial reconciliation and quality checks"]
-    R -.-> F["Future serving APIs / agent tools"]
-```
-
-### Observed execution — October 2026 historical dataset
-
-| Metric | Observed result |
-|---|---:|
-| Original transaction lines | 105,275 |
-| Exact duplicate lines removed | 1,500 |
-| Valid Silver transaction lines | 103,093 |
-| Quarantined lines | 682 |
-| Stores / products | 40 / 150 |
-| Consolidated customers | 1,500 |
-| Daily revenue / top products / average-ticket rows | 7,380 / 10 / 33 |
-| Persisted Delta tables | 13 |
-| Core quality assertions | 5/5 PASS |
-| Content comparison against persisted tables | 13/13 PASS |
-| Recorded net revenue | €8,553,493.66 |
-| Recorded gross margin | €2,818,896.98 |
-| Source coverage on 31 October | 30/40 stores (75%) |
-
-The line-level reconciliation is **105,275 = 1,500 + 103,093 + 682**. The store/day coverage check identified ten stores without source records on 31 October. This does not establish zero sales or a confirmed stockout. Financial aggregates are provisional; completeness status is carried into Gold.
-
-The notebook compares recalculated and persisted business content in both directions using Spark `exceptAll`, excluding the ingestion timestamp. It leaves matching tables unchanged and fails on changed content. This validates a fixed historical snapshot, not incremental updates. The saved academic execution shows 13/13 successful comparisons but does not retain two separate end-to-end run logs. A broadcast join and removal of redundant global ordering were studied for the average-ticket calculation; equivalent results were verified without claiming a measured speedup.
-
-### Streaming and orchestration — architecture only
-
-The notebook constructs a stable event identifier and uses batch Spark to simulate JSON messages and overlapping windows. It does not publish to Kafka or run a streaming query.
-
-- Proposed Kafka topics: sales, store heartbeats and alerts; sales and alerts partition by store/product, heartbeats by store.
-- Observed workload: 103,093 unique event identifiers; 5.42 events per active minute, peak 28 per minute. The median of 23,596 observed same-day, same-store, same-product consecutive sale-line intervals was 207.05 minutes (approximate p95: 619.48 minutes). Groups with fewer than two sale lines per day are excluded.
-- Proposed streaming evaluation: five-second cadence, rotation-specific inactivation thresholds, a provisional 15-second event-time watermark, at-least-once delivery with deduplication and idempotent outputs. Periodic checks must also evaluate keys with no new sales. The under-one-minute target is measured after an anomaly condition becomes true, not necessarily after a physical stockout.
-- Proposed Airflow DAG: daily 06:00 Europe/Madrid; Bronze, parallel Silver tasks, integration, quality checks, parallel Gold indicators, reconciliation and publication. Three retries for transient errors, five-minute delay, one active run; critical quality failures block publication.
-
-Kafka, Spark Structured Streaming and Airflow are **not implemented as running services**. All experiments use historical or simulated static data.
-
-### Notebook and reproducibility
-
-[RetailSur Databricks notebook](azure/databricks/retailsur/retailsur_pipeline.ipynb) — published directly from Databricks Git folders in [commit 8db9a8f](https://github.com/RaulMermans/cortex-aion/commit/8db9a8fecf8830d172833c94c235285899746675).
-
-Static review against the executed academic notebook confirms 90 public cells (87 unchanged source cells, three configuration edits, two exploratory cells removed), no saved cell outputs and no matches for the reviewed environment identifiers or common credential patterns. The original academic dataset and executed notebook are not distributed.
-
-To reproduce with authorized data:
-
-1. Configure Azure Databricks with Unity Catalog, a dedicated catalog and schema, and an input volume. Provision ADLS Gen2 containers named bronze, silver, quarantine and gold, with appropriate external locations and permissions. Use a dedicated test environment.
-2. Supply the original six files: `ventas_2026_10.csv`, `productos.json`, `tiendas.csv`, `clientes_crm.csv`, `clientes_erp.csv`, `correspondencia_clientes.csv`.
-3. Configure the notebook parameters `catalog`, `schema`, `storage_account` and `raw_path` through Databricks. On a fresh interactive notebook, initialize the four widgets before running the data-reading statements; blank defaults are not executable configuration. Do not commit environment-specific parameter values.
-4. Execute the notebook and review the quality gate. Repeat against identical inputs to verify the persisted contents. The code includes snapshot-specific file names, dates and acceptance counts; new data requires adaptation.
-
-**Runtime boundary:** the public parameterized copy has not been rerun in Azure after publication. The existing executed academic notebook is the source of the observed results above. The current FastAPI application serves NYC 311 only; RetailSur is not connected to it yet.
-
-## Track A — Document Intelligence (Unit 4)
-
-The RetailSur lakehouse now publishes structured data-quality incidents into Azure DocumentDB (MongoDB-compatible) through a second Databricks notebook. This is a working cloud integration, separate from the local product sprints and from the planned Foundry agent runtime.
-
-```mermaid
-flowchart LR
-    B["Bronze sales and stores"] --> P["PySpark evidence construction"]
-    S["Silver daily completeness"] --> P
-    P --> D["DocumentDB incident collection"]
-    D -.-> A["Future application / agent tools"]
-```
-
-[Document publishing notebook](azure/databricks/retailsur/02_document_publishing.ipynb) — published directly from Databricks Git folders. Reads the Bronze store and sales tables and Silver daily completeness, identifies missing store IDs with a left anti join, and converts incomplete dates into structured incident documents. The document contains evidence, business impact, source table references and an operational status.
-
-| Observed validation (December 2026) | Result |
-|---|---|
-| Historical incident: 31 October 2026 | 30/40 stores reporting (75%); 10 absent |
-| Databricks to DocumentDB authenticated connection | PASS |
-| Existing incident update and repeated publication | PASS; second run reported zero modifications |
-| Persisted content and unique incident ID | PASS |
-| New-document upsert in isolated test collection | PASS |
-| Repeated upsert preserves simulated resolved status | PASS |
-
-A deterministic incident ID and MongoDB-compatible upserts prevent duplicate records for the tested snapshot. `$setOnInsert` preserves an existing operational status; the test uses a simulated status change, not a live agent. Missing sales records do not establish the underlying cause or a confirmed stockout.
-
-### Reproduce
-
-1. Reproduce the RetailSur Delta tables in an authorized Unity Catalog environment.
-2. Provision Azure DocumentDB with MongoDB compatibility, and configure permitted network access for Databricks.
-3. Create a Databricks secret scope and key holding the connection URI. Configure the notebook widgets for catalog, schema, secret scope, secret key and target database. Replace development defaults as appropriate; never commit the URI or credentials.
-4. Ensure PyMongo is available in the notebook environment, then execute the notebook in order. Review the content checks and the isolated creation/idempotency test.
-
-**Runtime boundary:** tested through interactive notebook executions; no scheduled or event-triggered job, permanent restricted serverless network route, live application connection, or agent integration is claimed. The notebook uses driver-side document collection for the small historical incident set; large-scale publishing needs a different batching strategy. The committed copy contains no saved cell outputs; validation is based on observed Databricks runs.
-
-## What is implemented vs planned
-
-| Capability | State |
-|---|---|
-| NYC 311 closure investigation (legacy) | Implemented — synthetic fixture on `/investigations/nyc311` |
-| NYC 311 Azure blob read | Implemented — explicit `CORTEX_MODE=azure`; live smoke pending |
-| OS shell (Next.js) | Implemented — workspace-scoped navigation |
-| Workspace engine | Implemented — SQLite (local) or PostgreSQL persistence, create/archive/restore |
-| Data Hub | Implemented — local catalog, CSV/JSON/Parquet onboarding, profiles, contracts |
-| Ontology | Implemented — entity types, mappings, relationships, metric definitions, graph |
-| Horizon ontology | Implemented — validated synthetic configuration |
-| RetailSur ontology | Draft — documented columns only; Azure not connected |
-| Intelligence / semantic analytics | Implemented — bounded local execution of published metrics |
-| Horizon BI | Implemented — synthetic fixture calculations with provenance |
-| RetailSur BI | Unavailable — definitions and descriptors only; no live KPIs |
-| Entity Explorer | Implemented — published objects, relationships, segments, object search |
-| Horizon CRM-style exploration | Implemented — generic components over Guest, Property, Booking, Service, Service transaction |
-| RetailSur entity browsing | Unavailable — published definitions; datasets registered, not connected |
-| Data Operations Center | Implemented — pipelines, quality, lineage, freshness, alerts (local/historical/synthetic) |
-| Live Azure pipeline monitoring | Run history can be read through an authorized connection; live acceptance pending |
-| RetailSur Data Hub descriptors | Registered, not connected — original files are not stored |
-| Health, status, capabilities APIs | Implemented |
-| DataProvider / AgentProvider contracts | Implemented (Foundry: unavailable) |
-| RetailSur lakehouse | Historical — Databricks notebook + documented aggregates |
-| RetailSur serving in the app | Not connected |
-| RetailSur DocumentDB incident publishing | Implemented and tested in Azure — interactive notebook; app not connected |
-| Business Investigations & Decision Center | Implemented — workspace cases, evidence, hypotheses, findings, decisions |
-| RetailSur coverage investigation | Seeded demonstration from documented historical evidence |
-| Horizon quality investigation | Seeded from actual local contract evaluation of synthetic data |
-| Aion Agent application foundation | Implemented — conversations, context, read-only tools; Foundry not connected |
-| Aion Agent live execution | Unavailable — Microsoft Foundry (Sprint 09B) |
-
-## Application — Closure Integrity Review (v0.2 MVP)
-
-CORTEX AION now includes a custom operations review application on top of the existing Azure data platform. It converts quality exceptions into agency-specific investigations, shows affected records and denominators, explains what must be reviewed, and exports an evidence report with source fingerprints.
-
-**Cloud-native boundary:** Data Factory, Spark and ADLS remain responsible for data preparation and storage. The application adds domain-specific logic and UX, not a second data platform. Reads are deliberately bounded to the current historical batch. Large-scale aggregation belongs in Azure.
-
-```mermaid
-flowchart LR
-    A["NYC 311 API"] --> B["ADF + Spark"]
-    B --> C["ADLS Silver & Quarantine"]
-    C -->|Entra ID / Azure SDK| D["FastAPI review service"]
-    D --> E["Operations workspace"]
-    D --> F["Evidence JSON"]
-```
-
-**Local OS (Sprint 02, no Azure credentials):**
+You need Python 3.12 and Node 22. No Azure account is needed.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-app.txt
-cd apps/web && npm ci && cd ../..
-python -m pytest -q
-./scripts/dev.sh
+(cd apps/web && npm ci)
+CORTEX_PUBLIC_DEMO=1 python -m uvicorn app.main:app --port 8000 &
+(cd apps/web && npm run dev)
 ```
 
-Open http://127.0.0.1:3000 (OS) and http://127.0.0.1:8000/legacy (v0.2 HTML). Commands: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md). Azure mode: [`docs/v0.2-application.md`](docs/v0.2-application.md).
+Open http://127.0.0.1:3000. This is the public demonstration: nothing you change is kept.
 
-**Status:** v0.2 investigation preserved; live authenticated Azure smoke test still pending. Demo uses synthetic records, clearly labeled. No AI model, hosted deployment or customer adoption is claimed.
+For the full application with local storage, run `./scripts/dev.sh` instead. It includes Horizon Hospitality (synthetic) and RetailSur, which shows no figures until a live source is connected. Settings and commands are in [the development guide](docs/DEVELOPMENT.md).
 
+## What is verified
 
-## Execution evidence (v0.1)
-
-| Metric | Observed result |
-|---|---:|
-| Source records ingested | 5,000 |
-| Silver records | 4,987 (99.74%) |
-| Quarantine records | 13 (0.26%) |
-| Missing / extra / duplicate identifiers | 0 / 0 / 0 |
-| Bronze CSV / combined Parquet | 638,995 / 202,003 bytes |
-| Storage reduction | 68.39% |
-| Transformation activity duration | 4m 11s |
-| Spark cluster startup | 2m 33s |
-
-The 13 quarantined requests were marked Closed without a closing timestamp. Results are specific to one historical sample and one successful cloud execution; they are not a production-scale benchmark.
-
-## NYC 311 architecture (v0.1)
-
-```mermaid
-flowchart TD
-    API["NYC 311 · Socrata HTTP API"] --> COPY["ADF Copy Activity"]
-    COPY --> B["ADLS Gen2 · Bronze CSV"]
-    B --> N["Mapping Data Flow · normalizeDates"]
-    N --> Q["evaluateQuality"]
-    Q --> R{"routeByQuality"}
-    R -->|VALID| S["Silver · Snappy Parquet"]
-    R -->|Otherwise| X["Quarantine · Snappy Parquet"]
-    B -.-> A["Independent Python audit"]
-    S -.-> A
-    X -.-> A
-```
-
-Two separately triggered pipelines decouple extraction from transformation. Bronze retains the nine selected source fields; the data flow adds three typed timestamps and one quality classification. Both output branches retain all 13 fields.
-
-## NYC 311 implemented capabilities
-
-- HTTP extraction using a bounded, ordered Socrata query.
-- Azure Data Factory Copy Activity and Spark-backed Mapping Data Flow.
-- ADLS Gen2 storage with hierarchical namespace; private containers and managed-identity authentication for ADF.
-- Explicit nine-column input projection; conversion of New York local timestamps to UTC.
-- Five ordered quality checks and a default quarantine branch, preserving rejected records.
-- Parquet with Snappy compression, GitHub-backed ADF definitions, and independent reconciliation of downloaded files.
-
-## Repository
-
-| Component | Location |
+| | State |
 |---|---|
-| OS frontend | [apps/web](apps/web/) |
-| FastAPI application | [app](app/) |
-| Provider contracts | [app/providers](app/providers/) |
-| RetailSur lakehouse notebook | [retailsur_pipeline.ipynb](azure/databricks/retailsur/retailsur_pipeline.ipynb) |
-| RetailSur document publishing | [02_document_publishing.ipynb](azure/databricks/retailsur/02_document_publishing.ipynb) |
-| Ingestion pipeline | [pl_nyc311_ingestion](azure/adf/pipeline/pl_nyc311_ingestion.json) |
-| Transformation pipeline | [pl_nyc311_transformation](azure/adf/pipeline/pl_nyc311_transformation.json) |
-| Mapping Data Flow | [df_nyc311_quality](azure/adf/dataflow/df_nyc311_quality.json) |
-| Source and storage datasets | [azure/adf/dataset](azure/adf/dataset/) |
-| Linked services | [azure/adf/linkedService](azure/adf/linkedService/) |
-| Product / architecture docs | [docs](docs/) |
-| Validation evidence and reproduction guide | [docs/v0.1-validation.md](docs/v0.1-validation.md) |
-| Portable local validation script | [scripts/validate_outputs.py](scripts/validate_outputs.py) |
+| Product workflows, statistics, public demonstration, backup and restore, database outage | Tested automatically, offline, on every change |
+| Deployment of both images to a private Azure instance | Automated; the owner has observed it working |
+| Live RetailSur Gold read and a Foundry turn with tools | Observed once by the owner before this release; not yet repeated on it |
+| Durable PostgreSQL state, Databricks metrics and Data Factory runs in Azure | Software ready, not yet observed live |
+| Public demonstration on a public address | Prepared, not deployed |
 
-## Reproduce NYC 311 (v0.1)
+The [acceptance matrix](docs/integrations/LIVE_ACCEPTANCE_MATRIX.md) lists each check and its status. Version 1.0 waits for it.
 
-1. Provision ADF V2 and an ADLS Gen2 account in a region allowed by your Azure subscription. Enable hierarchical namespace and create private bronze, silver and quarantine containers.
-2. Configure the linked services for your storage account and the public NYC Open Data endpoint. Grant the factory managed identity appropriate blob data access. Use separate read-only data access for inspection.
-3. Import the ADF definitions under `azure/adf/` using the collaboration branch, adapt environment-specific endpoints, validate and publish.
-4. Trigger ingestion, verify the Bronze CSV, then trigger transformation once. Keep the data-flow debug cluster off when not needed.
-5. Download Bronze and all Parquet output parts into separate local folders. Follow the [validation guide](docs/v0.1-validation.md).
+## Known limitations
 
-Source: [NYC 311 Service Requests](https://data.cityofnewyork.us/resource/erm2-nwe9.json). The query filters January 2024, sorts by creation time and identifier, and limits the extract to 5,000 rows. The observed extract covers only part of 1 January 2024, not a representative month. The live source may change historical records, so exact reproduction requires the original snapshot.
+- The private instance supports **one owner**. It is not a multi-user or multi-tenant product, and the same person proposes and approves.
+- The internal API trusts its private network. Nothing untrusted may run beside it.
+- Request limits are counted per process, so each API runs as one replica.
+- Connected sources return totals, not individual records.
+- Accessibility was checked with automated rules and the keyboard, in Chromium only. No screen reader was used.
 
-## Optional Foundry runtime handshake (Sprint 09B)
+The [security assessment](docs/SECURITY_RELIABILITY_ASSESSMENT.md) has the threat model and every open finding.
 
-The repository includes an opt-in SDK bridge to an existing named Foundry prompt agent. Default operation remains offline. See [configuration and acceptance](docs/integrations/FOUNDRY_AGENT_HANDOFF.md). Live application invocation is not yet verified; business context, tool registration, and cloud hosting remain pending.
+## Documentation
 
-## Engineering boundaries
+| Topic | Where |
+|---|---|
+| Release notes and changes | [Release candidate](docs/releases/v0.9.0-rc.1.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) |
+| Architecture and decisions | [Architecture](docs/ARCHITECTURE.md) · [Enterprise integration](docs/architecture/ENTERPRISE_INTEGRATION.md) · [Decision records](docs/adr/) |
+| Operation | [Private deployment](docs/integrations/AZURE_PRIVATE_CD.md) · [Persistence and recovery](docs/integrations/PERSISTENCE_RECOVERY.md) · [Foundry agent](docs/integrations/FOUNDRY_AGENT_HANDOFF.md) |
+| Design | [Design system](docs/design/SYSTEM.md) · [Executive experience](docs/design/EXECUTIVE_EXPERIENCE.md) |
+| Earlier academic work | [RetailSur lakehouse, document publishing and NYC 311](docs/ACADEMIC_FOUNDATIONS.md) |
 
-This is a working academic cloud prototype, not a production data platform. NYC 311 ADF still lacks duplicate prevention and run-isolated output paths; repeated transformations may create additional files. RetailSur implements historical-snapshot deduplication and content comparison, not incremental ingestion or production recovery. Automated orchestration, real-time streaming, production monitoring, a RetailSur serving API and agent integration remain unimplemented. Quality rules are bounded to the observed cases; a flagged record is not proof of a source-system error. The Git repository versions code, not the Azure data itself.
+Contributors and coding agents start with [AGENTS.md](AGENTS.md).
 
-## Roadmap
-
-Canonical product-engineering map: [`ROADMAP.md`](ROADMAP.md). Twelve local sprints; **v1.0 cloud integration is outside those sprints**.
-
-| Milestone | Scope | Status |
-|---|---|---|
-| v0.1 · Data Foundations | Ingestion, typed transformation, quality routing, reconciliation | Implemented and audited |
-| v0.2 · Closure Integrity Review | Azure-backed review application, evidence export, tests | Code implemented; live acceptance pending |
-| v0.3 · Enterprise Lakehouse | RetailSur, Spark, Delta Lake, quality checks, snapshot idempotency | Historical run validated; source versioned; parameterized rerun pending |
-| v0.4 · Platform foundation | OS shell, platform API, providers, CI | Sprint 01 |
-| v0.5 · Business data core (start) | Persistent workspaces | Sprint 02 (this tree) |
-| Track A — Document Intelligence | NoSQL incident publishing from Delta Lake | Interactive cloud validation completed; automated orchestration and serving pending |
-| Track A next | Incremental platform, serving APIs | Planned outside product sprints |
-| v1.0 · Azure + Foundry integration | Evaluated live cloud handshake | Outside local sprints |
-
-## Academic context
-
-Developed for the UAX Master's in Big Data for Business. This milestone implements two Unit 2 practical exercises: **Copy Activity in a pipeline** and **Code-free data transformation at scale**. Unit 3 implements the RetailSur historical lakehouse and documents conceptual Kafka and Airflow designs. Unit 4 extends Track A with a cloud document-publishing prototype; the separate local MongoDB academic exercise is not part of this repository. The individual academic reports, original datasets and private execution outputs are separate deliverables.
-
-No raw records, access keys or personal account identifiers are intentionally added by this documentation update. The repository is currently public; review existing Azure exports and Git history for environment identifiers before further promotion.
-
----
-CORTEX AION · Enterprise Lakehouse · December 2026
+Cortex Aion began as a project for the UAX Master's in Big Data for Business.

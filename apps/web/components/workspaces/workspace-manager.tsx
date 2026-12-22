@@ -7,6 +7,7 @@ import { useWorkspaceContext } from "@/lib/workspace-context";
 import { workspaceHref } from "@/lib/modules";
 import type { WorkspaceDetail, WorkspaceSummary } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { CreateWorkspaceDialog } from "@/components/workspaces/create-workspace-dialog";
 
@@ -211,13 +212,8 @@ export function WorkspaceManager() {
         </div>
       ) : null}
       {confirmArchive ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Confirm archive"
-        >
-          <div className="max-w-md rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
+        <Dialog label="Confirm archive" onClose={() => setConfirmArchive(null)} className="max-w-md">
+          <div className="p-5">
             <h3 className="text-lg font-semibold">Archive {confirmArchive.name}?</h3>
             <p className="mt-2 text-sm text-[var(--muted)]">
               Archived workspaces leave the selector and cannot be selected as active. They remain in management and
@@ -230,7 +226,7 @@ export function WorkspaceManager() {
               </Button>
             </div>
           </div>
-        </div>
+        </Dialog>
       ) : null}
       <CreateWorkspaceDialog open={creating} onOpenChange={setCreating} onCreated={reload} />
     </div>

@@ -261,6 +261,7 @@ def bootstrap(service: WorkspaceService = Depends(get_service)):
     prefs = service.get_preferences()
     workspaces = service.list_workspaces()
     return {
+        "public_demo": load_settings().public_demo,
         "identity_id": prefs.identity_id,
         "identity_name": prefs.identity_name,
         "preferred_workspace_id": prefs.preferred_workspace_id,

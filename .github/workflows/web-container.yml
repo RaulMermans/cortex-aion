@@ -10,6 +10,7 @@ on:
       - 'alembic.ini'
       - 'Dockerfile.api'
       - '.dockerignore'
+      - 'scripts/verify_public_demo.sh'
       - '.github/workflows/web-container.yml'
   workflow_dispatch:
     inputs:
@@ -71,6 +72,9 @@ jobs:
           [[ "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "X-MS-CLIENT-PRINCIPAL-ID: test-owner" -H "Origin: https://other.invalid" http://127.0.0.1:3000/cortex/api/v1/health)" == 403 ]]
           [[ "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "X-MS-CLIENT-PRINCIPAL-ID: test-owner" http://127.0.0.1:3000/cortex/api/v1/health)" == 403 ]]
           owner_curl -fsS http://127.0.0.1:3000/ >/dev/null
+          # A body without a stated length could hide a second request that skips these checks.
+          [[ "$(owner_curl -s -o /dev/null -w '%{http_code}' -X GET -H 'Transfer-Encoding: chunked' --data x http://127.0.0.1:3000/)" == 411 ]]
+          [[ "$(owner_curl -s -o /dev/null -w '%{http_code}' -X GET -H 'Connection: content-length' --data x http://127.0.0.1:3000/)" == 411 ]]
           workspace="$(owner_curl -fsS http://127.0.0.1:3000/cortex/api/v1/workspaces/slug/horizon-hospitality | jq -er .id)"
           conversations="http://127.0.0.1:3000/cortex/api/v1/workspaces/$workspace/agent/conversations"
           # Read first, then mutate, then read the same URL again. A cached
@@ -81,15 +85,33 @@ jobs:
           owner_curl -fsS "$conversations" | jq -e --arg id "$id" '.. | objects | select(.id? == $id)' >/dev/null
           [[ "$(owner_curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/cortex/docs)" == 404 ]]
           docker exec cortex-web-smoke-web id -u | grep -Ex '[1-9][0-9]*'
+      - name: Smoke test the public demonstration profile
+        run: |
+          set -euo pipefail
+          # The two profiles cannot be mixed.
+          if docker run --rm -e CORTEX_WEB_PUBLIC_DEMO=1 -e CORTEX_WEB_ALLOWED_PRINCIPAL_ID=test-owner -e CORTEX_WEB_PUBLIC_ORIGIN=https://demo.invalid cortex-web:ci; then exit 1; fi
+          if docker run --rm -e CORTEX_PUBLIC_DEMO=1 -e CORTEX_FOUNDRY_ENABLED=1 cortex-api:web-smoke; then exit 1; fi
+          docker run -d --name cortex-web-smoke-public --network cortex-web-smoke -p 127.0.0.1:3001:3000 -e CORTEX_WEB_PUBLIC_DEMO=1 -e CORTEX_WEB_PUBLIC_ORIGIN=https://demo.invalid cortex-web:ci
+          sleep 10
+          # In front of the private API a public gateway serves nothing.
+          [[ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3001/cortex/api/v1/bootstrap)" == 502 ]]
+          docker rm -f cortex-web-smoke-api
+          docker run -d --name cortex-web-smoke-api --network cortex-web-smoke --network-alias "$API_NAME" --read-only --tmpfs /tmp --sysctl net.ipv4.ip_unprivileged_port_start=0 -e CORTEX_PUBLIC_DEMO=1 cortex-api:web-smoke python -m uvicorn app.main:app --host 0.0.0.0 --port 80
+          for i in $(seq 1 60); do
+            curl -fsS -o /dev/null http://127.0.0.1:3001/cortex/api/v1/health && break
+            sleep 2
+          done
+          scripts/verify_public_demo.sh http://127.0.0.1:3001 https://demo.invalid
       - name: Logs on failure
         if: failure()
         run: |
+          docker logs cortex-web-smoke-public || true
           docker logs cortex-web-smoke-web || true
           docker logs cortex-web-smoke-api || true
       - name: Clean up
         if: always()
         run: |
-          docker rm -f cortex-web-smoke-web cortex-web-smoke-api || true
+          docker rm -f cortex-web-smoke-web cortex-web-smoke-public cortex-web-smoke-api || true
           docker network rm cortex-web-smoke || true
 
   publish:

@@ -121,7 +121,7 @@ export function ProposalPanel({
           <pre className="mt-2 overflow-auto rounded-md bg-[var(--bg)] p-3 text-xs">{JSON.stringify(detail.payload, null, 2)}</pre>
         </section>
         {detail.origin_ref.investigation_id ? (
-          <a className="text-[var(--accent)] hover:underline" href={workspaceHref(workspaceSlug, `investigations/${String(detail.origin_ref.investigation_id)}`)}>
+          <a className="block text-[var(--accent)] hover:underline" href={workspaceHref(workspaceSlug, `investigations/${String(detail.origin_ref.investigation_id)}`)}>
             Open investigation
           </a>
         ) : null}

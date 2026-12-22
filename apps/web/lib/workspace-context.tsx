@@ -20,6 +20,7 @@ type WorkspaceState =
 type WorkspaceContextValue = {
   state: WorkspaceState;
   slug: string;
+  demo: boolean;
   workspaces: WorkspaceSummary[];
   archived: WorkspaceSummary[];
   status: SystemStatus | null;
@@ -38,6 +39,7 @@ export function WorkspaceProvider({ slug, children }: { slug: string; children: 
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([]);
   const [archived, setArchived] = useState<WorkspaceSummary[]>([]);
   const [status, setStatus] = useState<SystemStatus | null>(null);
+  const [demo, setDemo] = useState(false);
   const [generation, setGeneration] = useState(0);
 
   const load = useCallback(async () => {
@@ -55,6 +57,7 @@ export function WorkspaceProvider({ slug, children }: { slug: string; children: 
       ]);
       if (slugRef.current !== requested) return;
       setWorkspaces(bootstrap.workspaces);
+      setDemo(Boolean(bootstrap.public_demo));
       setArchived(archivedList.workspaces.filter((item) => item.status === "archived"));
       setStatus(system);
       if (!workspaceResult.ok) {
@@ -92,6 +95,7 @@ export function WorkspaceProvider({ slug, children }: { slug: string; children: 
     () => ({
       state,
       slug,
+      demo,
       workspaces,
       archived,
       status,
@@ -99,7 +103,7 @@ export function WorkspaceProvider({ slug, children }: { slug: string; children: 
       reload: load,
       switchTo,
     }),
-    [archived, generation, load, slug, state, status, switchTo, workspaces],
+    [archived, demo, generation, load, slug, state, status, switchTo, workspaces],
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

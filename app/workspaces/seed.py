@@ -14,38 +14,39 @@ from app.workspaces.configuration import normalize_configuration
 from app.workspaces.templates import configuration_for_template
 
 
-def seed_development_workspaces(session: Session, identity: LocalIdentity) -> None:
+def seed_development_workspaces(session: Session, identity: LocalIdentity, *, retailsur: bool = True) -> None:
     if session.get(IdentityRecord, identity.id) is None:
         session.add(IdentityRecord(id=identity.id, display_name=identity.display_name))
         session.flush()
 
     repo = WorkspaceRepository(session)
-    _ensure_workspace(
-        repo,
-        workspace_id=RETAILSUR_ID,
-        seed_key="retailsur",
-        slug=RETAILSUR_SLUG,
-        name="RetailSur",
-        description=(
-            "Primary enterprise workspace for the RetailSur retail business. "
-            "A historical Azure Databricks lakehouse is documented. This application does not "
-            "serve customer records or financial metrics."
-        ),
-        industry="retail",
-        kind="enterprise",
-        icon="store",
-        accent_color="#f84800",
-        short_label="RS",
-        configuration=configuration_for_template(
-            "retail",
-            data_provider=DataProviderRef(
-                kind="historical_evidence",
-                reference="azure/databricks/retailsur",
-                notes="Historical lakehouse evidence is documented. Azure is not connected to this workspace.",
+    if retailsur:
+        _ensure_workspace(
+            repo,
+            workspace_id=RETAILSUR_ID,
+            seed_key="retailsur",
+            slug=RETAILSUR_SLUG,
+            name="RetailSur",
+            description=(
+                "Primary enterprise workspace for the RetailSur retail business. "
+                "A historical Azure Databricks lakehouse is documented. This application does not "
+                "serve customer records or financial metrics."
             ),
-        ),
-        owner_id=identity.id,
-    )
+            industry="retail",
+            kind="enterprise",
+            icon="store",
+            accent_color="#f84800",
+            short_label="RS",
+            configuration=configuration_for_template(
+                "retail",
+                data_provider=DataProviderRef(
+                    kind="historical_evidence",
+                    reference="azure/databricks/retailsur",
+                    notes="Historical lakehouse evidence is documented. Azure is not connected to this workspace.",
+                ),
+            ),
+            owner_id=identity.id,
+        )
     _ensure_workspace(
         repo,
         workspace_id=HORIZON_ID,

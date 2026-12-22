@@ -16,7 +16,7 @@ Sprint specifications: `docs/sprints/`. This file is the overview; sprint docs a
 | v0.6 | Enterprise intelligence (Sprint 05) |
 | v0.7 | Entity explorer (Sprint 06) and Data Operations (Sprint 07) |
 | v0.8 | Investigations (Sprint 08) then agent-ready OS (09A foundation; 09B Foundry tools; 09C Integration Control Plane; 10 actions) |
-| v0.9 | Integration-ready product (11A customization, 11B design, 12A–12D release), including a planned Azure-native public demo |
+| v0.9 | Integration-ready product (11A customization, 11B design, 12A–12D release), including an isolated public demonstration (prepared, not deployed) |
 | v1.0 | Validated Azure + Microsoft Foundry integration, governed workflows and a verified public demonstration |
 
 ## Sprints
@@ -40,7 +40,7 @@ Sprint specifications: `docs/sprints/`. This file is the overview; sprint docs a
 | 12A | Security, Persistence & Reliability | Fail-closed configuration, durable state, backup, bounded consumption, observability (implemented offline; Azure activation pending) |
 | 12B | End-to-End Enterprise Integration | Live sources through the published ontology, observed Azure runs, one result and evidence flow (implemented offline; live acceptance pending) |
 | 12C | Executive Intelligence & Agentic Experience | Command center, visual analysis, documented statistics, contextual Aion, executive reports (implemented offline; live acceptance pending) |
-| 12D | Public Demo & Final Release | Isolated public demonstration and v1.0 decision (planned) |
+| 12D | Release Qualification, Public Demo & Final Delivery | Release candidate 0.9.0-rc.1, isolated public demonstration, 17-check acceptance matrix (implemented offline; private and public Azure acceptance pending) |
 
 ## Explicitly not in these sprints
 

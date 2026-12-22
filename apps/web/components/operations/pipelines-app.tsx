@@ -383,7 +383,7 @@ function ObservedRunsSection({
       {observed && !observed.sources.length ? (
         <p className="text-sm text-[var(--muted)]">
           No connection in this workspace may observe pipelines.{" "}
-          <Link href={workspaceHref(workspaceSlug, "data/connections")} className="text-[var(--accent)] hover:underline">
+          <Link href={workspaceHref(workspaceSlug, "data/connections")} className="text-[var(--accent)] underline">
             Open Integration Hub
           </Link>
         </p>

@@ -5,8 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { PlotChart, RankedBars, ResultTable } from "@/components/intelligence/charts";
 import { provenanceLabel, provenanceTone } from "@/lib/operations";
 import { formatHeadline, formatRange, formatTime } from "@/lib/intelligence";
-import { workspaceHref } from "@/lib/modules";
+import { findModuleByRoute, workspaceHref } from "@/lib/modules";
 import { studioHref } from "@/lib/studio";
+import { useWorkspaceContext } from "@/lib/workspace-context";
 import type { AnalyticalQuery, EvidenceItem, SeriesPoint } from "@/lib/types";
 
 export function EvidenceInspector({
@@ -16,6 +17,8 @@ export function EvidenceInspector({
   item: EvidenceItem;
   workspaceSlug: string;
 }) {
+  const { state } = useWorkspaceContext();
+  const reachable = !item.href || state.kind !== "ready" || findModuleByRoute(state.workspace.modules, item.href.replace(/^\/w\/[^/]+\//, ""))?.enabled;
   const series = Array.isArray(item.snapshot.series) ? (item.snapshot.series as SeriesPoint[]) : [];
   const results = Array.isArray(item.snapshot.results)
     ? (item.snapshot.results as Array<Record<string, unknown>>)
@@ -54,6 +57,11 @@ export function EvidenceInspector({
           ) : (
             <RankedBars points={series} unit={unit} currency={currency} limit={12} />
           )}
+          {item.snapshot.truncated_field === "series" ? (
+            <p className="text-xs text-[var(--muted)]">
+              Shows {series.length} of {String(item.snapshot.original_count)} values: {series[0].label} to {series[series.length - 1].label}. The total covers all of them.
+            </p>
+          ) : null}
           <ResultTable points={series} unit={unit} currency={currency} />
         </div>
       ) : null}
@@ -79,7 +87,7 @@ export function EvidenceInspector({
         <Link href={studioHref(workspaceSlug, query, null, "none")} className="text-sm text-[var(--accent)] hover:underline">
           Open this analysis
         </Link>
-      ) : item.href ? (
+      ) : item.href && reachable ? (
         <Link href={item.href.startsWith("/w/") ? item.href : workspaceHref(workspaceSlug, item.href.replace(/^\//, ""))} className="text-sm text-[var(--accent)] hover:underline">
           Open source resource
         </Link>

@@ -148,7 +148,6 @@ class EntityService:
         timeline = self._timeline(workspace.id, context, entity, resolved, rows[0], record)
         limitations = [
             "This explorer is a read-first view over authorized source records. It is not the system of record.",
-            "The Aion Agent is not configured. Context is assembled for a future Foundry session.",
         ]
         if not metrics:
             limitations.append("No published metrics can be scoped to this record through a direct property or relationship.")
@@ -242,7 +241,7 @@ class EntityService:
                 }
             ],
             limitations=detail.limitations,
-            agent_status="not_configured",
+            agent_status=self.settings.agent_status,
         )
 
     def search_objects(self, workspace_id: str, request: ObjectSearchRequest) -> ObjectSearchResponse:

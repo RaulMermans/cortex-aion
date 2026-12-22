@@ -86,7 +86,7 @@ function ConnectionsTable() {
           </div>
         }
       />
-      <div className="overflow-x-auto rounded-md border border-[var(--border)]">
+      <div tabIndex={0} className="overflow-x-auto rounded-md border border-[var(--border)]">
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead className="border-b border-[var(--border)] text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
             <tr>
@@ -169,7 +169,7 @@ function ConnectionsTable() {
           {error}
         </p>
       ) : null}
-      <div className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--surface)]">
+      <div tabIndex={0} className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--surface)]">
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead className="border-b border-[var(--border)] text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
             <tr>

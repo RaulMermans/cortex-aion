@@ -134,8 +134,8 @@ export function ReportStudio({ workspace }: { workspace: WorkspaceDetail }) {
           ) : (
             <p className="text-sm text-[var(--muted)]">
               Nothing yet. Use Create report on{" "}
-              <Link href={workspaceHref(workspace.slug, "overview")} className="text-[var(--accent)] hover:underline">Overview</Link>, or Add to report on any result in{" "}
-              <Link href={workspaceHref(workspace.slug, "intelligence")} className="text-[var(--accent)] hover:underline">Intelligence</Link>.
+              <Link href={workspaceHref(workspace.slug, "overview")} className="text-[var(--accent)] underline">Overview</Link>, or Add to report on any result in{" "}
+              <Link href={workspaceHref(workspace.slug, "intelligence")} className="text-[var(--accent)] underline">Intelligence</Link>.
             </p>
           )}
         </section>
@@ -206,7 +206,7 @@ export function ReportStudio({ workspace }: { workspace: WorkspaceDetail }) {
           </div>
         ) : (
           <div className="panel flex min-h-80 items-center justify-center p-6 text-sm text-[var(--muted)]">
-            {busy ? "Calculating the report…" : "The report appears here."}
+            {busy || (draft?.items.length && !error) ? "Calculating the report…" : "The report appears here."}
           </div>
         )}
       </div>

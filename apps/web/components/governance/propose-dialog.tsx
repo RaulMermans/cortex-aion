@@ -6,6 +6,7 @@ import { workspaceHref } from "@/lib/modules";
 import { ApiError } from "@/lib/api";
 import { useWorkspaceContext } from "@/lib/workspace-context";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import type { ProposalCreateRequest, ProposalOriginClaim } from "@/lib/types";
 
 export function ProposeActionButton({
@@ -90,10 +91,10 @@ export function ProposeDialog({
   if (!workspace) return null;
 
   return (
-    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/30 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="propose-title">
-      <form onSubmit={(event) => void submit(event)} className="w-full max-w-lg space-y-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 shadow-xl">
+    <Dialog label={title} onClose={onClose}>
+      <form onSubmit={(event) => void submit(event)} className="space-y-3 p-4">
         <div className="flex items-start justify-between gap-3">
-          <h2 id="propose-title" className="text-base font-semibold">
+          <h2 className="text-base font-semibold">
             {title}
           </h2>
           <Button variant="ghost" onClick={onClose} aria-label="Close">
@@ -142,6 +143,6 @@ export function ProposeDialog({
           </div>
         )}
       </form>
-    </div>
+    </Dialog>
   );
 }

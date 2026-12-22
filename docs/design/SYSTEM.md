@@ -22,7 +22,7 @@ Defined in `apps/web/app/globals.css`.
 | `--muted` | `#5c5c56` | `#9a9a92` |
 | `--accent` | `#c43200` | `#f84800` |
 | `--success` | `#1f7a4d` | `#5dba86` |
-| `--warn` | `#9a6700` | `#e0b34a` |
+| `--warn` | `#855600` | `#e0b34a` |
 | `--danger` | `#b42318` | `#f07066` |
 
 Light accent is a deeper orange so primary buttons meet WCAG AA against white. Dark accent is the mark’s `#f84800`.

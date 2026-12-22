@@ -11,6 +11,7 @@ from app.datasets.errors import VersionNotFound
 from app.db.models import utcnow
 from app.entities.schemas import ObjectSearchRequest, RelatedQueryRequest
 from app.intelligence.schemas import AnalyticalQuery
+from app.investigations.service import captured_values
 from app.workspaces.errors import WorkspaceError
 
 TOOL_CATALOG: tuple[ToolDefinition, ...] = (
@@ -644,6 +645,7 @@ class ToolDispatcher:
             raise InvalidAgentRequest("list_investigation_evidence requires investigation_id.")
         items = self.service.investigations.list_evidence(workspace_id, investigation_id)
         bounded = items[:12]
+        values = captured_values(bounded)
         payload = [
             {
                 "id": item.id,
@@ -654,6 +656,8 @@ class ToolDispatcher:
                 "dataset_version_id": item.dataset_version_id,
                 "user_provided": item.user_provided,
                 "source_reference": item.source_reference,
+                "captured_at": item.captured_at.isoformat(),
+                "captured": values[item.id],
             }
             for item in bounded
         ]
@@ -664,6 +668,7 @@ class ToolDispatcher:
                 "included": len(bounded),
                 "total": len(items),
                 "truncated": len(items) > 12,
+                "captured_note": "Captured values are as stored at captured_at. null means withheld or not recorded.",
                 "retrieve": f"/api/v1/workspaces/{workspace_id}/investigations/{investigation_id}/evidence",
             },
             evidence=[

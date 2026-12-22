@@ -37,8 +37,7 @@ P0: security, data loss or release-blocking. P1: significant reliability or oper
 | P1 | The internal API trusts every caller inside its Container Apps environment. Acceptable only while a single owner uses it and nothing else runs there |
 | P1 | One identity: the person who proposes an action also approves it. Approval is a record, not separation of duties |
 | P1 | Rate and concurrency limits are per process |
-| P2 | Data Factory bindings authorize the factory name but filter runs by pipeline name, so live runs never appear (12B) |
-| P2 | Databricks query results are not yet mapped to metric values, so live metrics report unavailable; its SQL parameters are unverified live (12B) |
+| P2 | Databricks queries are unverified against a real warehouse |
 | P2 | The gateway accepts a request without an identity-provider header, relying on GitHub being the only provider configured |
 | P2 | The proposal list loads all rows |
 | P2 | Workflow actions are pinned by version tag, not by commit |
@@ -47,4 +46,4 @@ P0: security, data loss or release-blocking. P1: significant reliability or oper
 
 - Python dependencies: no known vulnerabilities (`pip-audit`). Web dependencies: none (`npm audit`).
 - Full Git history (84 commits): no secrets. Two false positives, pipeline run keys in fixtures, are listed in `.gitleaksignore`.
-- The `security` workflow repeats both checks on pull requests and weekly. It is separate from `ci`, so a new advisory cannot block an urgent deployment.
+- The `security` workflow repeats both checks weekly and, since Sprint 12D, inside `ci`, where a failure stops publishing and deployment.

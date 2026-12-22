@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+import json
 from typing import Optional
 from uuid import uuid4
 
@@ -63,6 +64,54 @@ ALLOWED_TRANSITIONS = {
     "resolved": {"investigating", "archived"},
     "archived": {"investigating"},
 }
+
+
+# What the agent may read of stored evidence. Record contents and written notes are left out: the agent has no
+# access to individual records, and notes are untrusted text.
+CAPTURED_FIELDS = (
+    "metric_name",
+    "contract_name",
+    "category",
+    "severity",
+    "status",
+    "availability",
+    "value",
+    "unit",
+    "currency",
+    "row_count",
+    "column_count",
+    "missing_value_count",
+    "duplicate_row_count",
+    "record_count",
+    "failed_count",
+    "result_count",
+    "input_stats",
+    "output_stats",
+)
+WITHHELD_KINDS = {"entity_record", "related_records", "contextual_metric", "manual_note", "documented_source"}
+CAPTURED_SERIES = 6
+CAPTURED_BYTES = 3_500
+
+
+def captured_values(items: list[EvidenceItem]) -> dict[str, dict | None]:
+    """The figures stored with each piece of evidence, as they were when it was captured. None: withheld or no room."""
+    values: dict[str, dict | None] = {}
+    room = CAPTURED_BYTES
+    for item in items:
+        if item.user_provided or item.kind in WITHHELD_KINDS:
+            values[item.id] = None
+            continue
+        found = {name: item.snapshot[name] for name in CAPTURED_FIELDS if item.snapshot.get(name) is not None}
+        query = item.snapshot.get("query") or {}
+        found.update({name: query[name] for name in ("date_from", "date_to") if query.get(name)})
+        series = item.snapshot.get("series") or []
+        if series:
+            found["series"] = [{"label": point.get("label"), "value": point.get("value")} for point in (series[-CAPTURED_SERIES:] if query.get("time_granularity") else series[:CAPTURED_SERIES])]
+            found["series_total"] = item.snapshot.get("original_count") or len(series)
+        size = len(json.dumps(found, default=str))
+        values[item.id] = found if found and size <= room else None
+        room -= size if values[item.id] else 0
+    return values
 
 
 class InvestigationService:
@@ -410,6 +459,7 @@ class InvestigationService:
         limit = 8
         evidence_path = f"/api/v1/workspaces/{detail.workspace_id}/investigations/{detail.id}/evidence"
         evidence = detail.evidence[:limit]
+        values = captured_values(evidence)
         hypotheses = detail.hypotheses[:limit]
         findings = detail.findings[:limit]
         decisions = detail.decisions[:limit]
@@ -433,6 +483,8 @@ class InvestigationService:
                     "ontology_revision_id": item.ontology_revision_id,
                     "dataset_version_id": item.dataset_version_id,
                     "content_hash": item.content_hash,
+                    "captured_at": item.captured_at.isoformat(),
+                    "captured": values[item.id],
                 }
                 for item in evidence
             ],
@@ -488,7 +540,7 @@ class InvestigationService:
                 "get_investigation_context",
                 "list_investigation_evidence",
             ],
-            agent_status="not_configured",
+            agent_status=self.settings.agent_status,
         )
 
     def recent_activity(self, workspace_id: str, limit: int = 8) -> list[ActivityEvent]:

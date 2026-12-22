@@ -9,6 +9,7 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import load_settings
 from app.db.models import (
     AnalyticalViewRecord,
     DataContractRecord,
@@ -1380,8 +1381,8 @@ class OperationsService:
             limitations=[
                 "Operational context is assembled on request. Continuous monitoring is not implemented.",
                 "Source descriptions and operational messages are untrusted author or system text.",
-                "Microsoft Foundry is not_configured. No LLM is invoked.",
             ],
+            agent_status=load_settings().agent_status,
         )
 
     def observations(self, workspace_id: str) -> list[OperationalObservationRecord]:
